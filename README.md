@@ -19,6 +19,8 @@ Potem otwórz <http://localhost:8000>.
 
 ### Przebudowa grafiki
 
+Zmiana samych wieżowców (`tools/miasto.py`) nie wymaga wypalania światła: wystarczy `python tools/scene.py web/assets ROBOCZY --geom`.
+
 Potrzebny Python 3.13 z pakietami `bpy==5.3.1 pillow scipy scikit-image pyoidn tbb` oraz folder z fontami z Google Fonts (Noto Sans SC, ZCOOL KuaiLe, Tilt Neon, Bebas Neue, Saira Condensed Bold).
 
 | Krok | Polecenie |
@@ -33,5 +35,8 @@ Potrzebny Python 3.13 z pakietami `bpy==5.3.1 pillow scipy scikit-image pyoidn t
 
 | Plik | Zawartość |
 |---|---|
+| `tools/scene.py` | ulica, światła, kościół i wypalanie |
+| `tools/miasto.py` | wieżowce w tle, w trzech planach |
+| `tools/rider.py` | motor i Łatka, umaszczenie według jej zdjęć |
 | `web/game.js` | wczytywanie, jazda, kamera, dźwięk, dopasowanie jakości do telefonu |
 | `web/shaders.js` | mokra jezdnia, ściany, wnętrza za szybami, neony, deszcz, futro i lakier |

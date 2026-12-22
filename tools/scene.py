@@ -4,6 +4,7 @@ Układ: Blender (Z w górę), ulica wzdłuż +Y, jezdnia |x|<4.5, chodnik do 7.5
 import sys, json, math, random, time, numpy as np, bpy
 from pathlib import Path
 from mathutils import Vector
+from miasto import miasto
 A, WORK = Path(sys.argv[1]), Path(sys.argv[2]); PREVIEW = '--preview' in sys.argv
 SPP = int(sys.argv[sys.argv.index('--spp') + 1]) if '--spp' in sys.argv else 192
 R = random.Random(11); L0, L1 = -14, 124; RW, SW = 4.5, 7.5
@@ -259,13 +260,8 @@ for x in (-6, 6): light((x, CY - 1, .4), (0, .5, 1), 1, .4, (.25, .5, 1), 900)
 # ławki / drzewa placu: kamienice po bokach
 for s in (-1, 1): box('plaster', s * 13, s * 26, L1 + 6, L1 + 28, 0, 13, (.7, .66, .6), dens=.25)
 
-# ---------- miasto w tle ----------
-for _ in range(110):
-    s = R.choice((-1, 1)); y = R.uniform(-30, 250); x = s * R.uniform(20, 95); w, d = R.uniform(8, 18), R.uniform(8, 18); h = R.uniform(16, 42) + (R.random() < .35) * R.uniform(20, 55)
-    if y > 120 and abs(x) < 24: continue
-    box('tower', x - w / 2, x + w / 2, y - d / 2, y + d / 2, 0, h, (R.random(), R.random(), R.random()), 'd', dens=0)
-for _ in range(26):
-    y = R.uniform(185, 290); x = R.uniform(-70, 70); w = R.uniform(10, 20); h = R.uniform(30, 95); box('tower', x - w / 2, x + w / 2, y, y + w, 0, h, (R.random(), R.random(), R.random()), 'd', dens=0)
+# ---------- miasto w tle: osobny plik, nie wpływa na lightmapę ----------
+miasto(q, SIGNS)
 
 print('quady', len(Q), 'światła', len(LIGHTS))
 # ================= pakowanie lightmapy =================

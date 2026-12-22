@@ -1,4 +1,4 @@
-"""Trójkołowiec i Łatka (wersja zastępcza, do poprawy wg prawdziwych zdjęć). Użycie: python rider.py <fonty> <web/assets> <roboczy>
+"""Trójkołowiec i Łatka (umaszczenie według zdjęć prawdziwej Łatki). Użycie: python rider.py <fonty> <web/assets> <roboczy>
 Przód pojazdu: +Y, Z w górę. Węzły mają własne osie obrotu."""
 import sys, json, math, numpy as np, bpy
 from pathlib import Path
@@ -103,36 +103,69 @@ def wheel(node, c, r, w):
     cyl(node, 'chrome', GUN, (x - w * .45, y, z), (x + w * .45, y, z), .05); bm(node, 'chrome', (.35, .35, .37), lambda: O.primitive_cylinder_add(radius=r * .74, depth=w * .5, vertices=44, end_fill_type='NOTHING', location=c, rotation=(0, math.pi / 2, 0)))
 wheel('wheelF', (0, .98, .32), .32, .15); wheel('wheelL', (-.54, -.6, .34), .34, .23); wheel('wheelR', (.54, -.6, .34), .34, .23)
 # ---- Łatka ----
-WHITE, SP = np.array([.78, .76, .72]), np.array([.018, .016, .016])
-def spots(n, rmin, rmax, seed):
+# dalmatynka czekoladowa: brązowe łaty i nos, bursztynowe oczy, ciemne uszy z białymi cętkami, plamy wokół oczu, biała strzałka na czole
+WHITE, SP, NOS = np.array([.78, .76, .72]), np.array([.070, .029, .018]), np.array([.26, .105, .080])
+def szum(v, f, seed=0):
+    r = np.random.default_rng(seed); s = 0
+    for _ in range(6): d = r.normal(size=3); s = s + np.sin(v @ (d / np.linalg.norm(d)) * f * r.uniform(.6, 1.5) + r.uniform(0, 6.3))
+    return s / 3.5
+def ostro(x, w=.007): return np.clip(x / w + .5, 0, 1)[:, None]
+def spots(gest, rad, seed, n=900):
+    """gest(p): odstęp między łatami, rad(p): największy promień; dzięki temu szyja jest gęsta, a boki rzadkie"""
     def f(v):
-        r = np.random.default_rng(seed); c = np.tile(WHITE, (len(v), 1)); pts = v[r.choice(len(v), n * 6)]; keep = []
-        for p in pts:
-            if all(np.linalg.norm(p - k) > .062 for k in keep): keep.append(p)
-            if len(keep) == n: break
-        wob = .006 * np.sin(v[:, 0] * 95 + v[:, 2] * 60) + .005 * np.sin(v[:, 1] * 110 + v[:, 2] * 45)
-        for p in keep: R_ = r.uniform(rmin, rmax); a = 1 - np.clip((np.linalg.norm((v - p) * r.uniform(.8, 1.25, 3), axis=1) + wob - R_) / .006 + .5, 0, 1); c = c * (1 - a[:, None]) + SP * a[:, None]
+        r = np.random.default_rng(seed); c = np.tile(WHITE, (len(v), 1)); keep = []
+        for p in v[r.choice(len(v), min(n, len(v)), replace=False)]:
+            R_ = rad(p) * r.uniform(.45, 1)
+            if R_ > 0 and all(np.linalg.norm(p - k) > R_ + q_ + gest(p) for k, q_ in keep): keep.append((p, R_))
+        wob = .0035 * szum(v, 130, seed)
+        for p, R_ in keep: a = ostro(R_ + wob - np.linalg.norm((v - p) * r.uniform(.72, 1.25, 3), axis=1)); c = c * (1 - a) + SP * r.uniform(.8, 1.25) * a
         return c
     return f
-lo, h = (-.42, -.72, .36), .0085; P = grid(lo, (.42, .62, 1.52), h); S_ = P.copy(); S_[..., 0] = np.abs(S_[..., 0])
+def lapa(p): return p[2] < .84 or p[1] > .22
+sp_body = spots(lambda p: .024 if lapa(p) else .005 if p[2] > 1.2 else .014 if p[2] > 1.05 else .028, lambda p: .014 if lapa(p) else .030 if p[2] > 1.08 else .025, 8, 1600)
+lo, h = (-.42, -.72, .36), .0092; P = grid(lo, (.42, .62, 1.52), h); S_ = P.copy(); S_[..., 0] = np.abs(S_[..., 0])
 f = cone(S_, (0, -.27, .98), (0, -.16, 1.20), .165, .15, (1, .95, 1)); f = smin(f, cone(S_, (0, -.10, 1.24), (0, -.02, 1.34), .165, .125, (.95, 1.12, 1)), .09); f = smin(f, cone(S_, (0, 0, 1.36), (0, .06, 1.50), .105, .088), .07)
 f = smin(f, cone(S_, (.10, .0, 1.30), (.19, .17, 1.17), .075, .05), .06); f = smin(f, cone(S_, (.19, .17, 1.17), (.345, .485, 1.155), .048, .034), .03); f = smin(f, cone(S_, (.345, .485, 1.155), (.35, .54, 1.135), .046, .038), .02)   # przednie łapy
 f = smin(f, cone(S_, (.13, -.26, .95), (.235, .10, .86), .13, .078, (.8, 1, 1)), .06); f = smin(f, cone(S_, (.235, .10, .86), (.285, .02, .56), .064, .036), .035); f = smin(f, cone(S_, (.285, .02, .56), (.30, .20, .42), .036, .036), .03); f = smin(f, cone(S_, (.30, .19, .415), (.30, .27, .41), .042, .034), .02)  # tylne łapy
-mesh_sdf('dog', 'fur', f, lo, h, spots(74, .013, .036, 8), .5)
+mesh_sdf('dog', 'fur', f, lo, h, sp_body, 1)
+# szelki: pas za łopatkami i pas od piersi do karku, przylegające do ciała
+def pas(pl, w, lim): return np.maximum(np.maximum(f - .008, -(f + .006)), np.maximum(np.abs(pl) - w, lim))
+sz = np.minimum(pas((P[..., 2] - 1.16) * .92 + (P[..., 1] + .14) * .38, .017, P[..., 1] - .10), pas((P[..., 2] - 1.265) * .62 - (P[..., 1] + .06) * .78, .015, np.maximum(1.10 - P[..., 2], P[..., 1] - .16)))
+mesh_sdf('dog', 'leather', sz, lo, h, (.012, .012, .014), .3)
 lo, h = (-.12, -.95, .84), .008; P = grid(lo, (.12, -.33, 1.42), h); f = cone(P, (0, -.37, .97), (0, -.53, 1.0), .036, .028)
 for a, b_, r1, r2 in (((0, -.53, 1.0), (0, -.68, 1.12), .028, .021), ((0, -.68, 1.12), (0, -.74, 1.26), .021, .014), ((0, -.74, 1.26), (0, -.71, 1.36), .014, .008)): f = smin(f, cone(P, a, b_, r1, r2), .02)
-mesh_sdf('tail', 'fur', f, lo, h, spots(12, .012, .024, 3), .5)
-lo, h = (-.22, -.12, 1.38), .0062; P = grid(lo, (.22, .46, 1.84), h); S_ = P.copy(); S_[..., 0] = np.abs(S_[..., 0])
-f = cone(S_, (0, .06, 1.48), (0, .08, 1.60), .085, .095); f = smin(f, cone(S_, (0, .07, 1.66), (0, .15, 1.655), .112, .10, (.96, 1.1, .95)), .04); f = smin(f, cone(S_, (0, .20, 1.625), (0, .345, 1.60), .068, .048, (.92, 1, .92)), .045)
-f = smin(f, cone(S_, (.052, .17, 1.70), (.05, .13, 1.71), .035, .03), .04)
-ear = cone(S_, (.092, .03, 1.725), (.142, .035, 1.62), .042, .046, (.42, 1.05, 1)); ear = smin(ear, cone(S_, (.142, .035, 1.62), (.15, .05, 1.545), .046, .022, (.36, 1, 1)), .03); f = smin(f, ear, .012)
-sp = spots(34, .009, .024, 5)
-def chead(v): c = sp(v); e = (np.abs(v[:, 0]) > .108) & (v[:, 1] < .10) & (v[:, 2] < 1.735); c[e] = SP * 1.2; c[(v[:, 1] > .375)] = SP; return c
-mesh_sdf('head', 'fur', f, lo, h, chead, .5)
-for s in (-1, 1): bm('head', 'chrome', (.02, .012, .01), lambda: O.primitive_uv_sphere_add(segments=16, ring_count=10, radius=.021, location=(s * .058, .212, 1.683)))
+mesh_sdf('tail', 'fur', f, lo, h, spots(lambda p: .03, lambda p: .013 if p[2] < 1.10 else 0, 3), .5)
+lo, h = (-.22, -.12, 1.38), .0066; P = grid(lo, (.22, .46, 1.84), h); S_ = P.copy(); S_[..., 0] = np.abs(S_[..., 0])
+f = cone(S_, (0, .06, 1.48), (0, .08, 1.60), .080, .092); f = smin(f, cone(S_, (0, .07, 1.66), (0, .15, 1.655), .110, .098, (.94, 1.1, .95)), .04); f = smin(f, cone(S_, (0, .19, 1.632), (0, .345, 1.612), .076, .060, (.88, 1, .92)), .045)
+f = smin(f, cone(S_, (.050, .175, 1.705), (.05, .13, 1.712), .033, .03), .035)                       # łuki brwiowe
+f = smin(f, cone(S_, (.026, .27, 1.588), (.024, .362, 1.584), .036, .032), .02)                      # fafle
+f = np.minimum(f, cone(S_, (0, .15, 1.565), (0, .315, 1.538), .054, .034, (1, 1, .72)))               # żuchwa, pysk lekko otwarty
+f = -smin(-f, cone(S_, (.056, .222, 1.688), (.060, .212, 1.686), .0165, .0165), .006)                   # oczodoły
+ear = cone(S_, (.088, .035, 1.735), (.140, .045, 1.660), .042, .062, (.38, 1.08, 1)); ear = smin(ear, cone(S_, (.140, .045, 1.660), (.150, .080, 1.570), .062, .036, (.30, 1, 1)), .03); f = smin(f, ear, .010)
+sp = spots(lambda p: .009, lambda p: .0075 if p[1] > .24 else .012 if p[2] > 1.62 else .019, 5, 1400)
+OKO = np.array([.058, .205, 1.688])
+def chead(v):
+    c = sp(v); s_ = v * [1, 1, 1]; s_[:, 0] = np.abs(s_[:, 0]); mix = lambda c, k, a: c * (1 - a) + k * a
+    c = mix(c, WHITE, ostro(.013 + .003 * szum(v, 60, 2) - s_[:, 0]) * ostro(v[:, 2] - 1.69) * ostro(.24 - v[:, 1]))                   # strzałka
+    c = mix(c, SP, ostro(.036 + .008 * szum(v, 75, 1) - np.linalg.norm((s_ - OKO - [.006, -.006, -.004]) * [.9, .9, 1], axis=1)))        # plamy wokół oczu
+    m = ostro(v[:, 1] - .275 + .02 * szum(v, 60, 3), .05); c = mix(c, SP * 1.5 + .02, m * .62 * ostro(s_[:, 0] - .010, .02))               # szpakowaty pysk
+    c = mix(c, SP * 1.1, ostro(szum(v, 260, 4) - .55, .3) * m)
+    e = ostro(s_[:, 0] - .100 - .25 * np.maximum(0, v[:, 2] - 1.72)) * ostro(.135 - v[:, 1]) * ostro(1.79 - v[:, 2]) * ostro(v[:, 2] - 1.52)
+    c = mix(c, SP * 1.05, e); c = mix(c, WHITE * .85, e * ostro(szum(v, 85, 6) - .72, .12) * ostro(1.70 - v[:, 2], .06))                     # uszy z białymi cętkami
+    wn = ostro(.008 - np.abs(v[:, 2] - 1.566 - .22 * (.30 - v[:, 1])), .006) * ostro(v[:, 1] - .20, .02); return mix(c, np.array([.10, .03, .028]), wn)   # wnętrze pyska
+mesh_sdf('head', 'fur', f, lo, h, chead, 1)
+kula = lambda mat, col, c, r_, sc_, rot=(0, 0, 0): bm('head', mat, col, lambda: O.primitive_uv_sphere_add(segments=18, ring_count=12, radius=r_, location=c, scale=sc_, rotation=rot))
+kula('leather', NOS, (0, .394, 1.634), .031, (1.12, .62, .80))
+for s in (-1, 1):
+    kula('rubber', (.02, .008, .008), (s * .0125, .4095, 1.632), .0065, (1, .6, .8))
+    d = Vector((s * .42, .90, .05)).normalized(); e = Vector((s * .057, .212, 1.688)); R3 = d.to_track_quat('Z', 'Y').to_euler()
+    kula('leather', (.012, .006, .005), e - d * .004, .0190, (1, 1, 1)); kula('chrome', (.70, .36, .09), e + d * .0040, .0150, (1, 1, .85), R3); kula('chrome', (.004, .003, .003), e + d * .0125, .0068, (1, 1, .80), R3)
+    kula('leather', SP * .8, e + Vector((0, -.003, .0075)), .0200, (1.12, 1.05, .72), (.25, 0, -s * .4))                       # powieka
+kula('cloth', (.55, .12, .13), (0, .335, 1.560), .028, (.95, 1.6, .26), (-.18, 0, 0))                                              # język
 # gogle na czole + pasek, czerwona chusta
-torus('head', 'leather', (.03, .025, .022), (0, .085, 1.70), .112, .012, 'Z', 40, 8)
-for s in (-1, 1): torus('head', 'chrome', (.6, .45, .2), (s * .05, .185, 1.742), .036, .009, 'Z', 24, 8); cyl('head', 'glow', (.02, .35, .45), (s * .05, .183, 1.738), (s * .05, .186, 1.745), .033, 0, 20)
+torus('head', 'leather', (.03, .025, .022), (0, .075, 1.735), .104, .010, 'Z', 40, 8)
+def gog(mat, col, c, R_, r_, d): o = bm('head', mat, col, lambda: O.primitive_torus_add(major_radius=R_, minor_radius=r_, major_segments=24, minor_segments=8, location=c, rotation=Vector(d).to_track_quat('Z', 'Y').to_euler()))
+for s in (-1, 1): d = Vector((s * .22, .72, .66)).normalized(); e = Vector((s * .042, .158, 1.768)); gog('chrome', (.6, .45, .2), e, .034, .008, d); cyl('head', 'glow', (.02, .35, .45), e - d * .006, e + d * .003, .031, 0, 20)
 lo, h = (-.2, -.16, 1.36), .008; P = grid(lo, (.2, .26, 1.6), h); rr = np.linalg.norm((P - np.array([0, .05, 0])) * [1, 1, 0], axis=-1); zz = P[..., 2] - 1.475 + .12 * (P[..., 1] - .05); an = np.arctan2(P[..., 1], P[..., 0])
 f = np.sqrt((rr - .098) ** 2 + (zz * .55) ** 2) - .026 - .005 * np.sin(an * 5 + zz * 90) - .003 * np.sin(an * 11); mesh_sdf('dog', 'cloth', f, lo, h, (.62, .02, .025), .5)
 V, F = [], []; n = 16                                   # powiewające końce chusty
@@ -180,5 +213,5 @@ if '--preview' in sys.argv:
         if o['mat'] == 'glow': m.node_tree.links.new(v.outputs[0], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 5
     sc.world.use_nodes = True; sc.world.node_tree.nodes['Background'].inputs[0].default_value = (.12, .14, .2, 1)
     for p, e, c in (((-3, -3, 3), 200, (1, .5, .7)), ((3, -1, 3), 200, (.5, .8, 1)), ((0, 4, 3), 150, (1, .8, .6))): l = bpy.data.lights.new('l', 'AREA'); l.energy = e; l.size = 1.5; l.color = c; o = bpy.data.objects.new('l', l); o.location = p; o.rotation_euler = (Vector((0, 0, .9)) - Vector(p)).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(o)
-    cu = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cu); sc.collection.objects.link(co); sc.camera = co; cu.lens = 50; sc.render.resolution_x = 640; sc.render.resolution_y = 640; sc.cycles.samples = 24; sc.cycles.use_denoising = True
-    for i, p in enumerate(((-1.6, -3.4, 2.0), (2.7, 2.6, 1.7))): co.location = p; co.rotation_euler = (Vector((0, 0, .9)) - Vector(p)).to_track_quat('-Z', 'Y').to_euler(); sc.render.filepath = str(WORK / f'rider{i}.png'); bpy.ops.render.render(write_still=True)
+    cu = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cu); sc.collection.objects.link(co); sc.camera = co; cu.lens = 50; sc.render.resolution_x = 640; sc.render.resolution_y = 640; sc.cycles.samples = 12; sc.cycles.use_denoising = True
+    for i, (p, cel, ob_) in enumerate((((-1.6, -3.4, 2.0), .9, 50), ((2.7, 2.6, 1.7), .9, 50), ((.9, 1.9, 1.75), 1.5, 90), ((-1.7, .5, 1.75), 1.5, 90))): co.location = p; cu.lens = ob_; co.rotation_euler = (Vector((0, 0, cel)) - Vector(p)).to_track_quat('-Z', 'Y').to_euler(); sc.render.filepath = str(WORK / f'rider{i}.png'); bpy.ops.render.render(write_still=True)

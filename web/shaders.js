@@ -112,10 +112,45 @@ void main(void){ vec3 t = texture2D(uTex,vUv).rgb; vec3 c = pow(t,vec3(2.1)); fl
   float l = max(c.r,max(c.g,c.b)); vec3 v = normalize(view_position-vP); vec3 n = normalize(vN); c = c*(1.6+4.6*l*l)*fl; c += env(vP,reflect(-v,n),.15)*(.04+.5*pow(1.-max(dot(n,v),0.),5.)); outC(fog(c,vP)); }`;
 export const GLOW = COMMON + VARY + /* glsl */`
 void main(void){ vec3 v = normalize(view_position-vP); float f = max(dot(normalize(vN),v),0.); vec3 c = vC.rgb*vC.rgb*vC.a*mix(2.2,6.5,f*f); c += vC.a*f*f*f*.9*max(vC.r,max(vC.g,vC.b)); outC(fog(c,vP)); }`;
+// drugi plan (tools/miasto.py): vC.a = 0 goła ściana, .5 neon, 1 elewacja, 1.5 lampa ostrzegawcza; vUv = metry, vLm = wymiary ściany
 export const TOWER = COMMON + VARY + /* glsl */`
-void main(void){ vec3 n = normalize(vN); vec3 c = vec3(.012,.014,.026); if (n.y<.5){ vec2 g = vec2(vUv.x/2.6,vUv.y/3.2); vec2 i = floor(g), f = fract(g); float s = vC.r*37.+vC.g*11.; float r = h21(i+s); float col = h21(vec2(floor(i.x/2.),s)); float w = step(.18,f.x)*step(f.x,.82)*step(.25,f.y)*step(f.y,.78);
-  float on = step(.66+.2*vC.b*.5,r); vec3 k = mix(vec3(1.,.62,.3),vec3(.45,.75,1.),step(.7,h21(i*1.7+s))); c += w*(on*k*(.25+.9*h21(i+3.))+vec3(.008,.012,.02));
-  float ns = step(.982,h21(vec2(floor(vUv.x/5.2),s*3.)))*step(abs(f.x-.5),.12); c += ns*mix(vec3(1.,.05,.3),vec3(.05,.7,1.),step(.5,vC.g))*2.2; }
+float box1(float f, float a, float b, float p){ return clamp((f-a)/p+.5,0.,1.)*clamp((b-f)/p+.5,0.,1.); }
+vec3 dusk(vec3 n){ // łuna ulicy od dołu, chłodne niebo od góry, jaśniejsza strona zwrócona ku ulicy
+  float side = max(-n.x*sign(vP.x),0.); float low = exp(-max(vP.y-12.,0.)*.030);
+  return vec3(.62,.20,.46)*low*(.22+.60*side)+vec3(.10,.15,.34)*(.30+.35*side+.5*max(n.y,0.))+vec3(.30,.12,.10)*max(-n.y,0.)*low; }
+void main(void){
+  vec3 n = normalize(vN); vec3 amb = dusk(n); vec3 c; float k = floor(vC.a*2.+.5);
+  if (k<.5) c = vC.rgb*amb*(.85+.3*vn(vP.xy*.8+vP.z));
+  else if (k<1.5) c = vC.rgb*vC.rgb*5.+vC.rgb*.4;
+  else if (k>2.5) c = vec3(1.,.05,.03)*(.25+5.*smoothstep(.55,.95,sin(uTime*2.4+vC.r*6.28)));
+  else {
+    float seed = floor(vC.r*127.+.5), st = floor(vC.g*5.); float bal = step(3.5,st), klat = step(2.5,st)*(1.-bal), szk = step(1.5,st)*step(st,2.5), biu = step(.5,st)*step(st,1.5);
+    vec2 cs = biu>.5?vec2(1.9,3.7):szk>.5?vec2(1.5,3.5):klat>.5?vec2(2.3,2.8):bal>.5?vec2(3.,2.9):vec2(2.9,2.9);
+    vec2 g = vUv/vLm*max(floor(vLm/cs+.5),1.); vec2 i = floor(g), f = fract(g), p = max(fwidth(g),.02); float id = seed*3.7+floor(vN.x+.5)*17.;
+    float r = h21(i+id), r2 = h21(i*1.7+id+31.), r3 = h21(i+id*2.+57.), fl = h21(vec2(i.y,id));
+    // tynk, zacieki, spoiny płyt i linie stropów
+    vec3 alb = seed<38.?vec3(.23,.19,.18):seed<70.?vec3(.17,.19,.23):seed<100.?vec3(.25,.14,.11):vec3(.14,.20,.20); alb = mix(alb,vec3(.07,.09,.13),szk);
+    alb *= (.72+.4*vn(vec2(vUv.x*.9,vUv.y*.10)+seed))*(.9+.25*h21(floor(i/vec2(2.,1.))+id+5.)*klat);
+    alb *= 1.-.45*box1(f.y,-.1,.06,p.y)*(1.-bal)-.25*box1(f.x,-.1,.03,p.x)*(1.-biu)*(1.-bal);
+    c = alb*amb;
+    // okno: osobny kształt dla każdego stylu
+    vec2 lo = vec2(.24,.30), hi = vec2(.76,.80);
+    if (biu>.5) { lo = vec2(.04,.34); hi = vec2(.96,.84); } else if (szk>.5) { lo = vec2(.07,.10); hi = vec2(.93,.93); } else if (klat>.5) { lo = vec2(.14+.22*r2,.28); hi = vec2(.62+.28*r3,.62+.22*r2); } else if (bal>.5) { lo = vec2(.06,.36); hi = vec2(.94,.95); }
+    float w = box1(f.x,lo.x,hi.x,p.x)*box1(f.y,lo.y,hi.y,p.y); vec2 q = clamp((f-lo)/(hi-lo),0.,1.);
+    // które okna świecą: biura całymi piętrami, mieszkania osobno
+    float dens = vC.b*mix(1.,.35+1.3*step(.55,fl)*step(.25,h21(vec2(floor(i.x/4.),i.y+id))),max(biu,szk*.8)); float on = step(1.-dens,r);
+    vec3 warm = mix(vec3(1.,.42,.12),vec3(1.,.66,.32),r2), cold = mix(vec3(.50,.76,1.),vec3(.72,.95,.92),r2); float cool = mix(step(.78,r3),step(.35,h21(vec2(floor(i.y/3.),seed))),max(biu,szk)); vec3 lc = mix(warm,cold,cool); lc = mix(lc,vec3(1.,.16,.45),step(.965,r3)*(1.-biu)); 
+    float dim = .16+.85*r2*r2; float tv = step(.93,r2)*(1.-biu)*(1.-szk); dim *= 1.-tv*.45*h11(floor(uTime*5.)+r*50.);
+    // zasłony, żaluzje, sufit jaśniejszy od podłogi, słupek okienny
+    float blind = step(q.y,1.-.75*step(.55,r3)*fract(r3*7.)); float cur = 1.-.55*step(.5,r)*step(q.x,.28); float inside = (.55+.55*q.y)*mix(.42,1.,blind)*cur; float mul = 1.-.75*box1(q.x,.47,.53,p.x/(hi.x-lo.x))*(1.-szk)*(1.-biu);
+    vec3 gl = vec3(.010,.014,.026)+amb*.05; gl = mix(gl,lc*dim*inside*1.5,on);
+    c = mix(c,gl*mul,w); c += lc*on*dim*.05*(1.-w)*(1.-szk); // poświata wokół okna
+    if (bal>.5) { float rail = box1(f.y,.02,.34,p.y); c = mix(c,alb*amb*1.5+vec3(.004),rail); c *= 1.-.5*box1(f.y,.34,.37,p.y); }
+    // świecący pion klatki schodowej na blokach
+    if (st<.5) { float col = floor(max(floor(vLm.x/cs.x+.5),1.)*.5); float s1 = box1(g.x,col+.30,col+.70,p.x); c = mix(c,vec3(.85,.80,.55)*(.12+.20*step(.25,fl))*box1(f.y,.12,.88,p.y),s1*step(8.,vLm.x)); }
+  }
+  // dodatkowa mgła deszczowa rozdziela plany: gęstsza dalej i niżej
+  float d = length(vP-view_position); if (k>.5) c *= 1.+1.6*smoothstep(60.,220.,d); float hz = (1.-exp(-max(d-90.,0.)*.0030))*exp(-max(vP.y,0.)*.011); c = mix(c,vec3(.085,.045,.125),hz*(k>.5&&k<1.5||k>2.5?.35:.75));
   outC(fog(c,vP)); }`;
 export const SKYV = `attribute vec3 aPosition; uniform mat4 matrix_model; uniform mat4 matrix_viewProjection; uniform vec3 view_position; varying vec3 vD; void main(void){ vD = aPosition; vec4 p = matrix_viewProjection*vec4(view_position+aPosition*400.,1.); gl_Position = vec4(p.xy,p.w*.99999,p.w); }`;
 export const SKY = COMMON + /* glsl */`varying vec3 vD;
