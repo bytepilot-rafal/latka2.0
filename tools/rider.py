@@ -171,7 +171,7 @@ for (node, mat), os_ in groups.items():
     p, nn, c, t = map(np.concatenate, (PS, NS, CS, IS)); p = (p - PIV[node])[:, [0, 2, 1]] * [1, 1, -1]; nn = nn[:, [0, 2, 1]] * [1, 1, -1]; c = np.clip(c, 0, 1); c[:, :3] = np.sqrt(c[:, :3])
     hdr.append(dict(node=node, mat=mat, verts=len(p), idx=t.size, offset=len(blob))); tri += len(t); b = (nn * 127).round().astype('i1').tobytes()
     blob += p.astype('<f4').tobytes() + b + b'\0' * (-len(b) % 4) + (c * 255).round().astype('u1').tobytes() + t.astype('<u4').tobytes()
-(A / 'rider.bin').write_bytes(blob); json.dump(dict(parts=hdr, pivots={k: [v[0], v[2], -v[1]] for k, v in PIV.items()}), open(A / 'rider.json', 'w')); print('trójkąty', tri, len(blob) // 1024, 'KB')
+json.dump([__import__('base64').b64encode(blob).decode()], open(A / 'rider-mesh.json', 'w')); json.dump(dict(parts=hdr, pivots={k: [v[0], v[2], -v[1]] for k, v in PIV.items()}), open(A / 'rider.json', 'w')); print('trójkąty', tri, len(blob) // 1024, 'KB')
 # ---- podgląd ----
 if '--preview' in sys.argv:
     rough = dict(paint=(.18, 0, 1), chrome=(.2, 1, 0), rubber=(.7, 0, 0), leather=(.45, 0, 0), fur=(.75, 0, 0), cloth=(.9, 0, 0), glow=(1, 0, 0))

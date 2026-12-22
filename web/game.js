@@ -18,13 +18,15 @@ const fit = () => app.resizeCanvas(innerWidth, innerHeight); addEventListener('r
 // ---------- wczytywanie ----------
 let done = 0; const FILES = 21, tick = r => { $('bar').firstChild.style.width = 100 * ++done / FILES + '%'; return r; };
 const get = async (f, kind) => { const r = await fetch('./assets/' + f); if (!r.ok) throw Error(f + ' ' + r.status); return tick(await r[kind]()); };
+// siatki jako base64 w JSON: publiczny link nie udostępnia plików .bin
+const mesh = async f => { const s = atob((await get(f, 'json'))[0]), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
 async function tex(f, { repeat = true, mips = true, aniso = 4 } = {}) {
   const b = await createImageBitmap(await get(f, 'blob'), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   const m = repeat ? pc.ADDRESS_REPEAT : pc.ADDRESS_CLAMP_TO_EDGE;
   const t = new pc.Texture(dev, { name: f, width: b.width, height: b.height, format: pc.PIXELFORMAT_RGBA8, mipmaps: mips, addressU: m, addressV: m, minFilter: mips ? pc.FILTER_LINEAR_MIPMAP_LINEAR : pc.FILTER_LINEAR, magFilter: pc.FILTER_LINEAR, anisotropy: aniso, flipY: false });
   t.setSource(b); return t; }
 const TILES = ['asphalt', 'paving', 'plaster', 'brick', 'metal'];
-const [info, bin, rinfo, rbin, lmT, envS, envB, pud, rooms, signs, bake, ...tl] = await Promise.all([get('street.json', 'json'), get('street.bin', 'arrayBuffer'), get('rider.json', 'json'), get('rider.bin', 'arrayBuffer'),
+const [info, bin, rinfo, rbin, lmT, envS, envB, pud, rooms, signs, bake, ...tl] = await Promise.all([get('street.json', 'json'), mesh('street-mesh.json'), get('rider.json', 'json'), mesh('rider-mesh.json'),
   tex('lightmap.webp', { repeat: false, mips: false, aniso: 1 }), tex('env_s.webp', { mips: false, aniso: 1 }), tex('env_b.webp', { mips: false, aniso: 1 }), tex('puddle.webp'), tex('rooms.webp', { repeat: false }), tex('signs.webp', { repeat: false }), get('bake.json', 'json'),
   ...TILES.flatMap(t => [tex(t + '_c.webp', { aniso: 8 }), tex(t + '_n.webp', { aniso: 8 })])]);
 const T = Object.fromEntries(TILES.map((t, i) => [t, [tl[i * 2], tl[i * 2 + 1]]]));

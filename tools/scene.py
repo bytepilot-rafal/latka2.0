@@ -344,7 +344,7 @@ for i, n in enumerate(MATS):
     P = P[:, [0, 2, 1]] * [1, 1, -1]; NN = NN[:, [0, 2, 1]] * [1, 1, -1]         # do układu Y w górę
     parts = [P.astype('<f4'), U0.astype('<f4'), U1.astype('<f4'), (np.clip(NN, -1, 1) * 127).round().astype('i1'), (np.clip(C / 2, 0, 1) * 255).round().astype('u1')]
     hdr.append(dict(mat=n, quads=len(k), offset=len(blob))); blob += parts[0].tobytes() + parts[1].tobytes() + parts[2].tobytes() + parts[3].tobytes() + b'\0' * (-parts[3].nbytes % 4) + parts[4].tobytes()
-(A / 'street.bin').write_bytes(blob); json.dump(dict(parts=hdr, env=ys, church=CY), open(A / 'street.json', 'w')); print('street.bin', len(blob) // 1024, 'KB', flush=True)
+json.dump([__import__('base64').b64encode(blob).decode()], open(A / 'street-mesh.json', 'w')); json.dump(dict(parts=hdr, env=ys, church=CY), open(A / 'street.json', 'w')); print('street.bin', len(blob) // 1024, 'KB', flush=True)
 if '--geom' in sys.argv: sys.exit()
 # ================= wypalanie =================
 for o in sc.objects: o.select_set(o == ob)
