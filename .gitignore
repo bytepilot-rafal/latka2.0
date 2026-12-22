@@ -1,2 +1,7 @@
 __pycache__/
 *.blend1
+unreal/Intermediate/
+unreal/Saved/
+unreal/DerivedDataCache/
+unreal/Binaries/
+.DS_Store

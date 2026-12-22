@@ -346,6 +346,15 @@ for i, n in enumerate(MATS):
     hdr.append(dict(mat=n, quads=len(k), offset=len(blob))); blob += parts[0].tobytes() + parts[1].tobytes() + parts[2].tobytes() + parts[3].tobytes() + b'\0' * (-parts[3].nbytes % 4) + parts[4].tobytes()
 json.dump([__import__('base64').b64encode(blob).decode()], open(A / 'street-mesh.json', 'w')); json.dump(dict(parts=hdr, env=ys, church=CY), open(A / 'street.json', 'w')); print('street.bin', len(blob) // 1024, 'KB', flush=True)
 if '--geom' in sys.argv: sys.exit()
+if '--unreal' in sys.argv:       # ta sama scena do porównania w Unrealu
+    U = Path(sys.argv[sys.argv.index('--unreal') + 1]); U.mkdir(parents=True, exist_ok=True)
+    me.attributes.active_color = me.color_attributes['Col']; me.color_attributes.render_color_index = me.color_attributes.active_color_index
+    bpy.ops.mesh.primitive_cube_add(size=.1, location=(10, 20, 30)); mk = bpy.context.object; mk.name = mk.data.name = 'znacznik'; bpy.ops.object.transform_apply()
+    for o, f in ((ob, 'ulica'), (mk, 'znacznik')):
+        for k in sc.objects: k.select_set(k == o)
+        bpy.ops.export_scene.gltf(filepath=str(U / f'{f}.glb'), use_selection=True, export_materials='PLACEHOLDER', export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_animations=False)
+    json.dump([dict(p=list(l[0]), d=list(l[1]) if l[1] is not None else None, sx=l[2], sy=l[3], rgb=[k / max(l[4]) for k in l[4]], w=l[5] * .6 * (max(l[4]) ** .35 if l[1] is not None and len(l) == 6 else 1), axis=list(l[6]) if len(l) > 6 else None) for l in LIGHTS], open(U / 'swiatla.json', 'w'))
+    print('unreal ok'); sys.exit()
 # ================= wypalanie =================
 for o in sc.objects: o.select_set(o == ob)
 bpy.context.view_layer.objects.active = ob; cy.samples = SPP; sc.render.bake.margin = 2; t = time.time()

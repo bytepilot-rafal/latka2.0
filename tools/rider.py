@@ -172,6 +172,12 @@ for (node, mat), os_ in groups.items():
     hdr.append(dict(node=node, mat=mat, verts=len(p), idx=t.size, offset=len(blob))); tri += len(t); b = (nn * 127).round().astype('i1').tobytes()
     blob += p.astype('<f4').tobytes() + b + b'\0' * (-len(b) % 4) + (c * 255).round().astype('u1').tobytes() + t.astype('<u4').tobytes()
 json.dump([__import__('base64').b64encode(blob).decode()], open(A / 'rider-mesh.json', 'w')); json.dump(dict(parts=hdr, pivots={k: [v[0], v[2], -v[1]] for k, v in PIV.items()}), open(A / 'rider.json', 'w')); print('trójkąty', tri, len(blob) // 1024, 'KB')
+if '--unreal' in sys.argv:
+    U = Path(sys.argv[sys.argv.index('--unreal') + 1]); mm = {}
+    for o in sc.objects: o.select_set('node' in o)
+    for o in obs: o.data.materials.clear(); o.data.materials.append(mm.setdefault(o['mat'], bpy.data.materials.get('r_' + o['mat']) or bpy.data.materials.new('r_' + o['mat']))); o.data.color_attributes.active_color = o.data.color_attributes['Col']; o.data.color_attributes.render_color_index = o.data.color_attributes.active_color_index
+    bpy.context.view_layer.objects.active = obs[0]; bpy.ops.object.join(); bpy.context.object.name = bpy.context.object.data.name = 'latka'
+    bpy.ops.export_scene.gltf(filepath=str(U / 'latka.glb'), use_selection=True, export_materials='PLACEHOLDER', export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_animations=False); print('unreal ok'); sys.exit()
 # ---- podgląd ----
 if '--preview' in sys.argv:
     rough = dict(paint=(.18, 0, 1), chrome=(.2, 1, 0), rubber=(.7, 0, 0), leather=(.45, 0, 0), fur=(.75, 0, 0), cloth=(.9, 0, 0), glow=(1, 0, 0))
