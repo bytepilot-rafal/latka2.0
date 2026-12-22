@@ -5,7 +5,7 @@ Druga część przygód Łatki.
 
 Krótki przejazd trójkołowcem przez nocną, deszczową ulicę. Działa w przeglądarce na telefonie i komputerze.
 
-- **Silnik:** [PlayCanvas](https://playcanvas.com) (WebGL2), dołączony w `web/lib/`.
+- **Silnik:** [PlayCanvas](https://playcanvas.com) (WebGL2), dołączony w `web/lib/`. Porównanie z Unrealem 5.9 (grudzień 2026) wypadło na korzyść PlayCanvas: gra ma działać z linku na telefonie.
 - **Grafika:** ulica, światło i postać powstają skryptami w Blenderze (`tools/`). Światło jest policzone wcześniej w Cycles i zapisane w lightmapie, a na żywo liczą się odbicia, deszcz i reflektor.
 - Wszystkie tekstury są wygenerowane, bez cudzych zdjęć i modeli.
 
