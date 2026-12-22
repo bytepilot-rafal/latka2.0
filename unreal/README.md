@@ -12,6 +12,8 @@ Ten plik zastępuje historię rozmowy z sesji w chmurze.
 - Zdjęcia miejsc w Serocku tylko jako wzór, mapa Google tylko do podglądu układu.
 - Rozmowa po polsku.
 
+> **Decyzja z 23 grudnia 2026: gra powstaje w PlayCanvas.** Ten folder zostaje jako zapis porównania.
+
 ## Punkt odniesienia
 
 Próbka w PlayCanvas (`web/`). Na iPhonie 17 Pro Max i na Macu działa płynnie. Według użytkownika najlepsza jest ulica, najgorszy drugi plan (budynki w tle). Skłania się ku tej wersji, ale chce najpierw zobaczyć różnicę.
@@ -26,7 +28,7 @@ Zapisz dla obu wersji: zrzuty w tych samych kadrach, płynność, rozmiar pobier
 ## Kroki
 
 1. Otwórz `unreal/LatkaPorownanie.uproject` w Unrealu 5.9.
-2. Uruchom `Skrypty/zbuduj_poziom.py` (Tools > Execute Python Script). **Skrypt nie był jeszcze uruchamiany**, popraw to, co zgłosi edytor.
+2. Uruchom `Skrypty/zbuduj_poziom.py` (Tools > Execute Python Script). Sprawdzony w 5.9.0, można go uruchamiać wielokrotnie. Wyniki porównania są w `Porownanie/WYNIKI.md`.
 3. Sprawdź jasność świateł i ekspozycję: wartości są przeliczone z watów Blendera na oko.
 4. Dorób to, czego skrypt nie robi, a co jest w `web/shaders.js`: kałuże (`puddle.png`), wnętrza sklepów (`rooms.png`), okna wieżowców w tle, deszcz.
 5. Zrób zrzuty z kamer `kamera_jazda` i `kamera_kosciol`.
