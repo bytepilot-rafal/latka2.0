@@ -1,2 +1,37 @@
 # latka2.0
-Druga część przygód Łatki 
+Druga część przygód Łatki.
+
+## Próbka: Nocny Serock
+
+Krótki przejazd trójkołowcem przez nocną, deszczową ulicę. Działa w przeglądarce na telefonie i komputerze.
+
+- **Silnik:** [PlayCanvas](https://playcanvas.com) (WebGL2), dołączony w `web/lib/`.
+- **Grafika:** ulica, światło i postać powstają skryptami w Blenderze (`tools/`). Światło jest policzone wcześniej w Cycles i zapisane w lightmapie, a na żywo liczą się odbicia, deszcz i reflektor.
+- Wszystkie tekstury są wygenerowane, bez cudzych zdjęć i modeli.
+
+### Uruchomienie
+
+```bash
+cd web && python3 -m http.server 8000
+```
+
+Potem otwórz <http://localhost:8000>.
+
+### Przebudowa grafiki
+
+Potrzebny Python 3.13 z pakietami `bpy==5.3.1 pillow scipy scikit-image pyoidn tbb` oraz folder z fontami z Google Fonts (Noto Sans SC, ZCOOL KuaiLe, Tilt Neon, Bebas Neue, Saira Condensed Bold).
+
+| Krok | Polecenie |
+|---|---|
+| Materiały i neony | `python tools/textures.py FONTY web/assets` |
+| Podgląd ulicy | `python tools/scene.py web/assets ROBOCZY --preview` |
+| Ulica i wypalanie światła | `python tools/scene.py web/assets ROBOCZY --spp 48` |
+| Kodowanie światła | `python tools/finish_bake.py ROBOCZY web/assets` |
+| Motor i Łatka | `python tools/rider.py FONTY web/assets ROBOCZY` |
+
+### Pliki
+
+| Plik | Zawartość |
+|---|---|
+| `web/game.js` | wczytywanie, jazda, kamera, dźwięk, dopasowanie jakości do telefonu |
+| `web/shaders.js` | mokra jezdnia, ściany, wnętrza za szybami, neony, deszcz, futro i lakier |

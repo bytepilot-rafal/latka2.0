@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Łatka: Nocny Serock</title>
+<meta name="claude:search" content="Próbka gry 3D w przeglądarce: dalmatynka Łatka jedzie trójkołowym motorem nocną, deszczową ulicą Serocka w stylu cyberpunk, z neonami i odbiciami w mokrym asfalcie. Krótki przejazd na czas, sterowanie dotykiem lub klawiaturą.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700&family=Tilt+Neon&display=swap">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#07070d;color:#f4f1ea;font:500 18px/1.35 "Saira Condensed",system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;inset:0;pointer-events:none;padding:calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 18px) calc(env(safe-area-inset-bottom) + 16px) calc(env(safe-area-inset-left) + 18px);opacity:0;transition:opacity .4s;text-shadow:0 1px 6px #000a}
+.ride #hud{opacity:1}
+#time{font-weight:700;font-size:40px;line-height:1;font-variant-numeric:tabular-nums}#best{opacity:.8;font-size:17px}
+#speed{position:absolute;right:calc(env(safe-area-inset-right) + 18px);top:calc(env(safe-area-inset-top) + 14px);font-weight:700;font-size:40px;line-height:1;font-variant-numeric:tabular-nums}#speed small{font-size:17px;font-weight:500;margin-left:4px}
+#big{position:absolute;left:0;right:0;top:30%;text-align:center;font:400 96px/1 "Tilt Neon","Saira Condensed",sans-serif;color:#ffd9e2;text-shadow:0 0 18px #ff2a5c,0 0 50px #ff2a5c}
+#brk{position:fixed;right:calc(env(safe-area-inset-right) + 18px);bottom:calc(env(safe-area-inset-bottom) + 22px);width:84px;height:84px;border-radius:50%;border:2px solid #fff6;background:#0006;color:#fff;font:500 17px "Saira Condensed",sans-serif;display:none}
+.ride.touch #brk{display:block}#brk.on{background:#ff2a4d99}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:12px;padding:24px max(24px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 30px) max(24px,env(safe-area-inset-left));background:linear-gradient(0deg,#05050bdd,#05050b55 38%,#0000 62%);transition:opacity .5s}
+.ride #menu{opacity:0;pointer-events:none}
+h1{margin:0;font:400 clamp(44px,9vw,88px)/1 "Tilt Neon","Saira Condensed",sans-serif;color:#ffe3ea;text-shadow:0 0 14px #ff2a5c,0 0 44px #ff2a5caa}
+p{margin:0;max-width:34em}#go{align-self:flex-start;min-height:56px;padding:0 34px;border:0;border-radius:8px;background:#e8193f;color:#fff;font:700 24px "Saira Condensed",sans-serif;cursor:pointer}#go:disabled{background:#3a3640;color:#cfc9d2;cursor:default}#go:focus-visible{outline:3px solid #5fe3ff;outline-offset:3px}
+#bar{height:4px;width:min(320px,70vw);background:#fff3}#bar i{display:block;height:100%;width:0;background:#5fe3ff}
+#fade{position:fixed;inset:0;background:#05050b;opacity:1;pointer-events:none;transition:opacity .8s}
+</style>
+<script type="importmap">{"imports":{"playcanvas":"./lib/playcanvas.min.mjs"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas><div id="fade"></div>
+<div id="hud"><div id="time">0,00</div><div id="best"></div><div id="speed">0<small>km/h</small></div><div id="big"></div></div>
+<button id="brk">Hamuj</button>
+<div id="menu"><h1>Nocny Serock</h1><p id="msg">Łatka rusza trójkołowcem przez deszczowe miasto, prosto pod kościół.</p><p id="how"></p><div id="bar"><i></i></div><button id="go" disabled>Wczytuję…</button></div>
+<script type="module" src="./game.js"></script>
+</body>
+</html>
