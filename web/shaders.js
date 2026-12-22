@@ -28,12 +28,12 @@ vec3 envDiff(vec3 p, vec3 n){ float f = clamp(-p.z/ENVD,0.,ENVN-1.001); float k 
 vec3 fog(vec3 c, vec3 p){
   vec3 v = p-view_position; float d = length(v); v /= d;
   float dens = 1.-exp(-d*(.0065+.004*exp(-max(p.y,0.)*.12)));
-  vec3 fc = vec3(.030,.040,.085)+vec3(.11,.045,.10)*exp(-abs(v.y-.04)*7.)*(.6+.4*sin(p.z*.05));
+  vec3 fc = vec3(.040,.055,.110)+vec3(.17,.070,.15)*exp(-abs(v.y-.04)*7.)*(.6+.4*sin(p.z*.05));
   return mix(c,fc,dens); }
 vec3 head(vec3 p, vec3 n, vec3 v, float gloss, vec3 alb, float f0){
   vec3 l = uHeadPos-p; float d2 = dot(l,l); l /= sqrt(d2); float c = dot(-l,uHeadDir); float spot = smoothstep(.80,.985,c);
   vec3 h = normalize(l+v); float nl = max(dot(n,l),0.); float sp = pow(max(dot(n,h),0.),gloss)*(gloss+8.)*.04*f0;
-  return vec3(1.,.95,.86)*spot*nl*(alb+sp)*34./(1.+d2*.5); }
+  return vec3(1.,.95,.86)*spot*nl*(alb+sp)*60./(1.+d2*.35); }
 vec3 trikeGlow(vec3 p, vec3 n, vec3 alb){
   vec3 f = vec3(uTrikeDir.x,0.,uTrikeDir.y); vec3 l = uTrike+f*.1+vec3(0,.25,0)-p; float d2 = dot(l,l); vec3 c = vec3(.03,.75,1.)*.55*max(dot(n,normalize(l)),0.)/(.12+d2*2.2);
   l = uTrike-f*1.05+vec3(0,.7,0)-p; d2 = dot(l,l); c += vec3(1.,.015,.02)*(.5+2.2*uBrake)*max(dot(n,normalize(l)),0.)/(.3+d2*1.6); return c*alb; }
@@ -71,20 +71,20 @@ void main(void){
   vec3 g = normalize(vN); vec3 n = nmap(g,nr); vec3 toV = view_position-vP; float dist = length(toV); vec3 v = toV/dist; vec2 w = vP.xz; float up = step(.7,g.y);
   float ph = texture2D(uPud,w*.052).r+.22*(texture2D(uPud,w*.19+.3).r-.5);
   float edge = mix(smoothstep(3.1,4.5,abs(w.x))*.10+.05*exp(-pow((abs(w.x)-1.6)*1.7,2.)),0.,uPave);
-  float water = smoothstep(.555,.63,ph+edge-uPave*.03)*up; float damp = smoothstep(.36,.60,ph+edge);
+  float water = smoothstep(.565,.68,ph+edge-uPave*.02)*up; float damp = smoothstep(.30,.58,ph+edge+uPave*.06);
   if (uPave<.5) { // pasy, przejście dla pieszych
     float wear = smoothstep(.30,.62,vn(w*9.)*.45+vn(w*2.3)*.55); float dash = step(abs(w.x),.07)*step(fract(-w.y/6.),.5); float ed = step(abs(abs(w.x)-4.12),.06);
     float zb = step(fract(w.x/1.0+.25),.5)*step(abs(w.x),3.9)*(step(abs(w.y+52.),1.7)+step(abs(w.y+104.),1.7)); alb = mix(alb,vec3(.52,.5,.46),clamp(dash+ed+zb,0.,1.)*wear*.8); }
-  alb *= mix(.8,.38,damp);
+  alb *= mix(.95,.55,damp)*mix(1.,.55,uPave);
   float near = 1.-smoothstep(9.,26.,dist); vec2 rp = near>0. ? (rip(w*2.6,uTime*1.25)+rip(w*4.1+7.7,uTime*1.55)+.6*rip(w*6.7+3.1,uTime*1.8))*near : vec2(0.);
   vec2 wob = (vec2(vn(w*3.+uTime*.7),vn(w*3.-uTime*.6+9.))-.5)*.012;
-  vec3 nw = normalize(vec3(rp.x*.22+wob.x,1.,rp.y*.22+wob.y));
-  vec3 nd = normalize(mix(n,g,.35)+vec3(rp.x*.05,0.,rp.y*.05)); n = normalize(mix(nd,nw,water)); float r = mix(mix(.42,.24,damp),.02,water)+uPave*.05*(1.-water);
+  vec3 nw = normalize(vec3(rp.x*.12+wob.x,1.,rp.y*.12+wob.y));
+  vec3 nd = normalize(mix(n,g,.35)+vec3(rp.x*.05,0.,rp.y*.05)); n = normalize(mix(nd,nw,water)); float r = mix(mix(.42,.24,damp),.02,water);
   // odbicie z kamery lustrzanej, rozmyte i rozciągnięte w pionie zależnie od szorstkości
   vec4 q = uReflVP*vec4(vP,1.); vec2 ruv = q.xy/q.w*.5+.5; float persp = 1./(1.+dist*.09);
-  ruv += (n.xz-g.xz)*vec2(.55,.75)*mix(.42,1.,water)*persp; vec3 R = vec3(0.); float lod = mix(log2(1.+r*42.),0.,water); float st = r*.34*(.35+persp); float j = h21(gl_FragCoord.xy)-.5; float ws = 0.;
+  ruv += (n.xz-g.xz)*vec2(.55,.75)*mix(.42,1.,water)*persp; vec3 R = vec3(0.); float lod = mix(log2(1.+r*42.),0.,water); float st = r*.62*(.35+persp); float j = h21(gl_FragCoord.xy)-.5; float ws = 0.;
   for (int i=0;i<6;i++){ float k = (float(i)+j*.9)/5.*2.-1.; float a = exp(-k*k*1.6); vec2 u2 = ruv+vec2(0.,k*st); vec3 s = textureLod(uRefl,clamp(u2,.002,.998),lod).rgb; R += min(s,vec3(14.))*a; ws += a; }
-  R /= ws; float nv = max(dot(n,v),0.); float F = mix(.045,.03,water)+(1.-r*.9)*pow(1.-nv,4.2)*.95;
+  R /= ws; float nv = max(dot(n,v),0.); float F = mix(.085,.06,water)+(1.-r*.75)*pow(1.-nv,3.4)*1.05;
   vec3 L = lm(); float occ = 1.; { vec3 d3 = vP-uTrike; vec2 f = uTrikeDir; vec2 lp = vec2(d3.x*f.y-d3.z*f.x, dot(d3.xz,f)); vec2 e = abs(lp-vec2(0.,.1))-vec2(.34,.85); float sd = length(max(e,0.))+min(max(e.x,e.y),0.); occ = mix(.12,1.,smoothstep(-.25,.42,sd)); }
   vec3 c = alb*L*occ*clamp(.55+.75*dot(n,normalize(v+vec3(0,1.2,0))),.3,1.4);
   c += R*F*(up>.5?1.:.25)*mix(occ,1.,.6);
@@ -93,14 +93,14 @@ void main(void){
 export const GLASS = COMMON + VARY + /* glsl */`
 uniform sampler2D uRooms;
 void main(void){
-  vec3 n = normalize(vN); vec3 d = normalize(vP-view_position); vec3 rd = vec3(-d.z,d.y,max(dot(d,-n),.02)); vec2 S = vLm; float shop = step(.5,vC.a); float dp = mix(3.2,3.8,shop);
-  float ext = mix(1.,.5,shop); vec3 lo = vec3(-ext,mix(-.95,-.45,shop),0.), hi = vec3(S.x+ext,S.y+.35,dp); vec3 o = vec3(vUv,0.);
+  vec3 n = normalize(vN); vec3 d = normalize(vP-view_position); vec3 rd = vec3(-d.z,d.y,max(dot(d,-n),.02)); vec2 S = vLm; float shop = step(.5,vC.a); float dp = mix(3.0,2.3,shop);
+  float ext = mix(1.,1.9,shop); vec3 lo = vec3(-ext,mix(-.95,-.45,shop),0.), hi = vec3(S.x+ext,S.y+.35,dp); vec3 o = vec3(vUv,0.);
   vec3 t3 = (mix(lo,hi,step(vec3(0.),rd))-o)/rd; float t = min(t3.x,min(t3.y,t3.z)); vec3 h = o+rd*t; vec2 q = (h.xy-lo.xy)/(hi.xy-lo.xy);
   float seed = h21(floor(vP.yz*.35)+vC.rg*9.); vec3 wall = mix(vec3(.55,.42,.30),vec3(.40,.48,.46),step(.6,seed)); vec3 c;
   if (t3.z<=t+1e-4){ float k = floor(vC.g*8.); vec2 cell = vec2(mod(k,4.),floor(k/4.)); vec2 a = vec2(q.x*mix(1.,min(1.,(hi.x-lo.x)/3.6),shop),1.-q.y); c = pow(texture2D(uRooms,(cell+clamp(a,.01,.99))/vec2(4.,2.)).rgb,vec3(2.2))*1.25; }
   else if (t3.y<=t+1e-4){ if (rd.y>0.) { float lamp = smoothstep(.16,.10,abs(q.x-.5))*step(.15,h.z/dp)*step(h.z/dp,.85); c = vec3(.5,.46,.4)+lamp*vec3(5.); } else { vec2 f = floor(h.xz*2.5); c = mix(vec3(.10,.07,.05),vec3(.17,.12,.09),mod(f.x+f.y,2.)); } }
-  else { c = wall*.7; float sh = step(fract(h.y*2.4),.08); c = mix(c,vec3(.09,.06,.04),sh*shop); float fd = shop*(1.-sh)*.22*(1.-smoothstep(4.,13.,length(vP-view_position))); c += fd*vec3(h21(floor(h.zy*vec2(6.,2.4))),h21(floor(h.zy*vec2(6.,2.4))+3.),h21(floor(h.zy*vec2(6.,2.4))+7.))*step(.15,fract(h.z*6.)); }
-  vec3 tint = mix(vec3(.55,.8,1.),vec3(1.,.66,.36),vC.b); float depth = 1.-.5*h.z/dp; c *= tint*vC.r*depth*mix(1.3,1.15,shop);
+  else { c = wall*.7; float sh = step(fract(h.y*2.4),.08); c = mix(c,vec3(.09,.06,.04),sh*shop); float fd = shop*(1.-sh)*.5*(1.-smoothstep(8.,26.,length(vP-view_position))); vec3 hc = vec3(h21(floor(h.zy*vec2(6.,2.4))),h21(floor(h.zy*vec2(6.,2.4))+3.),h21(floor(h.zy*vec2(6.,2.4))+7.)); c = mix(c,hc*hc*vec3(.75,.5,.38)*step(fract(h.y*2.4),.35+.55*hc.x),fd*1.8*step(.15,fract(h.z*6.))); }
+  vec3 tint = mix(vec3(.55,.8,1.),vec3(1.,.66,.36),vC.b); float depth = 1.-.5*h.z/dp; c *= tint*vC.r*depth*mix(1.3,1.5,shop);
   if (shop<.5){ float e = min(vUv.x,S.x-vUv.x)/S.x; float cw = .13+.22*seed; float f = smoothstep(cw+.02,cw,e+.012*sin(vUv.y*9.)); float fold = .55+.45*sin(vUv.x*62.+sin(vUv.y*3.)); c = mix(c,mix(vec3(.75,.62,.42),vec3(.6,.25,.2),step(.55,seed))*tint*vC.r*fold*.62,f*.92); }
   // plakaty na szybie i odbicie ulicy
   vec3 r = reflect(d,normalize(n+vec3(0.,(vn(vP.zy*2.)-.5)*.02,(vn(vP.zy*2.+5.)-.5)*.03))); float F = .05+.85*pow(1.-max(dot(-d,n),0.),5.);
@@ -133,7 +133,7 @@ void main(void){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; vec3 v = n
   if (uM.z>.5){ // krople na lakierze
     vec3 a = abs(n); vec2 p = (a.y>a.x&&a.y>a.z?vO.xz:a.x>a.z?vO.zy:vO.xy)*46.; vec2 i = floor(p), f = fract(p)-.5; vec2 o = (h22(i)-.5)*.5; float s = .10+.20*h21(i+3.); vec2 e = f-o; float dd = length(e); float m = smoothstep(s,s*.7,dd)*step(.45,h21(i+9.)); n = normalize(n+(a.y>a.x&&a.y>a.z?vec3(e.x,0.,e.y):a.x>a.z?vec3(0.,e.y,e.x):vec3(e,0.))*m*3.2); }
   if (uM.w>.5){ float k = vn(vO.xy*vec2(210.,60.)+vO.z*90.)+vn(vO.zy*vec2(230.,70.)); alb *= .80+.2*k; n = normalize(n+(vec3(vn(vO.zy*170.),vn(vO.xz*150.),vn(vO.xy*160.))-.5)*.34); }
-  float nv = max(dot(n,v),0.); vec3 D = envDiff(vP,n)*1.25+envDiff(vP,vec3(0,1,0))*.35*max(n.y,0.)+.012; vec3 c = alb*D*ao*(1.-uM.y); vec3 rf = reflect(-v,n); float so = mix(ao,1.,.25);
+  float nv = max(dot(n,v),0.); vec3 D = envDiff(vP,n)*2.3+envDiff(vP,vec3(0,1,0))*.35*max(n.y,0.)+.012; vec3 c = alb*D*ao*(1.-uM.y); vec3 rf = reflect(-v,n); float so = mix(ao,1.,.25);
   vec3 F = mix(vec3(.04),alb,uM.y); F += (1.-F)*pow(1.-nv,5.)*(1.-r*.8); c += env(vP,rf,r)*F*so*(1.-uM.w*.7);
   if (uM.z>.5) c += env(vP,rf,.03)*(.045+.9*pow(1.-nv,5.))*so;
   if (uM.w>.5) c += envDiff(vP,normalize(n-v*.6))*pow(1.-nv,2.4)*.55*(alb+.05)*so;

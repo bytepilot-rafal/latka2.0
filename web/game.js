@@ -35,7 +35,7 @@ function mat(name, vs, fs, attrs, params = {}, st = {}) {
   const m = new pc.ShaderMaterial({ uniqueName: name, attributes: attrs, vertexGLSL: vs, fragmentGLSL: fs });
   m.setParameter('uEnvS', envS); m.setParameter('uEnvB', envB); for (const k in params) m.setParameter(k, params[k]); Object.assign(m, st); m.update(); mats.push(m); return m; }
 const A = { aPosition: pc.SEMANTIC_POSITION, aNormal: pc.SEMANTIC_NORMAL, aUv0: pc.SEMANTIC_TEXCOORD0, aUv1: pc.SEMANTIC_TEXCOORD1, aColor: pc.SEMANTIC_COLOR }, AR = { aPosition: pc.SEMANTIC_POSITION, aNormal: pc.SEMANTIC_NORMAL, aColor: pc.SEMANTIC_COLOR };
-const surf = t => ({ uTex: T[t][0], uNrm: T[t][1], uLm: lmT, uLmR: bake.range * 1.0, uBump: t === 'asphalt' ? .7 : 1 });
+const surf = t => ({ uTex: T[t][0], uNrm: T[t][1], uLm: lmT, uLmR: bake.range * 1.75, uBump: t === 'asphalt' ? .7 : 1 });
 const M = { asphalt: mat('road', S.VS, S.ROAD, A, { ...surf('asphalt'), uPud: pud, uPave: 0 }), paving: mat('pave', S.VS, S.ROAD, A, { ...surf('paving'), uPud: pud, uPave: 1 }), glow: mat('glow', S.VS, S.GLOW, A), glass: mat('glass', S.VS, S.GLASS, A, { uRooms: rooms }), sign: mat('sign', S.VS, S.SIGN, A, { uTex: signs }), tower: mat('tower', S.VS, S.TOWER, A) };
 for (const t of ['plaster', 'brick', 'metal']) M[t] = mat('wall_' + t, S.VS, S.WALL, A, surf(t));
 
@@ -69,7 +69,7 @@ const cam = new pc.Entity('cam'); cam.addComponent('camera', { nearClip: .12, fa
 const rc = new pc.Entity('lustro'); rc.addComponent('camera', { layers: [world.id], clearColor: new pc.Color(.02, .02, .05), priority: -1 }); rc.addComponent('script'); app.root.addChild(rc);
 const planar = rc.script.create(PlanarRenderer, { properties: { sceneCameraEntity: cam, mode: 'reflection', hdr: true, mipmaps: true, scale: touch ? .4 : .5, planePoint: new pc.Vec3(0, 0, 0), planeNormal: new pc.Vec3(0, 1, 0) } });
 const cf = new pc.CameraFrame(app, cam.camera); cf.rendering.toneMapping = pc.TONEMAP_ACES2; cf.rendering.samples = Q.has('msaa') ? +Q.get('msaa') : 4;
-cf.bloom.intensity = .035; cf.bloom.blurLevel = 7; cf.vignette.intensity = .55; cf.vignette.inner = .45; cf.vignette.outer = 1.25; cf.vignette.curvature = .6; cf.grading.enabled = true; cf.grading.saturation = 1.08; cf.grading.contrast = 1.06; cf.grading.brightness = 1.25; cf.update();
+cf.bloom.intensity = .055; cf.bloom.blurLevel = 7; cf.vignette.intensity = .55; cf.vignette.inner = .45; cf.vignette.outer = 1.25; cf.vignette.curvature = .6; cf.grading.enabled = true; cf.grading.saturation = 1.08; cf.grading.contrast = 1.1; cf.grading.brightness = 1.25; cf.update();
 app.scene.exposure = 1;
 
 // ---------- sterowanie ----------
