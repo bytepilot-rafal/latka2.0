@@ -148,7 +148,7 @@ def miasto(q, SIGNS):
     # ---------- rozmieszczenie ----------
     # dachy kamienic zasłaniają wszystko poniżej ok. 25 m przy x = 20 i ok. 55 m przy x = 45, stąd wysokości planów
     barwa = lambda p: R.choice(NEON) if R.random() < p else None
-    HI = [k for k in range(len(SIGNS)) if SIGNS[k]['asp'] > 1.5]; hs = 0
+    HI = [k for k in range(16) if SIGNS[k]['asp'] > 1.5]; hs = 0
     for s in (-1, 1):
         # plan bliski: bloki i dobudówki, z przerwami na niebo
         y = 2 if s < 0 else 12; k = 0 if s < 0 else 1

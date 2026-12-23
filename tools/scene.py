@@ -115,7 +115,8 @@ def window(s, y0, y1, z0, z1, wy0, wy1, wz0, wz1, mat, tint, shop=False, lit=1.0
         box(mat, s * (SW - .1), X, wy0 - .08, wy1 + .08, wz0 - .09, wz0, tuple(min(1, k * 1.15) for k in tint), dens=.6)
     elif lit > .25:
         c = (1, .62 + .2 * (1 - warm), .3 + .5 * (1 - warm)); light((s * (SW - .06), (wy0 + wy1) / 2, (wz0 + wz1) / 2), (-s, 0, -.35), W * .9, H * .85, c, W * H * 17 * lit)
-HI = [8, 9, 10, 11, 12, 13, 14, 15]; VI = [1, 2, 3, 4, 5, 6, 7]; hk = vk = 0
+HI = [8, 9, 10, 11, 12, 13, 14, 15]; SKLEPY = {2: 17, 5: 19, 8: 21, 14: 18, 17: 20};   # numer budynku: Żabka, Biedronka, U Włada, Dino, Netto
+VI = [1, 2, 3, 4, 5, 6, 7]; hk = vk = 0
 NEON = [(0.05, .85, 1), (1, .08, .45), (.55, .12, 1), (1, .3, .05), (.1, 1, .55)]
 def building(s, y0, y1, fl, mat, tint, first=False):
     global hk, vk
@@ -128,7 +129,7 @@ def building(s, y0, y1, fl, mat, tint, first=False):
             window(s, a, c, 0, SHOPH, a + .25, c - .25, .12, 2.75, mat, tint, True, 0, 0)
             for k in range(13): box('metal', s * (SW + .04), s * (SW + .1), a + .27, c - .27, .13 + k * .2, .13 + k * .2 + .17, R.choice([(.34, .4, .42)] * 5 + [(.4, .3, .22)]), 'lb' if s > 0 and False else '', dens=.6)
         else: window(s, a, c, 0, SHOPH, a + .25, c - .25, .12 if i == doorbay else .5, 2.75, mat, tint, True, R.uniform(.6, 1.25), R.randrange(5), R.random())
-    sw = min(W * .62, 6.2); sign_h(s, (y0 + y1) / 2, 2.98, sw if sw / 3.37 < 1.5 else 4.6, HI[hk % 8]); hk += 1
+    sw = min(W * .62, 6.2); sign_h(s, (y0 + y1) / 2, 2.98, sw if sw / 3.37 < 1.5 else 4.6, SKLEPY.get(hk, HI[hk % 8])); hk += 1
     k = R.random()
     if k < .45: eave(s, y0 + .1, y1 - .1, 4.35 if sw / 3.37 > .7 else SHOPH, 1.25, R.choice([(.1, .22, .2), (.28, .07, .05), (.13, .14, .17)]))
     else: box(mat, s * (SW - .16), X, y0, y1, 4.55, 4.8, tuple(k * .9 for k in tint))

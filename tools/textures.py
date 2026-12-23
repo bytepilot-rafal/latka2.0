@@ -147,6 +147,12 @@ def paw(d):
     for a, b_, q, s in ((95, 150, 205, 300), (215, 60, 325, 225), (335, 60, 445, 225), (440, 150, 550, 300)): d.ellipse((a, b_, q, s), fill=255)
 m = mask(320, 270, paw); ed = np.clip(gaussian_filter(m, 2) - gaussian_filter(m, 7), 0, 1) * 4 + m * .16
 add('paw', 320, 270, neon(np.clip(ed, 0, 1), '4ad8ff'))
+# sklepy (własny krój, bez prawdziwych logo); dopisane na końcu, żeby nie zmieniać numerów wcześniejszych szyldów
+horizontal('Żabka', '小青蛙 24H', '7dff3a', 'eaffd0', 'neon', 'Tilt', 205)
+horizontal('DINO', '恐龙 市场', 'd01818', 'fff2dc', 'box', 'Bebas', 280)
+horizontal('Biedronka', '瓢虫 超市', 'ffd21a', 'c01010', 'box', 'Tilt', 230)
+horizontal('NETTO', '超市', 'ffd000', 'ffffff', 'neon', 'Bebas', 280)
+horizontal('U Włada', '弗瓦德 小店', 'ffa24a', '5affc0', 'neon', 'Tilt', 250)
 Image.fromarray((np.clip(atlas, 0, 1) * 255).astype('uint8')).save(OUT / 'signs.webp', quality=90)
 json.dump(meta, open(OUT / 'signs.json', 'w'))
 
