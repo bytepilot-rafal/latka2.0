@@ -2,7 +2,7 @@
 // odbicia z sond (env) i z kamery lustrzanej (jezdnia), a reflektor motoru liczony jest na żywo.
 export const COMMON = /* glsl */`
 precision highp float; precision highp int;
-#define NSON 14
+#define NSON 22
 #include "gammaPS"
 #include "tonemappingPS"
 uniform vec3 view_position;

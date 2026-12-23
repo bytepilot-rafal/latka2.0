@@ -38,7 +38,7 @@ Potrzebny Python 3.13 z pakietami `bpy==5.3.1 pillow scipy scikit-image pyoidn t
 | Plik | Zawartość |
 |---|---|
 | `tools/mapa.json`, `mapa_dane.py` | obrysy domów, ulice, woda i wysokości prawdziwego Serocka |
-| `tools/trasa.py` | przebieg trasy: kościół, rynek, Brukowa, Niska, Piaskowa, bulwar, molo |
+| `tools/trasa.py` | przebieg trasy: kościół, rynek, Brukowa, Niska, Bulwar Nadnarwiański, plaża, molo |
 | `tools/klocki.py` | elementy: ściany, dachy, okna, szyldy, latarnie, auta, drzewa |
 | `tools/serock.py` | układ miasta: teren, rynek z ratuszem, kościół, domy, plaża, molo, Narvil |
 | `tools/wypal.py` | eksport siatek i wypalanie światła |

@@ -11,9 +11,10 @@ def pack(density):
     out = {}; x = y = 1; rh = 0
     for h, w, i in sorted(it, key=lambda t: (-max(t[0], t[1]), t[2])):
         w, h = min(w, 1000), min(h, 1000)
-        if x + w + 2 > LW: x = 1; y += rh + 2; rh = 0
+        o = 1 if max(w, h) <= 3 else 2      # drobne gałązki ciaśniej
+        if x + w + o > LW: x = 1; y += rh + 2 if rh > 3 else rh + 1; rh = 0
         if y + h + 2 > LH: return None
-        out[i] = (x, y, w, h); x += w + 2; rh = max(rh, h)
+        out[i] = (x, y, w, h); x += w + o; rh = max(rh, h)
     return out
 lo, hi = 2, 60
 for _ in range(9):
@@ -68,7 +69,7 @@ def cam(y, x=0, z=2.3, look=(0, 60, 2.6), lens=26):
 def render(path, w_, h_, s): sc.render.resolution_x, sc.render.resolution_y = w_, h_; cy.samples = s; cy.use_denoising = True; sc.render.filepath = str(path); t = time.time(); bpy.ops.render.render(write_still=True); print('render', path, round(time.time() - t), 's', flush=True)
 np.savez(WORK / 'geo.npz', rect=np.array([(*best[i][:2], best[i][2], best[i][3]) if i in best else (0, 0, 0, 0) for i in range(nq)], np.int32), co=co, n=nrm.reshape(nq, -1, 3)[:, 0])
 # ================= eksport =================
-NP = 14; SO = [LEN * k / (NP - 1) for k in range(NP)]; SO[0], SO[-1] = 5, LEN - 4      # sondy odbić wzdłuż trasy
+NP = 22; SO = [LEN * k / (NP - 1) for k in range(NP)]; SO[0], SO[-1] = 5, LEN - 4      # sondy odbić wzdłuż trasy
 dx = shapely.points(co[..., 0].ravel(), co[..., 1].ravel()); _, ni = tr.TREE.query(co[..., :2].reshape(-1, 2)); sr = np.stack([S[ni], np.full(len(ni), 50.0)], -1).reshape(nq, 4, 2)
 for i, k in enumerate(Q):
     if k[7]: sr[i] = k[7]
