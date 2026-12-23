@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).parent)); from klocki import *; import klo
 from shapely.geometry import LineString, Point, Polygon, MultiPolygon, box as sbox
 from shapely.ops import unary_union, nearest_points
 WORK, A = Path(sys.argv[1]), Path(sys.argv[2]); WORK.mkdir(parents=True, exist_ok=True); arg = lambda n, d: type(d)(sys.argv[sys.argv.index(n) + 1]) if n in sys.argv else d
-SPP = arg('--spp', 48); D = json.load(open(Path(__file__).parent / 'pogodna.json')); MATS += ['znak', 'obraz']; LIT += ['znak', 'piach']; TILE.update(znak=1, piach=4); MATS += ['piach', 'krzew']      # krzew: liście, które uginają się pod motorem i nie mają kolizji
+SPP = arg('--spp', 48); D = json.load(open(Path(__file__).parent / 'pogodna.json')); MATS += ['znak', 'obraz']; LIT += ['znak', 'piach']; TILE.update(znak=1, piach=4); MATS += ['piach', 'krzew', 'plot', 'brama']; LIT += ['plot', 'brama']; TILE.update(plot=TILE.get('metal', 1), brama=TILE.get('metal', 1))      # krzew: liście, które uginają się pod motorem i nie mają kolizji
 XG, YG = (-480, -120), (4, 1424)      # siatka terenu do jazdy
 # ================= wysokości =================
 from scipy.ndimage import map_coordinates

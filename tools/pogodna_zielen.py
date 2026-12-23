@@ -16,6 +16,15 @@ def kepa(p, r, n, kol, typ=0, ns=None, e=None, roz=.55):
     if MIEK[0]: X, Y, k_ = MIEK[0]; W_ = fp(tuple(P_)); bx, by = X + (W_[0] - X) * k_, Y + (W_[1] - Y) * k_; PODST[len(Q)] = (bx, by, g1(bx, by))
     q('krzew' if MIEK[0] else 'lisc', [tuple(P_ - a * r - b * r), tuple(P_ + a * r - b * r), tuple(P_ + a * r + b * r), tuple(P_ - a * r + b * r)], tuple(m), tuple(k * g for k in kol), uv=[(u0, v0), (u1, v0), (u1, v1), (u0, v1)], dens=0, ns=[s] * 4)
 klocki.kepa = kepa
+class ogrodz:
+    """ogrodzenie, które kładzie się przed motorem jak krzaki: części dostają materiał plot (podstawa pod każdym wierzchołkiem) albo brama (zawias x, y i strona)"""
+    def __init__(s, zawias=None): s.z = zawias
+    def __enter__(s): s.n = len(Q)
+    def __exit__(s, *a):
+        for i in range(s.n, len(Q)):
+            if Q[i][0] not in ('metal', 'deck'): continue
+            Q[i] = ('brama' if s.z else 'plot', *Q[i][1:])
+            if s.z: PODST[i] = s.z
 WJAZD = Point(-213, 1215); odl5 = lambda x, y: min(SP5.distance(Point(x, y)), WJAZD.distance(Point(x, y)) + 12)
 sza = lambda a, z, f: .5 + .25 * math.sin(a * 2 + z * 2.1 + f) + .25 * math.sin(a * 3 - z * 3.7 + f * 2.3)      # nierówny obrys korony
 def swierk(x, y, z, h=6):

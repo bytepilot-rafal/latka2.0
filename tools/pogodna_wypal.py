@@ -1,6 +1,6 @@
 """Koniec generatora sektora Pogodna (wykonywany przez pogodna.py): lightmapa, eksport siatek i terenu, wypalanie, sondy odbić.
 Wariant wypal.py: osobna lightmapa, gęstość zależna od odległości od domu nr 5, dachówki biorą światło z ukrytej połaci (HOST)."""
-LW = LH = arg('--lw', 4096)
+LW = LH = arg('--lw', 4096); _g = globals(); NAZWA = _g.get('NAZWA', 'pogodna')      # nowe sektory (sektor.py) ustawiają NAZWA, WODA, OBSZ, NAWY, SO, MAPA i META przed tym plikiem
 CEN = np.array([np.mean(k[1], 0) for k in Q]); GOSC = np.array([isinstance(k[6], tuple) for k in Q]); _c = shapely.points(CEN[:, 0], CEN[:, 1]); DT = shapely.distance(SP5, _c); D2 = shapely.distance(TRASA, _c); SKALA = np.clip(14 / (DT + 2.5), .10, 1.25) * np.clip(16 / (D2 + 6), .25, 1); SKALA[np.array([i in HOST for i in range(len(Q))])] = .8
 def pack(density):
     it = []
@@ -57,7 +57,7 @@ def nodes(name):
 for n in MATS:
     m, t, o = nodes(n); NW, L = t.nodes.new, t.links.new; vc = NW('ShaderNodeVertexColor'); vc.layer_name = 'Col'; uvn = NW('ShaderNodeUVMap'); uvn.uv_map = 'uv0'
     if n in LIT:
-        bs = NW('ShaderNodeBsdfPrincipled'); tx = NW('ShaderNodeTexImage'); tx.image = bpy.data.images.load(str(WORK / 'znak_c.png' if n == 'znak' else A / f'{"paving" if n == "piach" else n}_c.webp')); L(uvn.outputs[0], tx.inputs[0])
+        bs = NW('ShaderNodeBsdfPrincipled'); tx = NW('ShaderNodeTexImage'); tx.image = bpy.data.images.load(str(WORK / 'znak_c.png' if n == 'znak' else A / f'{dict(piach="paving", plot="metal", brama="metal").get(n, n)}_c.webp')); L(uvn.outputs[0], tx.inputs[0])
         mx = NW('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1; L(tx.outputs[0], mx.inputs[6]); L(vc.outputs[0], mx.inputs[7]); L(mx.outputs[2], bs.inputs['Base Color'])
         bs.inputs['Roughness'].default_value = .16 if n in ('asphalt', 'paving', 'deck', 'cobble') else .55; L(bs.outputs[0], o.inputs[0]); lm = NW('ShaderNodeTexImage'); lm.image = img; t.nodes.active = lm
     elif n in ('lisc', 'krzew'):      # w wypalaniu liście tylko rzucają ażurowy cień i widać je w odbiciach
@@ -91,8 +91,8 @@ def cam(y, x=0, z=2.3, look=(0, 60, 2.6), lens=26):
 def render(path, w_, h_, s): sc.render.resolution_x, sc.render.resolution_y = w_, h_; cy.samples = s; cy.use_denoising = True; sc.render.filepath = str(path); t = time.time(); bpy.ops.render.render(write_still=True); print('render', path, round(time.time() - t), 's', flush=True)
 np.savez(WORK / 'geo.npz', rect=np.array([(*best[i][:2], best[i][2], best[i][3]) if i in best else (0, 0, 0, 0) for i in range(nq)], np.int32), co=co, n=nrm.reshape(nq, -1, 3)[:, 0])
 # ================= eksport =================
-dl_ = TRASA.length; SO = [5, 110, 230, 350, 470, 590, 720, 850, 980, 1100, 1210, 1290, 1318, 1345, 1370, 1395, 1415, 1435, 1452, 1470, 1500, dl_ - 5]; SO = [min(s, dl_ - 5 - (21 - k) * .5) for k, s in enumerate(SO)]
-_, ni = None, shapely.line_locate_point(TRASA, shapely.points(co[..., 0].ravel(), co[..., 1].ravel())); R3 = np.stack([ni, np.full(nq * 4, 50.), g(co[..., 0].ravel(), co[..., 1].ravel())], -1).reshape(nq, 4, 3); R3[list(PODST)] = np.array(list(PODST.values()))[:, None]; hdr, buf, ile = [], [], 0
+dl_ = TRASA.length; SO = _g.get('SO') or [5, 110, 230, 350, 470, 590, 720, 850, 980, 1100, 1210, 1290, 1318, 1345, 1370, 1395, 1415, 1435, 1452, 1470, 1500, dl_ - 5]; SO = [min(s, dl_ - 5 - (21 - k) * .5) for k, s in enumerate(SO)]
+_, ni = None, shapely.line_locate_point(TRASA, shapely.points(co[..., 0].ravel(), co[..., 1].ravel())); R3 = np.stack([ni, np.full(nq * 4, 50.), g(co[..., 0].ravel(), co[..., 1].ravel())], -1).reshape(nq, 4, 3); R3[mi == MATS.index('plot'), :, :2] = co[mi == MATS.index('plot')][..., :2]; R3[list(PODST)] = np.array(list(PODST.values()))[:, None]; hdr, buf, ile = [], [], 0
 def u16(a):
     lo = a.min(0); sk = np.maximum(a.max(0) - lo, 1e-6) / 65535; v = np.round((a - lo) / sk).astype('<u2'); d = np.diff(v, axis=0, prepend=np.zeros((1, v.shape[1]), '<u2')).astype('<u2'); b = d.T.copy().view('u1').reshape(v.shape[1], -1, 2); return [round(float(x), 7) for x in lo], [float('%.7g' % x) for x in sk], b.transpose(0, 2, 1).tobytes()
 KOM = 60; cel = np.floor(CEN[:, :2] / KOM).astype(int); WYD = np.array([i not in HOST for i in range(nq)])
@@ -105,24 +105,30 @@ for i, n in enumerate(MATS):
             kk = k[a:a + 16000]; f = lambda A_: A_[kk].reshape(len(kk) * 4, -1).astype(float); PP = f(co)[:, [0, 2, 1]] * [1, 1, -1]; NN = f(nrm)[:, [0, 2, 1]] * [1, 1, -1]; h = dict(mat=n, quads=len(kk), off=ile); b = b''
             for nm, arr in (('p', PP), ('u', f(uv0) - (np.floor(f(uv0).min(0)) if n in LIT and n != 'znak' else 0)), ('l', f(uv1)), ('r', f(R3))): lo, sk, by = u16(arr); h[nm] = [lo, sk]; b += by
             b += (np.clip(NN, -1, 1) * 127).round().astype('i1').T.tobytes() + (np.clip(np.repeat(col_e[kk], 4, 0) / 2, 0, 1) * 255).round().astype('u1').T.tobytes(); hdr.append(h); buf.append(b); ile += len(b)
-blob = b''.join(buf); pak = zlib.compress(blob, 9); json.dump([base64.b64encode(pak).decode()], open(A / 'pogodna-siatka.json', 'w')); print('siatka', nq, len(blob) // 1024, 'KB, po spakowaniu', len(pak) // 1024, 'KB, części', len(hdr), flush=True)
+blob = b''.join(buf); pak = zlib.compress(blob, 9); json.dump([base64.b64encode(pak).decode()], open(A / f'{NAZWA}-siatka.json', 'w')); print('siatka', nq, len(blob) // 1024, 'KB, po spakowaniu', len(pak) // 1024, 'KB, części', len(hdr), flush=True)
 def sonda_(s):
-    a, b = TRASA.interpolate(max(0, s - 1)), TRASA.interpolate(min(dl_, s + 1)); d = math.hypot(b.x - a.x, b.y - a.y); c = TRASA.interpolate(s); w = 13 if s < 1290 else 9; return dict(s=round(s, 2), p=[round(c.x, 3), round(g1(c.x, c.y) + 1.6, 3), round(-c.y, 3)], f=[round((b.x - a.x) / d, 4), round((a.y - b.y) / d, 4)], w=[w, w])
+    a, b = TRASA.interpolate(max(0, s - 1)), TRASA.interpolate(min(dl_, s + 1)); d = math.hypot(b.x - a.x, b.y - a.y); c = TRASA.interpolate(s); w = _g['SZER'](s) if 'SZER' in _g else 13 if s < 1290 else 9; return dict(s=round(s, 2), p=[round(c.x, 3), round(g1(c.x, c.y) + 1.6, 3), round(-c.y, 3)], f=[round((b.x - a.x) / d, 4), round((a.y - b.y) / d, 4)], w=[w, w])
 # --- teren: wysokości co 2 m, maska co 1 m, zderzenia co 25 cm (układ jak w teren.json) ---
 tx0, tx1, ty0, ty1 = *XG, *YG; TX, TY = np.meshgrid(np.arange(tx0, tx1 + 1, 2.), np.arange(ty0, ty1 + 1, 2.)); th = g(TX.ravel(), TY.ravel()).reshape(TX.shape); hw_ = 2 * (th.shape[1] - 1), 2 * (th.shape[0] - 1); MX, MY = np.meshgrid(np.arange(hw_[0]) + tx0 + .5, np.arange(hw_[1]) + ty0 + .5); wj_ = lambda G_: shapely.contains_xy(G_, MX, MY)
-OBSZ = unary_union([PUL.l.intersection(sbox(-300, 18, 0, 1150)).buffer(20), LIS.l.buffer(13), sbox(-455, 1130, -185, 1410)]).intersection(sbox(-476, 18, -131, 1420)).union(sbox(-132, 25.5, -119, 37.5))
-ms_ = np.where(wj_(OBSZ), 0, 3); ms_ = np.where(wj_(unary_union([b_.buffer(.2) for b_ in BUD])), 1, ms_); ms_ = np.where(wj_(KOR_), 0, ms_).astype('u1'); v_ = np.round((th + 5) * 200).astype('<u2'); v_ = np.diff(v_, axis=1, prepend=np.zeros((len(v_), 1), '<u2')).astype('<u2'); v_ = np.frombuffer(v_.tobytes(), 'u1').reshape(-1, 2).T
-nw_ = np.full(MX.shape, 5, 'u1'); nw_[wj_(KOLE.buffer(.2))] = 6; nw_[wj_(SER)] = 2; nw_[wj_(CHO)] = 2; nw_[wj_(PODJ.union(KOR_))] = 2; nw_[wj_(SZUTER)] = 1; nw_[wj_(WLOT)] = 2; nw_[wj_(BOCZNE.union(UTW))] = 1; ms_ = ms_ | (nw_ << 4)
-zd_ = np.zeros((hw_[1] * 4, hw_[0] * 4), bool); kz = np.where(WYD & ~np.isin(mi, [MATS.index(n) for n in ('lisc', 'krzew', 'glow', 'sign', 'tower', 'water', 'obraz')]) & (CEN[:, 0] > tx0) & (CEN[:, 0] < tx1) & (CEN[:, 1] > ty0) & (CEN[:, 1] < ty1))[0]; h_ = g(CEN[kz, 0], CEN[kz, 1]); kz = kz[(co[kz, :, 2].min(1) < h_ + 1.5) & (co[kz, :, 2].max(1) > h_ + .2)]
+if 'OBSZ' not in _g: OBSZ = unary_union([PUL.l.intersection(sbox(-300, 18, 0, 1150)).buffer(20), LIS.l.buffer(13), sbox(-455, 1130, -185, 1410)]).intersection(sbox(-476, 18, -131, 1420)).union(sbox(-132, 25.5, -119, 37.5))
+ms_ = np.where(wj_(OBSZ), 0, 3); ms_ = np.where(wj_(WODA), 2, ms_) if 'WODA' in _g else ms_; ms_ = np.where(wj_(unary_union([b_.buffer(.2) for b_ in BUD])), 1, ms_); ms_ = np.where(wj_(KOR_), 0, ms_).astype('u1'); v_ = np.round((th + 5) * 200).astype('<u2'); v_ = np.diff(v_, axis=1, prepend=np.zeros((len(v_), 1), '<u2')).astype('<u2'); v_ = np.frombuffer(v_.tobytes(), 'u1').reshape(-1, 2).T
+nw_ = np.full(MX.shape, 5, 'u1'); NAWY = _g.get('NAWY') or [(KOLE.buffer(.2), 6), (SER, 2), (CHO, 2), (PODJ.union(KOR_), 2), (SZUTER, 1), (WLOT, 2), (BOCZNE.union(UTW), 1)]
+for G_, k_ in NAWY: nw_[wj_(G_)] = k_
+ms_ = ms_ | (nw_ << 4)
+zd_ = np.zeros((hw_[1] * 4, hw_[0] * 4), bool); kz = np.where(WYD & ~np.isin(mi, [MATS.index(n) for n in ('lisc', 'krzew', 'glow', 'sign', 'tower', 'water', 'obraz', 'plot', 'brama')]) & (CEN[:, 0] > tx0) & (CEN[:, 0] < tx1) & (CEN[:, 1] > ty0) & (CEN[:, 1] < ty1))[0]; h_ = g(CEN[kz, 0], CEN[kz, 1]); kz = kz[(co[kz, :, 2].min(1) < h_ + 1.5) & (co[kz, :, 2].max(1) > h_ + .2)]
 for a_ in range(0, len(kz), 4000):
     c_ = co[kz[a_:a_ + 4000]]; m = int(np.clip(np.ceil(max(np.linalg.norm(c_[:, 1] - c_[:, 0], axis=1).max(), np.linalg.norm(c_[:, 3] - c_[:, 0], axis=1).max()) / .2), 2, 60)); u_, v2 = np.meshgrid(np.linspace(0, 1, m), np.linspace(0, 1, m)); u_, v2 = u_.ravel()[None, :, None], v2.ravel()[None, :, None]
     for c2 in np.array_split(c_, max(1, len(c_) * m * m // 3000000 + 1)):
         pk_ = ((c2[:, None, 0] * (1 - u_) + c2[:, None, 1] * u_) * (1 - v2) + (c2[:, None, 3] * (1 - u_) + c2[:, None, 2] * u_) * v2).reshape(-1, 3); pk_ = pk_[(pk_[:, 0] > tx0) & (pk_[:, 0] < tx1 - .01) & (pk_[:, 1] > ty0) & (pk_[:, 1] < ty1 - .01)]; hg = g(pk_[:, 0], pk_[:, 1]); pk_ = pk_[(pk_[:, 2] > hg + .28) & (pk_[:, 2] < hg + 1.2)]; zd_[((pk_[:, 1] - ty0) * 4).astype(int), ((pk_[:, 0] - tx0) * 4).astype(int)] = True
-ZX, ZY_ = np.meshgrid(np.arange(hw_[0] * 4) / 4 + tx0 + .125, np.arange(hw_[1] * 4) / 4 + ty0 + .125); zd_ &= ~shapely.contains_xy(unary_union([UTW, SZUTER.buffer(-.3)]), ZX, ZY_); zb_ = np.packbits(zd_, axis=1, bitorder='little'); pt_ = zlib.compress(v_.tobytes() + ms_.tobytes() + zb_.tobytes(), 9); print('zderzenia', int(zd_.sum()), 'teren', len(pt_) // 1024, 'KB')
+ZX, ZY_ = np.meshgrid(np.arange(hw_[0] * 4) / 4 + tx0 + .125, np.arange(hw_[1] * 4) / 4 + ty0 + .125); zd_ &= ~shapely.contains_xy(_g['CZYSTE'] if 'CZYSTE' in _g else unary_union([UTW, SZUTER.buffer(-.3)]), ZX, ZY_); zb_ = np.packbits(zd_, axis=1, bitorder='little'); pt_ = zlib.compress(v_.tobytes() + ms_.tobytes() + zb_.tobytes(), 9); print('zderzenia', int(zd_.sum()), 'teren', len(pt_) // 1024, 'KB')
 gr_ = lambda p_: [round(float(p_[0]), 3), round(float(p_[2]), 3), round(-float(p_[1]), 3)]; obw = lambda p_: [[round(x, 1), round(-y, 1)] for x, y in p_.exterior.coords[:-1]]
-MAPA = [-480, -20, -120, 1440]; sx_, sy_ = SAM['x'], SAM['y']
-json.dump(dict(parts=hdr, teren=dict(x=tx0, y=ty0, nx=th.shape[1], ny=th.shape[0]), grunt=base64.b64encode(pt_).decode(), sondy=[sonda_(s) for s in SO], trasa=[[round(x, 2), round(-y, 2)] for x, y in TRASA.coords], flagi=[[gr_(a), gr_(b), s] for a, b, s in FLAGI], obiekty=[dict(o, p=gr_(o['p'])) for o in OBI], lampy=[[*gr_(l[0]), *[round(float(k) * l[5] * .0152, 2) for k in l[4][:3]]] for l in LIGHTS if l[5] >= 250], kukurydza=[obw(p_) for p_ in getattr(KUK, 'geoms', [KUK]) if p_.area > 50], samolot=dict(x=sx_, y=round(g1(sx_, sy_) + .02, 3), z=-sy_, hd=round(SAM['hd'], 4)), miejsce=['Pogodna', [-324.5, 1252.2, round(math.radians(-72), 3)]], dom=[round(U5[0], 2), round(Z5, 3), round(-U5[1], 2)], mapka=MAPA), open(A / 'pogodna.json', 'w'), separators=(',', ':')); print('json', (A / 'pogodna.json').stat().st_size // 1024, 'KB')
-if '--mapka' in sys.argv or '--geom' not in sys.argv: exec(open(Path(__file__).parent / 'pogodna_mapka.py').read())
+MAPA = _g.get('MAPA') or [-480, -20, -120, 1440]
+if 'META' not in _g: sx_, sy_ = SAM['x'], SAM['y']; META = dict(kukurydza=[obw(p_) for p_ in getattr(KUK, 'geoms', [KUK]) if p_.area > 50], samolot=dict(x=sx_, y=round(g1(sx_, sy_) + .02, 3), z=-sy_, hd=round(SAM['hd'], 4)), miejsce=['Pogodna', [-324.5, 1252.2, round(math.radians(-72), 3)]], dom=[round(U5[0], 2), round(Z5, 3), round(-U5[1], 2)])
+json.dump(dict(parts=hdr, teren=dict(x=tx0, y=ty0, nx=th.shape[1], ny=th.shape[0]), grunt=base64.b64encode(pt_).decode(), sondy=[sonda_(s) for s in SO], trasa=[[round(x, 2), round(-y, 2)] for x, y in TRASA.coords], flagi=[[gr_(a), gr_(b), s] for a, b, s in FLAGI], obiekty=[dict(o, p=gr_(o['p'])) for o in OBI], lampy=[[*gr_(l[0]), *[round(float(k) * l[5] * .0152, 2) for k in l[4][:3]]] for l in LIGHTS if l[5] >= 250], **META, mapka=MAPA), open(A / f'{NAZWA}.json', 'w'), separators=(',', ':')); print('json', (A / f'{NAZWA}.json').stat().st_size // 1024, 'KB')
+if '--mapka' in sys.argv or '--geom' not in sys.argv: exec(open(Path(__file__).parent / ('pogodna_mapka.py' if NAZWA == 'pogodna' else 'sektor_mapka.py')).read())
+if '--podglad' in sys.argv:      # szybkie obrazki z podanych miejsc: --podglad "x,y,h,lx,ly,lh,ogniskowa;..."
+    sc.render.threads_mode = 'FIXED'; sc.render.threads = arg('--watki', 2); sc.view_settings.exposure = 1.6
+    for k, v in enumerate(arg('--podglad', '').split(';')): x, y, h, lx, ly, lh, f_ = map(float, v.split(',')); cam(y, x, g1(x, y) + h, (lx, ly, g1(lx, ly) + lh), f_); render(WORK / f'pod{k}.png', 640, 360, 20)
 if '--geom' in sys.argv: np.savez(WORK / 'geom.npz', co=co, mi=mi, wyd=WYD); sys.exit()
 # ================= wypalanie =================
 import gc; Q.clear(); globals().update({k: None for k in ('co', 'CEN', 'kz', 'blob', 'pak', 'buf', 'b', 'ZX', 'ZY_', 'zd_', 'hdr') if k in globals()}); gc.collect()      # geometria siedzi już w Blenderze

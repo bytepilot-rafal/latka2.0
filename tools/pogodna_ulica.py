@@ -9,10 +9,11 @@ def sztacheta(F, a, w, z0, z1, kol, gr=.022, luk=True):
         for d, nn in ((0, n), (gr, m)): q('metal', [F(a, zt, d), F(a + w, zt, d), F(a + w * .84, zt + r * .62, d), F(a + w * .16, zt + r * .62, d)], nn, kol, dens=.5); q('metal', [F(a + w * .16, zt + r * .62, d), F(a + w * .84, zt + r * .62, d), F(a + w * .6, z1, d), F(a + w * .4, z1, d)], nn, kol, dens=.5)
         P_ = [(0, zt), (.16, zt + r * .62), (.4, z1), (.6, z1), (.84, zt + r * .62), (1, zt)]
         for (u0, y0), (u1, y1) in zip(P_, P_[1:]): q('metal', [F(a + w * u0, y0, 0), F(a + w * u1, y1, 0), F(a + w * u1, y1, gr), F(a + w * u0, y0, gr)], (0, 0, 1), kol, dens=.3)
-def plot5(u0, u1, t, z0=.16, z1=1.60, p=.142, w=.105, kol=SZT, zy=0):
+def plot5(u0, u1, t, z0=.16, z1=1.60, p=.142, w=.105, kol=SZT, zy=0, zawias=None):
     F = lambda a, z, d: P5(a, t + d, z + zy); u = u0
-    while u < u1 - w * .6: k = los5.uniform(.8, 1.2); sztacheta(F, u, w, z0, z1 + los5.uniform(-.012, .012), tuple(v * k for v in kol)); u += p
-    for z in (.48, 1.24): B5('metal', u0, u1, t + .024, t + .075, z + zy, z + zy + .07, tuple(k * .8 for k in kol), dens=.4)
+    with ogrodz(zawias):
+        while u < u1 - w * .6: k = los5.uniform(.8, 1.2); sztacheta(F, u, w, z0, z1 + los5.uniform(-.012, .012), tuple(v * k for v in kol)); u += p
+        for z in (.48, 1.24): B5('metal', u0, u1, t + .024, t + .075, z + zy, z + zy + .07, tuple(k * .8 for k in kol), dens=.4)
 BLU = [(.42, .74, .30), (.34, .62, .26), (.52, .84, .34), (.62, .80, .40)]
 def bluszcz(x0, x1, y0, y1, z0, z1, n=9999, r=.085, kol=BLU): listki(x0, x1, y0, y1, z0, z1, kol, n, r)
 def szpaler(p0, p1, h, d=.75, r=.55, zm=.12, kol=None):
@@ -35,9 +36,11 @@ with UK5():
     # szara skrzynka na listy z daszkiem
     B5('metal', 6.52, 6.80, TF - .20, TF - .06, 1.02, 1.42, (1.05, 1.04, 1.0), dens=1.2); q('metal', [P5(6.49, TF - .25, 1.41), P5(6.83, TF - .25, 1.41), P5(6.83, TF - .04, 1.52), P5(6.49, TF - .04, 1.52)], (-1, 0, 1.4), (1.15, 1.14, 1.1), dens=.8); B5('metal', 6.61, 6.71, TF - .206, TF - .20, 1.16, 1.27, (.55, .16, .10), 'r', .5); B5('metal', 6.56, 6.76, TF - .206, TF - .20, 1.345, 1.365, (.1, .1, .1), 'r', .3)
     # brama dwuskrzydłowa
-    for a, b in ((7.76, 9.66), (9.70, 11.60)): plot5(a, b, TF, .07, 1.60); B5('metal', a, b, TF + .024, TF + .064, .13, .19, (.1, .1, .1), dens=.3)
+    for a, b, zu, st in ((7.76, 9.66, 7.72, -1), (9.70, 11.60, 11.64, 1)):      # skrzydła na zawiasach: otwierają się same do środka podwórka
+        ZAW_ = (*fp(P5(zu, TF + .05, 0))[:2], st); plot5(a, b, TF, .07, 1.60, zawias=ZAW_)
+        with ogrodz(ZAW_): B5('metal', a, b, TF + .024, TF + .064, .13, .19, (.1, .1, .1), dens=.3)
     for u in (11.64,): B5('metal', u, u + .10, TF - .02, TF + .08, -.2, 1.68, (.10, .10, .11)); B5('metal', u - .01, u + .11, TF - .03, TF + .09, 1.68, 1.70, (.8, .8, .8), dens=.3)
-    B5('metal', 9.60, 9.76, TF - .035, TF - .005, .86, .98, (.45, .46, .47), dens=.4)
+    with ogrodz((*fp(P5(11.64, TF + .05, 0))[:2], 1)): B5('metal', 9.70, 9.80, TF - .035, TF - .005, .86, .98, (.45, .46, .47), dens=.4)
     B5('plaster', 11.80, 13.55, TF - .08, TF + .14, -.3, .16, (.75, .72, .66)); plot5(11.80, 13.50, TF)
     # wiata na śmietniki: kamienny słup, deski, daszek z blachodachówki
     B5('brick', 13.55, 13.98, TF - .10, TF + .34, -.3, 1.62, (.72, .62, .55)); B5('plaster', 13.55, 15.4, TF - .06, TF + .16, -.3, .10, (.75, .72, .66)); plot5(14.0, 15.35, TF, .12, 1.50); B5('metal', 15.35, 15.40, TF, TF + 1.5, .05, 1.55, SZT); B5('metal', 13.6, 13.65, TF + .3, TF + 1.5, .05, 1.55, SZT); B5('metal', 13.6, 15.4, TF + 1.45, TF + 1.5, .05, 1.70, SZT)
@@ -76,17 +79,18 @@ owocowe(*swiat(26, -13), 6); owocowe(*swiat(3, -14), 6); owocowe(*swiat(9, -16),
 # ================= druga strona ulicy naprzeciw =================
 def siatka(p0, p1, h=1.5, kol=(.30, .42, .32), d=2.4, sl=None):
     """siatka ogrodzeniowa: słupki, drut i rzadkie ukośne oczka"""
-    L = math.dist(p0, p1); n = max(1, round(L / d)); f = lambda t: (p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t)
-    for k in range(n + 1): x, y = f(k / n); z = g1(x, y); tube('metal', [(x, y, z - .2), (x, y, z + h + .06)], .024, sl or kol, 6, .3)
-    for k in range(n):
-        a, b = f(k / n), f((k + 1) / n); za, zb = g1(*a), g1(*b)
-        for z in (.06, h): tube('metal', [(*a, za + z), (*b, zb + z)], .006, kol, 3, .1)
-        m = 14 if SP5.distance(Point(a)) < 45 else 6
-        for i in range(-m // 2 + 1, m):
-            for s in (1, -1):
-                t0, t1 = i / m, i / m + h / (L / n) * s; u0, u1 = max(0, min(1, t0)), max(0, min(1, t1))
-                if abs(u1 - u0) < .02: continue
-                v0, v1 = (u0 - t0) / (t1 - t0), (u1 - t0) / (t1 - t0); pp = lambda u, v: (a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, za + (zb - za) * u + .06 + (h - .06) * v); A_, B_ = pp(u0, v0), pp(u1, v1); w = .004; q('metal', [(A_[0], A_[1], A_[2] - w), (B_[0], B_[1], B_[2] - w), (B_[0], B_[1], B_[2] + w), (A_[0], A_[1], A_[2] + w)], (0, -1, 0), kol, dens=.1); q('metal', [(A_[0], A_[1], A_[2] - w), (B_[0], B_[1], B_[2] - w), (B_[0], B_[1], B_[2] + w), (A_[0], A_[1], A_[2] + w)], (0, 1, 0), kol, dens=.1)
+    with ogrodz():
+        L = math.dist(p0, p1); n = max(1, round(L / d)); f = lambda t: (p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t)
+        for k in range(n + 1): x, y = f(k / n); z = g1(x, y); tube('metal', [(x, y, z - .2), (x, y, z + h + .06)], .024, sl or kol, 6, .3)
+        for k in range(n):
+            a, b = f(k / n), f((k + 1) / n); za, zb = g1(*a), g1(*b)
+            for z in (.06, h): tube('metal', [(*a, za + z), (*b, zb + z)], .006, kol, 3, .1)
+            m = 14 if SP5.distance(Point(a)) < 45 else 6
+            for i in range(-m // 2 + 1, m):
+                for s in (1, -1):
+                    t0, t1 = i / m, i / m + h / (L / n) * s; u0, u1 = max(0, min(1, t0)), max(0, min(1, t1))
+                    if abs(u1 - u0) < .02: continue
+                    v0, v1 = (u0 - t0) / (t1 - t0), (u1 - t0) / (t1 - t0); pp = lambda u, v: (a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, za + (zb - za) * u + .06 + (h - .06) * v); A_, B_ = pp(u0, v0), pp(u1, v1); w = .004; q('metal', [(A_[0], A_[1], A_[2] - w), (B_[0], B_[1], B_[2] - w), (B_[0], B_[1], B_[2] + w), (A_[0], A_[1], A_[2] + w)], (0, -1, 0), kol, dens=.1); q('metal', [(A_[0], A_[1], A_[2] - w), (B_[0], B_[1], B_[2] - w), (B_[0], B_[1], B_[2] + w), (A_[0], A_[1], A_[2] + w)], (0, 1, 0), kol, dens=.1)
 dp = lambda u: swiat(u, 6.55 + 2.75)      # linia ogrodzeń po północnej stronie
 def spros(u, d, h):
     """rozłożysty świerk pospolity z gałęziami do ziemi"""
@@ -102,11 +106,12 @@ for u, d, h in ((6.6, 10.6, 9.5), (9.0, 11.2, 11), (11.6, 10.5, 10), (14.0, 11.0
 siatka(dp(5), dp(15.5), 1.45); szpaler(swiat(15.2, 10.2), swiat(18.6, 9.9), 3.6, .8, .6)
 # brązowe panele z desek przy rogu Wiosennej
 def panele(p0, p1, h=1.7, kol=(.40, .23, .15), w=.10, p=.125):
-    L = math.dist(p0, p1); ex = ((p1[0] - p0[0]) / L, (p1[1] - p0[1]) / L); n = (ex[1], -ex[0]); F = lambda a, z, d: (p0[0] + ex[0] * a - n[0] * d, p0[1] + ex[1] * a - n[1] * d, g1(p0[0] + ex[0] * a, p0[1] + ex[1] * a) + z); a = 0
-    while a < L - w:
-        k = a % 2.1 / 2.1; hh = h - .22 + .22 * math.sin(math.pi * k); sztacheta(F, a, w, .10, hh, tuple(v * los5.uniform(.85, 1.15) for v in kol), luk=False)
-        if a % 2.1 < p: P_ = F(a, 0, .05); tube('metal', [(P_[0], P_[1], P_[2] - .2), (P_[0], P_[1], P_[2] + h)], .035, kol, 6, .3)
-        a += p
+    with ogrodz():
+        L = math.dist(p0, p1); ex = ((p1[0] - p0[0]) / L, (p1[1] - p0[1]) / L); n = (ex[1], -ex[0]); F = lambda a, z, d: (p0[0] + ex[0] * a - n[0] * d, p0[1] + ex[1] * a - n[1] * d, g1(p0[0] + ex[0] * a, p0[1] + ex[1] * a) + z); a = 0
+        while a < L - w:
+            k = a % 2.1 / 2.1; hh = h - .22 + .22 * math.sin(math.pi * k); sztacheta(F, a, w, .10, hh, tuple(v * los5.uniform(.85, 1.15) for v in kol), luk=False)
+            if a % 2.1 < p: P_ = F(a, 0, .05); tube('metal', [(P_[0], P_[1], P_[2] - .2), (P_[0], P_[1], P_[2] + h)], .035, kol, 6, .3)
+            a += p
 siatka((-352.4, 1267.5), (-343.5, 1263.4), 1.45); panele((-343.8, 1263.9), (-352.2, 1267.9)); panele((-352.4, 1268.2), (-351.3, 1300)); siatka((-352.8, 1268.2), (-351.7, 1300), 1.4)
 # ================= domy sąsiadów ze zdjęć =================
 KL = (1.05, .74, .5)
@@ -119,30 +124,32 @@ for k in (0, 1, 3):
 dom_z_obrysu(1358, 'plaster', (.95, 1.18, .82), (1.0, .42, .34), 1, 1, (-245, 1224), True, sp=.6); dom_z_obrysu(1356, 'plaster', (1.3, 1.12, .82), (.75, .18, .15, 1), 1, 0, (-284, 1237), True, False, .7); dom_z_obrysu(1359, 'plaster', (1.38, 1.38, 1.36), (.10, .105, .115, 1), 1, 0, (-248, 1225), True, sp=.7); dom_z_obrysu(1355, 'plaster', (.95, .92, .85), (.30, .28, .27, 1), 1, 0, (-272, 1233), False)
 # Wierzbica 2: czarne stalowe ogrodzenie, kolumnowe tuje, wiata, falista brama
 def pret(p0, p1, h=1.5, kol=(.05, .05, .055), d=.12):
-    L = math.dist(p0, p1); n = max(1, round(L / 2.4)); f = lambda t: (p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t)
-    for k in range(n):
-        a, b = f(k / n), f((k + 1) / n); za, zb = g1(*a), g1(*b); an = math.atan2(b[1] - a[1], b[0] - a[0]); l = math.dist(a, b)
-        with ramka(a[0], a[1], za, an):
-            s = (zb - za) / l; box('metal', -.03, .03, -.03, .03, -.2, h + .08, kol, dens=.3)
-            for z in (.12, h - .15): q('metal', [(0, -.012, z), (l, -.012, z + zb - za), (l, -.012, z + .04 + zb - za), (0, -.012, z + .04)], (0, -1, 0), kol, dens=.2); q('metal', [(0, .012, z), (l, .012, z + zb - za), (l, .012, z + .04 + zb - za), (0, .012, z + .04)], (0, 1, 0), kol, dens=.2)
-            for x in np.arange(d, l, d): x = float(x); box('metal', x - .008, x + .008, -.008, .008, .06 + s * x, h + s * x, kol, 'ud', .15)
+    with ogrodz():
+        L = math.dist(p0, p1); n = max(1, round(L / 2.4)); f = lambda t: (p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t)
+        for k in range(n):
+            a, b = f(k / n), f((k + 1) / n); za, zb = g1(*a), g1(*b); an = math.atan2(b[1] - a[1], b[0] - a[0]); l = math.dist(a, b)
+            with ramka(a[0], a[1], za, an):
+                s = (zb - za) / l; box('metal', -.03, .03, -.03, .03, -.2, h + .08, kol, dens=.3)
+                for z in (.12, h - .15): q('metal', [(0, -.012, z), (l, -.012, z + zb - za), (l, -.012, z + .04 + zb - za), (0, -.012, z + .04)], (0, -1, 0), kol, dens=.2); q('metal', [(0, .012, z), (l, .012, z + zb - za), (l, .012, z + .04 + zb - za), (0, .012, z + .04)], (0, 1, 0), kol, dens=.2)
+                for x in np.arange(d, l, d): x = float(x); box('metal', x - .008, x + .008, -.008, .008, .06 + s * x, h + s * x, kol, 'ud', .15)
 p_ = lambda t, o: POG.pt(t, o)[:2]; tW = POG.l.project(Point(-269, 1232)); tE = POG.l.project(Point(-314.4, 1249))
 pret(p_(tW + 4, -4.1), p_(tE - 4, -4.1)); szpaler(p_(tW + 4.6, -5.1), p_(tE - 5, -5.1), 3.3, 1.55, .42, .15); [swierk(*p_(t, -7.2), g1(*p_(t, -7.2)), h) for t, h in ((tW + 10, 4.5), (tW + 22, 5.5), (tW + 32, 4.8), (tW + 38, 6.5))]
 pret((-271.2, 1236.5), (-269.6, 1257.5)); szpaler((-272.2, 1238), (-270.6, 1256), 3.0, 1.4, .4)
 x, y = p_(tE - 7, -8.6); z = g1(x, y); a_ = POG.kat(tE - 7)
 with ramka(x, y, z, a_): [tube('metal', [(i, j, 0), (i, j, 2.35)], .05, (.05, .05, .055), 6, .4) for i in (-2.6, 2.6) for j in (-1.7, 1.7)]; box('metal', -2.9, 2.9, -2.0, 2.0, 2.35, 2.52, (1.7, 1.7, 1.68), dens=.6); light((0, 0, 2.2), (0, 0, -1), .3, .3, (1, .8, .55), 90)
-for k in range(28):      # falista granatowa brama
-    u = k * .15; x, y = (-291.2 + u * .94 - 1.2, 1241.6 - u * .33); zz = g1(x, y); hh = 1.45 + .16 * math.sin(k * .45)
-    with ramka(x, y, zz, POG.kat(100)): box('metal', -.07, .07, -.02, .02, .06, hh, (.09, .13, .24), dens=.5)
+for k in range(26):      # falista granatowa brama w linii ogrodzenia, na końcu prętów
+    x, y = p_(tE - 3.85 + k * .15, -4.1); zz = g1(x, y); hh = 1.45 + .16 * math.sin(k * .45)
+    with ogrodz(), ramka(x, y, zz, POG.kat(tE - 2)): box('metal', -.07, .07, -.02, .02, .06, hh, (.09, .13, .24), dens=.5)
 obraz('nr2', [(-287.2, 1242.6, g1(-287, 1242.6) + 1.2), (-286.9, 1242.5, g1(-287, 1242.6) + 1.2), (-286.9, 1242.5, g1(-287, 1242.6) + 1.45), (-287.2, 1242.6, g1(-287, 1242.6) + 1.45)], (-.33, -.94, 0), 'znak', (1.2, 1.2, 1.2))
 # 1358: siatka z zielonymi słupkami i matą, świerki i tablica przy Pułtuskiej
 siatka(p_(18, -4.3), p_(tW - 4, -4.0), 1.5, (.30, .42, .32), 2.4, (.10, .30, .16)); a, b = p_(30, -4.42), p_(50, -4.2); L = math.dist(a, b)
-for k in range(8): t0, t1 = k / 8, (k + 1) / 8 - .004; A_, B_ = [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for t in (t0, t1)]; za, zb = g1(*A_), g1(*B_); [q('deck', [(*A_, za + .08), (*B_, zb + .08), (*B_, zb + 1.46), (*A_, za + 1.46)], (s * .33, s * .94, 0), (2, 1.7, 1.1), uv=[(0, 0), (0, 2.4), (.7, 2.4), (.7, 0)], dens=.6) for s in (-1, 1)]
+with ogrodz():
+    for k in range(8): t0, t1 = k / 8, (k + 1) / 8 - .004; A_, B_ = [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for t in (t0, t1)]; za, zb = g1(*A_), g1(*B_); [q('deck', [(*A_, za + .08), (*B_, zb + .08), (*B_, zb + 1.46), (*A_, za + 1.46)], (s * .33, s * .94, 0), (2, 1.7, 1.1), uv=[(0, 0), (0, 2.4), (.7, 2.4), (.7, 0)], dens=.6) for s in (-1, 1)]
 for t, o, h in ((13, -9, 10), (17, -8, 12), (22, -10, 11), (15, -14, 12), (26, -8.5, 9)): x, y = p_(t, o); swierk(x, y, g1(x, y), h)
 # 1359: poziome czarne listwy na opasce z tłucznia, żywopłot, tablice
 for k in range(14):
     a, b = p_(16 + k * 1.9, 4.6), p_(16 + k * 1.9 + 1.86, 4.6); za = g1(*a); an = math.atan2(b[1] - a[1], b[0] - a[0]); l = math.dist(a, b)
-    with ramka(a[0], a[1], za, an): box('plaster', 0, l, -.10, .10, -.4, .22, (.45, .45, .47), dens=.4); box('metal', -.04, .04, -.05, .05, 0, 1.62, (.05, .05, .055), dens=.4); [box('metal', .04, l, -.02, .02, .28 + i * .165, .40 + i * .165, (.075, .07, .07), dens=.35) for i in range(8)]
+    with ogrodz(), ramka(a[0], a[1], za, an): box('plaster', 0, l, -.10, .10, -.4, .22, (.45, .45, .47), dens=.4); box('metal', -.04, .04, -.05, .05, 0, 1.62, (.05, .05, .055), dens=.4); [box('metal', .04, l, -.02, .02, .28 + i * .165, .40 + i * .165, (.075, .07, .07), dens=.35) for i in range(8)]
 ukladaj(Polygon([p_(15, 2.6), p_(43, 2.6), p_(43, 4.5), p_(15, 4.5)]).difference(JEZ), 'cobble', (.95, .93, .9), 2.5, .8, .045); szpaler(p_(15.5, 5.5), p_(26, 5.5), 2.0, .6, .45); obraz('nr63', [(*p_(28.6, 4.50), g1(*p_(28, 4.5)) + 1.2), (*p_(28.1, 4.50), g1(*p_(28, 4.5)) + 1.2), (*p_(28.1, 4.50), g1(*p_(28, 4.5)) + 1.55), (*p_(28.6, 4.50), g1(*p_(28, 4.5)) + 1.55)][::-1], (.2, .98, 0), 'znak', (1.2, 1.2, 1.2))
 for nn, y0 in (('tab1', 1205), ('tab2', 1208.6)):
     x = -215.6; z = g1(x, y0); obraz(nn, [(x + .06, y0, z + 1.1), (x + .06, y0 + 2.7, z + 1.1), (x + .06, y0 + 2.7, z + 2.9), (x + .06, y0, z + 2.9)], (1, 0, 0), 'znak', (1.1, 1.1, 1.1)); box('metal', x, x + .05, y0, y0 + 2.7, z + 1.1, z + 2.9, (.4, .4, .4), 'r', dens=.3); [tube('metal', [(x - .03, y0 + o, z - .2), (x - .03, y0 + o, z + 2.9)], .035, STAL, 6, .3) for o in (.3, 2.4)]
@@ -156,7 +163,7 @@ szpaler(p_(70, 5.2), p_(86, 5.2), 2.8, .8, .5); szpaler(p_(88, 4.9), p_(98, 4.6)
 with ramka(0, 0, 0, 0): siatka(p_(70, 3.6), p_(tE + 0, 3.6), 1.4)
 # ================= latarnie, słupy, znaki przy Pogodnej =================
 for t, o in ((12, -4.2), (45, -3.6), (tW + 16, -3.55), (tE + 6, -3.5), (tE + 32, -3.5)): x, y = p_(t, o); lampa(x, y, POG.kat(t) + math.pi / 2, 6.6, (1, .74, .45), 3000, .7)
-x, y = -352.6, 1266.4; z = g1(x, y); tube('plaster', [(x, y, z - .3), (x, y, z + 8.2)], [.15, .10], (.8, .78, .74), 8, .4); lampa(-352.6, 1266.9, math.radians(230), 6.8, (1, .72, .42), 3000, .9); lampa(-360.4, 1291, math.radians(195), 7.4, (1, .80, .56), 4600, 2.2); lampa(-357.6, 1338, math.radians(185), 7.2, (1, .74, .46), 3400, 1.6)
+x, y = -352.6, 1266.4; z = g1(x, y); tube('plaster', [(x, y, z - .3), (x, y, z + 8.2)], [.15, .10], (.8, .78, .74), 8, .4); lampa(-352.6, 1266.9, math.radians(230), 6.8, (1, .72, .42), 3000, .9); lampa(-350.3, 1291, math.radians(180), 7.4, (1, .80, .56), 5600, 2.6); lampa(-348.6, 1338, math.radians(180), 7.2, (1, .74, .46), 4200, 2.4)      # za ogrodzeniem, żeby Cessna miała gdzie zawracać
 SLU = [(-352.6, 1266.4), p_(tE + 2, -4.4), p_(tW + 2, -4.6), p_(30, -5.0), (-215.5, 1222)]
 for x, y in SLU[1:]: z = g1(x, y); tube('plaster', [(x, y, z - .3), (x, y, z + 8.2)], [.15, .10], (.8, .78, .74), 8, .4)
 for a, b in zip(SLU, SLU[1:]): [kabel((a[0] + o * .1, a[1] + o * .3, g1(*a) + 7.9), (b[0] + o * .1, b[1] + o * .3, g1(*b) + 7.9), .7) for o in (-1, 0, 1)]
