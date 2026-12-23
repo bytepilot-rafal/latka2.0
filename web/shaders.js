@@ -179,6 +179,9 @@ void main(void){ gS = uS+dot(vP.xz-uTrike.xz,uTrikeDir); vec3 n = normalize(vN);
   if (uM.w>.5) c += envDiff(vP,normalize(n-v*.6))*pow(1.-nv,2.4)*.55*(alb+.05)*so;
   // światło latarni z góry: miękka krawędź
   float lp = pow(.5+.5*cos((gS-7.)*.4488),6.); vec3 lc = vec3(1.,.80,.56)*lp; vec3 ld = normalize(vec3(.15,1.,.12)); c += alb*(1.-uM.y)*lc*max(dot(n,ld),0.)*ao*.75+lc*pow(max(dot(n,normalize(ld+v)),0.),mix(16.,220.,1.-r))*(1.-r)*.9*so;
+  if (uM.w<.5){ // łuna miasta i neonów z kół na metalu, gumie i lakierze: bez niej silnik ginie w czerni
+    float hh = vP.y-uTrike.y; vec3 cy = vec3(.16,.72,.85)*smoothstep(1.0,.05,hh); vec3 sd = normalize(vec3(-uTrikeDir.y,.45,uTrikeDir.x)); float b1 = smoothstep(.55,.98,dot(rf,sd)), b2 = smoothstep(.55,.98,dot(rf,vec3(-sd.x,sd.y,-sd.z)));
+    c += F*so*(vec3(.34,.40,.62)*smoothstep(-.1,.8,rf.y)*.34+vec3(1.,.72,.45)*b1*.7+vec3(.62,.66,1.)*b2*.7+cy*smoothstep(.35,-.7,rf.y)*.6)+alb*(1.-uM.y)*ao*(cy*max(.25-n.y,0.)*.5+vec3(.05,.055,.08)*(.6+.4*n.y)); }
   outC(fog(c,vP)); }`;
 export const RGLOW = COMMON + `varying vec3 vP; varying vec3 vN; varying vec4 vC; varying vec3 vO; void main(void){ vec3 c = vC.rgb; float red = step(c.g,.2)*step(.5,c.r); outC(c*mix(5.,2.6+7.*uBrake,red)); }`;
 // ---- deszcz i rozbryzgi ----

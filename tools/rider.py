@@ -6,10 +6,11 @@ from mathutils import Vector, Matrix
 from skimage.measure import marching_cubes
 FONTS, A, WORK = map(Path, sys.argv[1:4]); rng = np.random.default_rng(4)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
+WSZ = []      # gotowe części; do sceny trafiają na końcu, bo każda operacja w pełnej scenie trwa coraz dłużej
 MATS = ['paint', 'chrome', 'rubber', 'leather', 'fur', 'cloth', 'glow']; NODES = {}
 def obj(node, mat, me, color=None):
     """color: krotka albo tablica na wierzchołki"""
-    o = bpy.data.objects.new(f'{node}_{mat}', me); sc.collection.objects.link(o); o['node'] = node; o['mat'] = mat
+    o = bpy.data.objects.new(f'{node}_{mat}', me); WSZ.append(o); o['node'] = node; o['mat'] = mat
     c = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); n = len(me.vertices); arr = np.ones((n, 4), np.float32); arr[:, :3] = color if color is not None else 1
     c.data.foreach_set('color', arr.reshape(-1)); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); return o
 def bm(node, mat, col, fn, bevel=0, seg=3, sub=0):
@@ -128,7 +129,7 @@ for s in (-1, 1):       # mieszki, klamki, manetki, linki, kierunkowskazy, zacis
     for k in range(6): p_ = Vector((s * .325, .513, 1.121)).lerp(Vector((s * .42, .443, 1.111)), k / 5); d = Vector((s * .12, -.09, -.013)).normalized() * .003; cyl('fork', 'rubber', BLK, tuple(p_ - d), tuple(p_ + d), .0245, .001, 16)
     path('fork', 'rubber', BLK, [(s * .28, .56, 1.12), (s * .18, .70, 1.07), (s * .1, .76, .93), (s * .09, .74, .8)], .0055); path('fork', 'rubber', BLK, [(s * .27, .55, 1.115), (s * .13, .72, 1.03), (s * .06, .70, .86)], .0045); path('fork', 'rubber', BLK, [(s * .09, .74, .8), (s * .15, .86, .62), (s * .13, .90, .42)], .0055)
     cyl('fork', 'chrome', GUN, (s * .115, .72, .90), (s * .20, .73, .90), .008, 0, 10); bm('fork', 'chrome', GUN, lambda: O.primitive_uv_sphere_add(segments=16, ring_count=10, radius=.03, location=(s * .215, .73, .90))); cyl('fork', 'glow', (.8, .30, .02), (s * .215, .752, .90), (s * .215, .761, .90), .022, .002, 18)
-    cube('fork', 'chrome', (.55, .06, .04), (s * .088, .865, .365), (.036, .055, .10), .01, (-.35, 0, 0)); cyl('fork', 'chrome', CHR, (s * .125, .98, .32), (s * .14, .98, .32), .024, .003, 6); path('fork', 'chrome', CHR, [(s * .10, 1.30, .50), (s * .118, 1.12, .40), (s * .118, .98, .325)], .006); cube('fork', 'chrome', GUN, (s * .118, .80, .97), (.02, .10, .05), .006)
+    cube('fork', 'chrome', (.55, .06, .04), (s * .088, .865, .365), (.036, .055, .10), .01, (-.35, 0, 0)); cyl('fork', 'chrome', CHR, (s * .125, .98, .32), (s * .14, .98, .32), .024, .003, 6); path('fork', 'chrome', CHR, [(s * .10, 1.17, .64), (s * .118, 1.08, .47), (s * .118, .98, .325)], .006); cube('fork', 'chrome', GUN, (s * .118, .80, .97), (.02, .10, .05), .006)
     cyl('fork', 'chrome', (.6, .65, .72), (s * .41, .531, 1.31), (s * .41, .528, 1.31), .05, 0, 24)
 bm('fork', 'chrome', CHR, lambda: O.primitive_torus_add(major_radius=.106, minor_radius=.011, major_segments=40, minor_segments=8, location=(0, .885, .97), rotation=(math.pi / 2, 0, 0)))
 for x_ in (-.05, .05): bm('fork', 'chrome', CHR, lambda: O.primitive_torus_add(major_radius=.036, minor_radius=.005, major_segments=28, minor_segments=6, location=(x_, .652, 1.079), rotation=(.7 - 0, 0, 0)))
@@ -280,12 +281,22 @@ for e in (-1, 1):
 me = bpy.data.meshes.new('sc'); me.from_pydata(V, [], F); obj('scarf', 'cloth', me, (.62, .02, .025))
 
 # ---- AO do wierzchołków ----
+for o in WSZ: sc.collection.objects.link(o)
 sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 48; sc.world = bpy.data.worlds.new('w'); sc.world.light_settings.distance = .5
 for o in sc.objects: o.data.materials.clear(); m = bpy.data.materials.new('m'); o.data.materials.append(m)
 O.primitive_plane_add(size=8, location=(0, 0, -.005)); gr = bpy.context.object; gr.data.materials.append(bpy.data.materials.new('g'))
 sc.render.bake.target = 'VERTEX_COLORS'; obs = [o for o in sc.objects if 'node' in o]
-for o in obs: a = o.data.color_attributes.new('AO', 'FLOAT_COLOR', 'POINT'); o.data.color_attributes.active_color = a; o.select_set(True)
-gr.select_set(False); bpy.context.view_layer.objects.active = obs[0]; bpy.ops.object.bake(type='AO', target='VERTEX_COLORS')
+# wszystkie części jako jedna siatka: wypalanie setek osobnych obiektów trwało kilkanaście razy dłużej
+VS, TS, OF = [], [], [0]
+for o in obs:
+    me = o.data; me.calc_loop_triangles(); v = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', v); t = np.empty(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get('vertices', t)
+    mw = np.array(o.matrix_basis); v = v.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3]; VS.append(v); TS.append(t.reshape(-1, 3) + OF[-1]); OF.append(OF[-1] + len(v)); o.hide_render = True; o.hide_set(True); o.select_set(False)
+V_, T_ = np.concatenate(VS), np.concatenate(TS); jm = bpy.data.meshes.new('razem'); jm.vertices.add(len(V_)); jm.vertices.foreach_set('co', V_.ravel()); jm.loops.add(T_.size); jm.loops.foreach_set('vertex_index', T_.ravel()); jm.polygons.add(len(T_)); jm.polygons.foreach_set('loop_start', np.arange(0, T_.size, 3, dtype=np.int32)); jm.update(calc_edges=True)
+jo = bpy.data.objects.new('razem', jm); sc.collection.objects.link(jo); jm.materials.append(bpy.data.materials.new('j')); jm.color_attributes.new('AO', 'FLOAT_COLOR', 'POINT'); jm.color_attributes.active_color = jm.color_attributes['AO']; jo.select_set(True); print('do wypalenia', len(V_), len(T_), flush=True)
+gr.select_set(False); bpy.context.view_layer.objects.active = jo; bpy.ops.object.bake(type='AO', target='VERTEX_COLORS')
+ao_ = np.empty(len(V_) * 4, np.float32); jm.color_attributes['AO'].data.foreach_get('color', ao_); ao_ = ao_.reshape(-1, 4)
+for o, a, b in zip(obs, OF, OF[1:]): o.data.color_attributes.new('AO', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', ao_[a:b].ravel()); o.hide_render = False; o.hide_set(False)
+bpy.data.objects.remove(jo); print('AO gotowe', flush=True)
 PIV = dict(body=(0, 0, 0), dog=(0, -.25, .85), tail=(0, -.37, .97), head=(0, .05, 1.48), scarf=(0, -.06, 1.475), fork=(0, .66, .95), wheelF=(0, .98, .32), wheelL=(-.54, -.6, .34), wheelR=(.54, -.6, .34))
 blob = b''; hdr = []; tri = 0; groups = {}
 for o in obs: groups.setdefault((o['node'], o['mat']), []).append(o)

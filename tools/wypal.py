@@ -1,6 +1,6 @@
 """Wspólny koniec generatora (wykonywany przez serock.py): pakowanie lightmapy, eksport siatek, wypalanie, sondy odbić."""
 # ================= pakowanie lightmapy =================
-LW = LH = 2048 if '--maly' in sys.argv else 4096
+LW = LH = 3072 if '--maly' in sys.argv else 4096
 CEN = np.array([np.mean(k[1], 0) for k in Q]); DT = shapely.distance(OS, shapely.points(CEN[:, 0], CEN[:, 1])); SKALA = np.clip(12 / (DT + 2), .22, 1)      # dalej od trasy mniej światła na metr
 def pack(density):
     it = []
