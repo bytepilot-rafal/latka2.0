@@ -103,7 +103,8 @@ def u16(a):
     lo = a.min(0); sk = np.maximum(a.max(0) - lo, 1e-6) / 65535; v = np.round((a - lo) / sk).astype('<u2'); d = np.diff(v, axis=0, prepend=np.zeros((1, v.shape[1]), '<u2')).astype('<u2'); b = d.T.copy().view('u1').reshape(v.shape[1], -1, 2); return [round(float(x), 7) for x in lo], [float('%.7g' % x) for x in sk], b.transpose(0, 2, 1).tobytes()
 IDD = np.zeros(nq, int)      # numer ruchomej części: 1 = kładka z trapami, dalej płoty, znaki i latarnie
 OBJ_ = [d_ for d_ in DYN if d_['t'] != 'most']
-for d_ in DYN: IDD[d_['od']:d_['do']] = 1 if d_['t'] == 'most' else OBJ_.index(d_) + 2
+_nr = {id(d_): k_ + 2 for k_, d_ in enumerate(OBJ_)}
+for d_ in sorted(DYN, key=lambda d_: d_['od'] - d_['do']): IDD[d_['od']:d_['do']] = _nr.get(id(d_), 1)      # od najdłuższych: poręcze trapów nadpisują kładkę
 KOM = 48; cel = np.floor(CEN[:, :2] / KOM).astype(int)
 for i, n in enumerate(MATS):
     grupy = {}
@@ -132,14 +133,14 @@ th = np.concatenate([g(a, b) for a, b in zip(TX, TY)]).reshape(TX.shape)
 for d_, f_ in [DECKI[k] for k in (0, 1, 5, 6, 3, 2, 4)]: m_ = shapely.contains_xy(d_.buffer(2.05, join_style='mitre'), TX, TY) & ((TX >= d_.bounds[0] - .01) | (d_.bounds[0] > 300)); th = np.where(m_, f_(TX, TY), th)
 for d_, f_ in DECKI[::-1]: m_ = shapely.contains_xy(d_.buffer(.05), TX, TY); th = np.where(m_, f_(TX, TY), th)
 POK = unary_union([d_ for d_, _ in DECKI]); BOK = POK.buffer(1.2, join_style='mitre').difference(POK).difference(sbox(280, 180, 287.6, 200)).difference(sbox(280, 220, 286.3, 245)); hw_ = 2 * (th.shape[1] - 1), 2 * (th.shape[0] - 1); MX, MY = np.meshgrid(np.arange(hw_[0]) + tx0 + .5, np.arange(hw_[1]) + ty0 + .5)
-wj_ = lambda G_: shapely.contains_xy(G_, MX, MY); jez = unary_union([OS.buffer(1.2), KOR, POK]); ms_ = np.where(wj_(OBSZ.buffer(-4)), 0, 3); ms_ = np.where(wj_(tr.WODA.buffer(.5)) & ~wj_(jez), 2, ms_); ms_ = np.where(wj_(BOK), 2, ms_); BAR = wj_(BOK) & ~((MY > 200) & (MY < 218) & (MX > 303)); POM_ = wj_(POK); ms_ = np.where(wj_(unary_union([b.buffer(.3) for b in BUD if b.distance(OS) < 80])) & ~wj_(OS.buffer(2)), 1, ms_).astype('u1')
+wj_ = lambda G_: shapely.contains_xy(G_, MX, MY); jez = unary_union([OS.buffer(1.2), KOR, POK]); ms_ = np.where(wj_(OBSZ.buffer(-4)), 0, 3); ms_ = np.where(wj_(tr.WODA.buffer(.5)) & ~wj_(jez), 2, ms_); ms_ = np.where(wj_(BOK), 2, ms_); POM_ = wj_(POK); ms_ = np.where(wj_(unary_union([b.buffer(.3) for b in BUD if b.distance(OS) < 80])) & ~wj_(OS.buffer(2)), 1, ms_).astype('u1')
 v_ = np.round((np.maximum(th, -3) + 5) * 200).astype('<u2'); v_ = np.diff(v_, axis=1, prepend=np.zeros((len(v_), 1), '<u2')).astype('<u2'); v_ = np.frombuffer(v_.tobytes(), 'u1').reshape(-1, 2).T
 # rodzaj nawierzchni w górnych bitach maski (1 asfalt, 2 płyty, 3 bruk, 4 deski, 5 trawa, 6 piasek): z tego liczy się przyczepność i drgania
 from PIL import Image, ImageDraw
 GR = np.array([MATS.index(n) for n in ('asphalt', 'paving', 'cobble', 'deck', 'grass', 'plaster')]); wz_ = nrm.reshape(nq, -1, 3)[:, 0, 2] > .8; kn = np.where(wz_ & np.isin(mi, GR))[0]; cz_ = co[kn].mean(1); gg = g(cz_[:, 0].astype(float), cz_[:, 1].astype(float)); kn = kn[(cz_[:, 2] > gg - .3) & (cz_[:, 2] < np.maximum(gg, .2) + 1.3)]; im_ = Image.new('L', hw_, 5); dr = ImageDraw.Draw(im_)
 for k in kn[np.argsort(co[kn].mean(1)[:, 2])]:
     n_ = MATS[mi[k]]; wart = {'asphalt': 1, 'paving': 2, 'cobble': 3, 'deck': 4, 'grass': 5, 'plaster': 6 if col[k, 0] > 1.3 * col[k, 2] else 2}[n_]; dr.polygon([(float(p[0]) - tx0 - .5, float(p[1]) - ty0 - .5) for p in co[k]], fill=wart)
-nw_ = np.array(im_); print('nawierzchnie', np.bincount(nw_.ravel())); ms_ = (ms_ | (nw_ << 4) | np.where(BAR, 4, 0) | np.where(POM_, 8, 0)).astype('u1')      # 4 = barierka na brzegu pomostu, 8 = pomost
+nw_ = np.array(im_); print('nawierzchnie', np.bincount(nw_.ravel())); ms_ = (ms_ | (nw_ << 4) | np.where(POM_, 8, 0)).astype('u1')      # 8 = pomost; jego barierki są osobnymi częściami i dają się wyłamać
 # --- mapa zderzeń co 25 cm: wszystko, co stoi na wysokości od 28 cm do 1,2 m nad ziemią, prócz ruchomych części ---
 from scipy.ndimage import map_coordinates, binary_dilation
 zd_ = np.zeros((hw_[1] * 4, hw_[0] * 4), bool); kz = np.where((IDD == 0) & ~((mi == MATS.index('grass')) & shapely.contains_xy(tr.WODA.buffer(5), CEN[:, 0], CEN[:, 1])) & ~np.isin(mi, [MATS.index(n) for n in ('lisc', 'glow', 'sign', 'tower', 'water')]) & (co[..., 2].max(1) > -1) & (CEN[:, 0] > tx0) & (CEN[:, 0] < tx1) & (CEN[:, 1] > ty0) & (CEN[:, 1] < ty1))[0]
@@ -154,8 +155,9 @@ for kl_ in sorted({(a_, b_) for a_ in (2, 4, 9, 24, 80) for b_ in (2, 4, 9, 24, 
         if not len(pk_): continue
         kl2, od_ = np.unique(np.floor(pk_[:, :2] * 2).astype(int), axis=0, return_inverse=True); hg2 = np.concatenate([g(k2[:, 0] / 2 + .25, k2[:, 1] / 2 + .25) for k2 in np.array_split(kl2, len(kl2) // 5000 + 1)])[od_.ravel()]; pk_ = pk_[(pk_[:, 2] > np.maximum(hg, hg2) + .28) & (pk_[:, 2] < hg + 1.2)]; zd_[((pk_[:, 1] - ty0) * 4).astype(int), ((pk_[:, 0] - tx0) * 4).astype(int)] = True
 ZX, ZY_ = np.meshgrid(np.arange(hw_[0] * 4) / 4 + tx0 + .125, np.arange(hw_[1] * 4) / 4 + ty0 + .125); zd_ &= ~shapely.contains_xy(OS.buffer(.2), ZX, ZY_); zd_ &= ~shapely.contains_xy(POK.buffer(.3), ZX, ZY_); print('zderzenia: komórek', int(zd_.sum())); zb_ = np.packbits(zd_, axis=1, bitorder='little')
-json.dump([base64.b64encode(zlib.compress(v_.tobytes() + ms_.tobytes() + zb_.tobytes(), 9)).decode()], open(A / 'teren.json', 'w')); S_J = json.load(open(A / 'street.json')); S_J['teren'] = dict(x=tx0, y=ty0, nx=th.shape[1], ny=th.shape[0]); gr_ = lambda p_: [round(float(p_[0]), 3), round(float(p_[2]), 3), round(-float(p_[1]), 3)]; S_J['dyn'] = [dict(t=d_['t'], a=gr_(d_['a']), b=gr_(d_['b']), h=round(d_['h'], 2), w=d_['w'], **(dict(sw=gr_(d_['sw'])) if 'sw' in d_ else {})) for d_ in OBJ_]; print('ruchome', len(OBJ_)); exec(open(Path(__file__).parent / 'zycie.py').read()); json.dump(S_J, open(A / 'street.json', 'w')); print('teren do jazdy', th.shape, (A / 'teren.json').stat().st_size // 1024, 'KB', np.bincount(ms_.ravel()))
-if '--geom' in sys.argv: sys.exit()
+json.dump([base64.b64encode(zlib.compress(v_.tobytes() + ms_.tobytes() + zb_.tobytes(), 9)).decode()], open(A / 'teren.json', 'w')); S_J = json.load(open(A / 'street.json')); S_J['teren'] = dict(x=tx0, y=ty0, nx=th.shape[1], ny=th.shape[0]); gr_ = lambda p_: [round(float(p_[0]), 3), round(float(p_[2]), 3), round(-float(p_[1]), 3)]; S_J['dyn'] = [dict(t=d_['t'], a=gr_(d_['a']), b=gr_(d_['b']), h=round(d_['h'], 2), w=d_['w'], **(dict(sw=gr_(d_['sw'])) if 'sw' in d_ else {}), **{k_: d_[k_] for k_ in ('g', 'k', 'z', 'm') if d_.get(k_)}) for d_ in OBJ_]; S_J['tkaniny'] = TKANINY; S_J['fontanna'] = FONT; print('ruchome', len(OBJ_), 'tkaniny', len(TKANINY)); exec(open(Path(__file__).parent / 'zycie.py').read()); json.dump(S_J, open(A / 'street.json', 'w')); print('teren do jazdy', th.shape, (A / 'teren.json').stat().st_size // 1024, 'KB', np.bincount(ms_.ravel()))
+if '--geom' in sys.argv:
+    np.savez(WORK / 'geom.npz', co=co, mi=mi, idd=IDD, col=col); sys.exit()
 # ================= wypalanie =================
 for o in sc.objects: o.select_set(o == ob)
 bpy.context.view_layer.objects.active = ob; cy.samples = SPP; sc.render.bake.margin = 2; t = time.time()

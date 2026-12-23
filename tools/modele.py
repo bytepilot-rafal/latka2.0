@@ -47,6 +47,10 @@ def auto_model(node, A_):
     for s in (-1, 1): m_ = grid((s * .97 - .16, A_['szyba'][1] - .33, A_['pas'] - .04), (s * .97 + .16, A_['szyba'][1] - .05, A_['pas'] + .2), .014); mesh_sdf(node, 'leather', cone(m_, (s * .925, A_['szyba'][1] - .20, A_['pas'] + .075), (s * 1.0, A_['szyba'][1] - .205, A_['pas'] + .08), .062, .056, (1, .72, 1)), (s * .97 - .16, A_['szyba'][1] - .33, A_['pas'] - .04), .014, (.02, .02, .022), .35)
     for yy, z_ in ((y1 - .066, .40), (y0 + .062, .62 if node != 'suv' else .82)): cube(node, 'lakb', (.75, .75, .72), (0, yy, z_), (.52, .012, .11), .003); [cube(node, 'lakb', (.02, .02, .02), (-.20 + j * .058 + (.03 if j > 1 else 0), yy + (.007 if yy > 0 else -.007), z_), (.030, .004, .062), 0) for j in range(7)]
     for s, t in ((-.28, -.1), (.28, .3)): path(node, 'rubber', CZ_, [(s, A_['szyba'][1] + .015, np.interp(A_['szyba'][1], *np.array(A_['o'][9:13]).T) + .02), (s + .22, A_['szyba'][1] - .05, np.interp(A_['szyba'][1] - .05, *np.array(A_['o'][9:13]).T) + .012), (s + .5, A_['szyba'][1] - .10, np.interp(A_['szyba'][1] - .10, *np.array(A_['o'][9:13]).T) - .002)], .008)
+    ym_, zt_ = A_['tyl'][1], top
+    path(node, 'rubber', CZ_, [(0, ym_ + .06, zt_ - .01), (0, ym_ - .16, zt_ + .20)], .006); cyl(node, 'chrome', (.35, .35, .36), (-.48, y0 + .10, .25), (-.48, y0 + .03, .245), .033, .0, 12); cube(node, 'chrome', (.5, .5, .52), (0, y1 - .068, A_['pas'] - .235 if node != 'suv' else A_['pas'] - .22), (.085, .012, .055), .004)
+    for s in (-1, 1):
+        for yy in (A_['dw'][1] + .16, A_['dw'][2] + .16): cube(node, 'paint', (1, 1, 1), (s * (float(polszer(A_, np.array(yy), np.array(A_['pas'] - .09))) + .012), yy, A_['pas'] - .09), (.022, .17, .024), .008)
     # --- maski: bok, góra, przód, tył ---
     im = Image.new('RGB', (ATW * 2, (ATS * 2 + ATT) * 2)); ch = list(im.split()); D = [ImageDraw.Draw(c) for c in ch]; M = ATW * 2 / 4.8; pas = A_['pas']
     B_ = lambda q_: [((a + 2.4) * M, ATS * 2 - b * M) for a, b in q_]; T_ = lambda q_: [((a + 2.4) * M, ATS * 2 + ATT + b * M) for b, a in q_]; P_ = lambda q_, r=0: [((a + 1.15) * M + r * ATW, (ATS * 2 + ATT) * 2 - b * M) for a, b in q_]
@@ -119,16 +123,26 @@ def czlowiek(n, plaszcz, spodnie, buty, parasol, wl, wys=1.0, dlugi=.55, kaptur=
     mesh_sdf(n, 'cloth', f.astype(np.float32), lo, h, cp, .22)
     for D_, s in ((DP, 1), (DL, -1)):
         if parasol or not kaptur: g_ = grid(tuple(np.array(D_) - .09), tuple(np.array(D_) + .10), .01); mesh_sdf(n, 'leather', cone(g_, D_, np.array(D_) + ((-.01, .035, .015) if s > 0 else (.005, .02, -.06)), .034, .032, (.8, 1, 1)), tuple(np.array(D_) - .09), .01, SKORA if parasol else CZ_, .4)
-    # głowa: czaszka, żuchwa, nos, włosy albo kaptur
-    lo = (-.17, -.19, 1.44); G = grid(lo, (.17, .19, 1.86), .0085); f = cone(G, (0, -.005, 1.68), (0, .005, 1.675), .092, .09, (.86, 1.02, 1.08)); f = smin(f, cone(G, (0, .03, 1.615), (0, .038, 1.585), .06, .045), .03); f = smin(f, cone(G, (0, -.01, 1.48), (0, -.01, 1.60), .052, .055), .025); f = smin(f, cone(G, (0, .095, 1.645), (0, .108, 1.625), .009, .014), .012)
-    for s in (-1, 1): f = smin(f, cone(G, (s * .083, -.005, 1.655), (s * .085, -.01, 1.63), .014, .01, (.5, 1, 1)), .008)
-    def cg(v): c = np.tile(SKORA, (len(v), 1)).astype(float); oc = (np.hypot(np.abs(v[:, 0]) - .032, (v[:, 2] - 1.662) * 1.5) < .011) & (v[:, 1] > .06); c[oc] = (.05, .04, .04); br = (np.abs(v[:, 2] - 1.684) < .005) & (np.abs(np.abs(v[:, 0]) - .034) < .018) & (v[:, 1] > .06); c[br] = wl; u = (np.abs(v[:, 2] - 1.603) < .006) & (np.abs(v[:, 0]) < .022) & (v[:, 1] > .06); c[u] = (.42, .15, .13); return c
-    mesh_sdf(n, 'leather', f.astype(np.float32), lo, .0085, cg, .4)
-    if kaptur: g_ = np.maximum(cone(G, (0, -.02, 1.52), (0, -.015, 1.70), .125, .118, (.95, 1.05, 1.05)), -cone(G, (0, .10, 1.60), (0, .11, 1.68), .082, .085, (.85, 1, 1))); mesh_sdf(n, 'cloth', np.maximum(g_, 1.47 - G[..., 2]).astype(np.float32), lo, .0085, (.9, .9, .9), .35)
+    # głowa: czaszka, żuchwa, łuki brwiowe, oczodoły, nos, usta, uszy, włosy albo kaptur
+    hg = .0056; kob = n == 'pani'; lo = (-.17, -.19, 1.44); G = grid(lo, (.17, .19, 1.86), hg); f = cone(G, (0, -.012, 1.685), (0, .002, 1.680), .092, .088, (.86, 1.02, 1.08)); f = smin(f, cone(G, (0, .022, 1.625), (0, .042, 1.582), .058, .034 if kob else .040, (1, 1, 1)), .035); f = smin(f, cone(G, (0, -.01, 1.48), (0, -.01, 1.60), .050 if kob else .056, .052), .025)
+    f = smin(f, cone(G, (0, .078, 1.562), (0, .078, 1.566), .013, .013, (1.3, 1, 1)), .02); f = smin(f, cone(G, (0, .086, 1.672), (0, .108, 1.634), .0075, .0115, (.9, 1, 1)), .010)
+    for s in (-1, 1):
+        f = smin(f, cone(G, (s * .083, -.005, 1.660), (s * .086, -.012, 1.632), .015, .010, (.5, 1, 1)), .008); f = smin(f, cone(G, (s * .010, .098, 1.629), (s * .010, .094, 1.629), .0078, .007), .005); f = smin(f, cone(G, (s * .052, .058, 1.632), (s * .040, .068, 1.622), .017, .014), .022)
+        f = smin(f, cone(G, (s * .014, .084, 1.685), (s * .046, .070, 1.686), .0085 if not kob else .006, .007), .010); f = -smin(-f, cone(G, (s * .024, .100, 1.662), (s * .042, .094, 1.661), .0125, .0125, (1, 1, .85)), .008)
+    f = smin(f, cone(G, (-.017, .083, 1.6005), (.017, .083, 1.6005), .0062, .0062), .004); f = smin(f, cone(G, (-.014, .083, 1.592), (.014, .083, 1.592), .0072, .0072), .004); f = -smin(-f, cone(G, (-.024, .093, 1.5963), (.024, .093, 1.5963), .0022, .0022), .002)
+    def cg(v):
+        c = np.tile(SKORA, (len(v), 1)).astype(float); fr = v[:, 1] > .05; ax = np.abs(v[:, 0]); mx = lambda c, k, a: c * (1 - a[:, None]) + np.array(k) * a[:, None]; st = lambda d, w: np.clip(.5 - d / w, 0, 1)
+        c = mx(c, (.60, .27, .20), .45 * st(np.hypot(ax - .050, v[:, 2] - 1.622) - .020, .03) * fr); c = mx(c, (.56, .25, .19), .5 * st(np.hypot(v[:, 0], (v[:, 2] - 1.632) * 1.1) - .013, .012) * fr); c = mx(c, (.34, .19, .14), .55 * st(np.hypot((ax - .033) * .8, (v[:, 2] - 1.660) * 1.4) - .017, .010) * fr)
+        bz = v[:, 2] - (1.687 + .10 * (ax - .02) - 2.2 * (ax - .034) ** 2); c = mx(c, wl, .9 * st(np.abs(bz) - (.0030 if kob else .0045), .003) * (np.abs(ax - .034) < .021) * fr); c = mx(c, (.50, .13, .13) if kob else (.42, .19, .16), .85 * st(np.hypot(v[:, 0] * .42, v[:, 2] - 1.5965) - .0095, .004) * fr); c = mx(c, (.10, .04, .04), .8 * st(np.abs(v[:, 2] - 1.5963) - .0010, .002) * (ax < .022) * fr)
+        if not kob: c = mx(c, np.array(SKORA) * .72, .55 * st(np.hypot(ax * .8, (v[:, 2] - 1.585) * .9) - .045, .03) * fr * (np.hypot(v[:, 0] * .5, v[:, 2] - 1.5965) > .010))
+        return c
+    mesh_sdf(n, 'leather', f.astype(np.float32), lo, hg, cg, .55)
+    for s in (-1, 1): [bm(n, 'lakb', k_, lambda p_=p_, r_=r_, q_=q_: O.primitive_uv_sphere_add(segments=12, ring_count=8, radius=r_, location=p_, scale=q_)) for k_, p_, r_, q_ in (((.62, .58, .54), (s * .0325, .0735, 1.6612), .0128, (1, 1, .82)), ((.07, .045, .03), (s * .0320, .0815, 1.6612), .0062, (1, .85, 1)))]; cube(n, 'leather', tuple(np.array(SKORA) * .8), (s * .0325, .0800, 1.6695), (.026, .011, .0055), .002, (.25, 0, -s * .12))
+    if kaptur: g_ = np.maximum(cone(G, (0, -.02, 1.52), (0, -.015, 1.70), .125, .118, (.95, 1.05, 1.05)), -cone(G, (0, .10, 1.60), (0, .11, 1.68), .082, .085, (.85, 1, 1))); mesh_sdf(n, 'cloth', np.maximum(g_, 1.47 - G[..., 2]).astype(np.float32), lo, hg, (.9, .9, .9), .35)
     else:
         g_ = cone(G, (0, -.018, 1.70), (0, -.012, 1.695), .099, .098, (.90, 1.02, 1.06)); dl_ = 1.50 if n == 'pani' else 1.64
         if n == 'pani': g_ = smin(g_, cone(G, (0, -.06, 1.66), (0, -.075, 1.53), .088, .06, (1.05, .7, 1)), .03)
-        ciec = np.where(G[..., 1] > .035, 1.722 - G[..., 2], dl_ - G[..., 2]); mesh_sdf(n, 'tkan', np.maximum(g_, ciec).astype(np.float32), lo, .0085, wl, .4)
+        ciec = np.where(G[..., 1] > .035, 1.722 - G[..., 2], dl_ - G[..., 2]); g_ = g_ + .0035 * np.sin(np.arctan2(G[..., 0], G[..., 1] + .02) * 34 + G[..., 2] * 60) * np.clip((.06 - G[..., 1]) / .1, .3, 1); mesh_sdf(n, 'tkan', np.maximum(g_, ciec).astype(np.float32), lo, hg, wl, .35)
     for s, L_ in ((-1, 'L'), (1, 'P')):
         lo = (s * bx - .13, -.15, KB - .10); G = grid(lo, (s * bx + .13, .15, HB + .08), .012); mesh_sdf(f'{n}_u{L_}', 'tkan', cone(G, (s * bx, 0, HB - .02), (s * bx, .005, KB), .088, .060).astype(np.float32), lo, .012, spodnie, .3); PIV[f'{n}_u{L_}'] = (OX[n] + s * bx, 0, HB)
         lo = (s * bx - .11, -.16, -.02); G = grid(lo, (s * bx + .11, .25, KB + .10), .011); f = smin(cone(G, (s * bx, .005, KB), (s * bx, -.02, .12), .061, .046), cone(G, (s * bx, -.015, .055), (s * bx, .13, .04), .05, .038, (.85, 1, 1)), .02); f = np.maximum(f, .004 - G[..., 2]); mesh_sdf(f'{n}_l{L_}', 'tkan', f.astype(np.float32), lo, .011, lambda v: np.where((v[:, 2] < (.11 if n != 'pani' else .30))[:, None], buty, spodnie), .3); PIV[f'{n}_l{L_}'] = (OX[n] + s * bx, .005, KB)

@@ -12,10 +12,14 @@ def porecz(p, z=None, krok=1.5):
         d = math.dist(a[:2], b[:2]); n = max(1, round(d / krok)); za, zb = (a[2], b[2]) if len(a) > 2 else (z, z)
         with na_krawedzi(a[:2], b[:2], 0):
             y = lambda t: d * (1 - t); zt = lambda t: za + (zb - za) * t
-            for k in range(n + 1): t = k / n; box('plaster', SW - .05, SW + .05, y(t) - .05, y(t) + .05, zt(t) - .25, zt(t) + 1.05, BIEL, dens=.5)
-            for h, w in ((.3, .13), (.65, .13), (1.05, .06)):
-                for sx, n_ in ((-.07, -1), (-.03, 1)): q('plaster', [(SW + sx, 0, zb + h), (SW + sx, d, za + h), (SW + sx, d, za + h + w), (SW + sx, 0, zb + h + w)], (n_, 0, 0), BIEL, dens=.6)
-                q('plaster', [(SW - (.09 if h > 1 else .07), 0, zb + h + w), (SW - (.09 if h > 1 else .07), d, za + h + w), (SW + (.09 if h > 1 else -.03), d, za + h + w), (SW + (.09 if h > 1 else -.03), 0, zb + h + w)], (0, 0, 1), BIEL, dens=.6)
+            for k in range(n):
+                t0, t1 = k / n, (k + 1) / n
+                with czesc('plot', (SW, y(t0), zt(t0)), (SW, y(t1), zt(t1)), 1.11, w=.1):
+                    for t in ((t0, t1) if k == n - 1 else (t0,)): box('plaster', SW - .05, SW + .05, y(t) - .05, y(t) + .05, zt(t) - .25, zt(t) + 1.05, BIEL, dens=.5)
+                    for h, w in ((.3, .13), (.65, .13), (1.05, .06)):
+                        BLOK.append(len(Q)); e0, e1, g0, g1_ = y(t0) - .005, y(t1) + .005, zt(t0) + h, zt(t1) + h; x0_, x1_ = (SW - .07, SW - .03) if h < 1 else (SW - .09, SW + .09)
+                        for x_, n_ in ((x0_, -1), (x1_, 1)): q('plaster', [(x_, e1, g1_), (x_, e0, g0), (x_, e0, g0 + w), (x_, e1, g1_ + w)], (n_, 0, 0), BIEL, dens=.6)
+                        for dz, n_ in ((w, 1), (0, -1)): q('plaster', [(x0_, e1, g1_ + dz), (x0_, e0, g0 + dz), (x1_, e0, g0 + dz), (x1_, e1, g1_ + dz)], (0, 0, n_), BIEL, dens=.4)
 def deskiy(x0, x1, y0, y1, f, sk=.145, c=KOMP, wz='x'):
     """pokład z desek kompozytowych; wz = kierunek, w którym biegną deski, f(u) = wysokość w poprzek desek"""
     u0, u1 = (y0, y1) if wz == 'x' else (x0, x1); n = max(1, round((u1 - u0) / sk)); w = (u1 - u0) / n
@@ -53,8 +57,8 @@ def trap(yg, yd, zg):
     """uchylny trap: deski, stalowa rama, kratownicowe poręcze, kółko i blacha ryflowana na pływaku"""
     sg = 1 if yd > yg else -1; L = abs(yd - yg); f = lambda y: zg + (PZ - zg) * abs(y - yg) / L + .03; deskiy(GX0 + .12, GX1 - .12, *sorted((yg, yd)), f, .16, tuple(v * 1.1 for v in KOMP)); pt_ = lambda x, t, h: (x, yg + sg * L * t, zg + (PZ - zg) * t + h)
     for x in (GX0 + .08, GX1 - .08):
-        tube('metal', [pt_(x, 0, -.08), pt_(x, 1, -.05)], .07, OCYNK, 6, .4); tube('metal', [pt_(x, .015, .0), pt_(x, .0, .85), pt_(x, .03, .98), pt_(x, .97, .98), pt_(x, 1.02, .88), pt_(x, 1.02, .5), pt_(x, .99, .42), pt_(x, .02, .42)], .035, OCYNK, 7, .4)
-        z_ = [0, .14, .3, .46, .62, .78, .94]; [tube('metal', [pt_(x, a, 0 if k % 2 == 0 else .97), pt_(x, b, .97 if k % 2 == 0 else 0)], .028, OCYNK, 6, .35) for k, (a, b) in enumerate(zip(z_, z_[1:]))]; tube('metal', [(x - .05, yd, PZ + .08), (x + .05, yd, PZ + .08)], .085, (.03, .03, .03), 9, .4)
+        tube('metal', [pt_(x, 0, -.08), pt_(x, 1, -.05)], .07, OCYNK, 6, .4); _p = len(Q); tube('metal', [pt_(x, .015, .0), pt_(x, .0, .85), pt_(x, .03, .98), pt_(x, .97, .98), pt_(x, 1.02, .88), pt_(x, 1.02, .5), pt_(x, .99, .42), pt_(x, .02, .42)], .035, OCYNK, 7, .4)
+        z_ = [0, .14, .3, .46, .62, .78, .94]; [tube('metal', [pt_(x, a, 0 if k % 2 == 0 else .97), pt_(x, b, .97 if k % 2 == 0 else 0)], .028, OCYNK, 6, .35) for k, (a, b) in enumerate(zip(z_, z_[1:]))]; DYN.append(dict(t='plot', od=_p, do=len(Q), a=pt_(x, .015, .1), b=pt_(x, 1, .1), h=.9, w=.07, m=1)); tube('metal', [(x - .05, yd, PZ + .08), (x + .05, yd, PZ + .08)], .085, (.03, .03, .03), 9, .4)
     box('metal', GX0 + .25, GX1 - .25, *sorted((yd - sg * .1, yd + sg * .9)), PZ + .005, PZ + .02, (.62, .64, .66), 'd', dens=.8)
 _od = len(Q); trap(224.0, 218.0, MZ); trap(194.0, 200.0, SZ_)
 A0, A1_ = 198.6, 219.4; deskiy(GX0, GX1, A0, A1_, lambda y: PZ, .145)
@@ -111,12 +115,12 @@ for x, y in ((283.7, 236.0), (277.3, 236.2), (270.6, 236.6), (282.5, 220), (282.
 def maszt(x, y, h, kol=None):
     z = g1(x, y); tube('plaster', [(x, y, z - .2), (x, y, z + .05), (x, y, z + h * .5), (x, y, z + h)], [.07, .065, .055, .035], (1.5, 1.5, 1.5), 9, .5); box('plaster', x - .3, x + .3, y - .3, y + .3, z - .2, z + .12, BETO, 'd', dens=.4)
     if kol:
-        for k in range(6): u, v = k / 6, (k + 1) / 6; f = lambda t, b: (x + .05 + 1.05 * t, y + .12 * math.sin(t * 7) * t, z + h - .15 - .55 * t - b * (.75 - .1 * t)); [q('plaster', [f(u, 1), f(v, 1), f(v, 0), f(u, 0)], (0, s, 0), kol, dens=.7) for s in (-1, 1)]
+        tkanina((x + .05, y, z + h - .12), 1.5, .95, .25, (kol, kol))
 for y, c in ((206.4, (1.5, 1.5, 1.5)), (210.6, (.04, .22, .9)), (214.8, (1.5, 1.5, 1.5))): maszt(284.5, y, 7.5, c); light((283.9, y, g1(283.9, y) + .15), (.12, 0, 1), .25, .1, (1, .92, .8), 90)
 maszt(285.4, YN + 1.0, 6.4, (1.4, .05, .05))
 for x, y in ((277, 247), (276, 262)):      # czerwone flagi ratowników
     z = g1(x, y); tube('metal', [(x, y, z), (x, y, z + 2.6), (x + .25, y, z + 3.3), (x + .7, y, z + 3.45)], .02, (.3, .3, .3), 5, .3)
-    for s in (-1, 1): q('plaster', [(x + .02, y, z + .9), (x + .55, y, z + 1.2), (x + .72, y, z + 3.4), (x + .1, y, z + 3.0)], (0, s, 0), (1.2, .04, .08), dens=.8)
+    tkanina((x + .03, y, z + 3.05), .72, 2.2, 0, ((1.2, .04, .08), (1.2, .04, .08)), 1)
 ZOL = (1.6, 1.05, .04)
 for cx, cy, a in ((262, 251, .15),):      # siatkówka plażowa
     with ramka(cx, cy, g1(cx, cy), a):
@@ -132,8 +136,8 @@ def grazele(cx, cy, rx, ry, n):
     for _ in range(n):
         t, r = rnd_(0, 6.283), math.sqrt(rnd_(0, 1)); x, y = cx + rx * r * math.cos(t), cy + ry * r * math.sin(t)
         if not tr.WODA.buffer(-.6).contains(Point(x, y)) or any(d_.buffer(.35).contains(Point(x, y)) for d_, _ in DECKI[2:5]): continue
-        s, a, z = rnd_(.13, .27), rnd_(0, 6.28), rnd_(.012, .03); e = [(x + s * math.cos(a + k * 1.0), y + s * .92 * math.sin(a + k * 1.0), z) for k in range(6)]; g_ = rnd_(.7, 1.25); c = tuple(v * g_ for v in R.choice([(.62, .85, .28), (.8, .9, .32), (.5, .72, .25)])); q('grass', [e[0], e[1], e[2], e[3]], (0, 0, 1), c, dens=.5); q('grass', [e[0], e[3], e[4], e[5]], (0, 0, 1), c, dens=.5)
-        if R.random() < .1: tube('plaster', [(x, y, .03), (x, y, .08), (x, y, .11)], [.02, .05, .02], (1.6, 1.2, .1), 5, .3)
+        s, a, z = rnd_(.13, .27), rnd_(0, 6.28), rnd_(.012, .03); g_ = rnd_(.7, 1.25); c = tuple(v * g_ for v in R.choice([(.62, .85, .28), (.8, .9, .32), (.5, .72, .25)])); LISC_(x, y, z, s, a, tuple(v * .8 for v in c), .010)
+        if R.random() < .1: kwiat_(x, y, .04, a > 3)
 grazele(297.5, 209, 6.5, 8, 520); grazele(296, 226, 5, 3.4, 170); grazele(296, 241, 6, 3, 200); grazele(290, 287, 8, 6, 260); grazele(316, 200, 5, 9, 220)
 for k in range(16): x, y = 293.4 + rnd_(-1.1, 1.1), 227.6 + rnd_(-.8, .8); [tube('metal', [(x + rnd_(-.3, .3), y + rnd_(-.3, .3), -.2), (x + rnd_(-.6, .6), y + rnd_(-.6, .6), rnd_(1.0, 1.9))], [.013, .004], (.35, .42, .16), 3, .12) for _ in range(6)]      # kępa sitowia przy molo
 def rower(x, y, a, c=(.12, 1.0, .12)):
@@ -158,7 +162,8 @@ for k in range(int(DB.length / .2)):
 for s in (-1.4, 1.4):
     w = [rowno(DB, float(t), s)[:2] for t in np.arange(0, DB.length, 1.6)]
     for a, b in zip(w, w[1:]):
-        za, zb = g1(*a), g1(*b); box('deck', a[0] - .06, a[0] + .06, a[1] - .06, a[1] + .06, za - .3, za + 1.12, CB, dens=.4); [tube('deck', [(*a, za + h), (*b, zb + h)], r, CB, 4, .4) for h, r in ((1.1, .07), (.3, .045))]
+        za, zb = g1(*a), g1(*b); _c = czesc('plot', (*a, za), (*b, zb), 1.15, w=.12); _c.__enter__(); box('deck', a[0] - .06, a[0] + .06, a[1] - .06, a[1] + .06, za - .3, za + 1.12, CB, dens=.4); [tube('deck', [(*a, za + h), (*b, zb + h)], r, CB, 4, .4) for h, r in ((1.1, .07), (.3, .045))]
         for t in np.arange(.1, 1, .13): u = [a[k] + (b[k] - a[k]) * t for k in (0, 1)]; z = za + (zb - za) * t; tube('deck', [(*u, z + .3), (*u, z + 1.05)], .025, CB, 4, .2)
+        _c.__exit__()
 for t in (3, 19, 35): x, y, a = rowno(DB, t, 2.1); lampa_b(x, y, g1(x, y), a - math.pi / 2, CIEPL)
 print('molo i plaża', len(Q), flush=True)

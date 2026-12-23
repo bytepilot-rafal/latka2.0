@@ -3,7 +3,7 @@ import sys, math, random
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 import numpy as np
-R = random.Random(4); K = 512; Z = 3; W = K * Z
+R = random.Random(4); K = 768; Z = 4; W = K * Z
 def lisc(d, c, x, y, a, L, w, g, zab=0):
     """jeden liść: dwie połówki o różnej jasności, nerw główny i boczne"""
     n = 9; ca, sa = math.cos(a), math.sin(a); f = lambda u, v: ((x + ca * u * L - sa * v * w) * Z, (y + sa * u * L + ca * v * w) * Z)
@@ -13,10 +13,10 @@ def lisc(d, c, x, y, a, L, w, g, zab=0):
 def komorka(typ):
     im = Image.new('RGBA', (W, W), (0, 0, 0, 0)); d = ImageDraw.Draw(im); m = K / 2; BR = (92, 70, 52, 255)
     if typ < 2:
-        n, L0, zas = ((270, 47, .42), (230, 44, .42))[typ]
-        for k in range(9): a = k * .7 + R.uniform(-.2, .2); r = K * R.uniform(.25, .4); d.line([(m * Z, m * Z), ((m + r * .5 * math.cos(a + .15)) * Z, (m + r * .5 * math.sin(a + .15)) * Z), ((m + r * math.cos(a)) * Z, (m + r * math.sin(a)) * Z)], fill=BR, width=5 * Z // 2)
+        n, L0, zas = ((760, 25, .44), (620, 24, .44))[typ]
+        for k in range(19): a = k * .331 + R.uniform(-.2, .2); r = K * R.uniform(.25, .43); d.line([(m * Z, m * Z), ((m + r * .5 * math.cos(a + .15)) * Z, (m + r * .5 * math.sin(a + .15)) * Z), ((m + r * math.cos(a)) * Z, (m + r * math.sin(a)) * Z)], fill=BR, width=3 * Z // 2)
         for k in range(n):
-            t = k / n; r = K * zas * math.sqrt(R.random()) * (1.02 - .15 * t); a = R.uniform(0, 6.283); L = L0 * R.uniform(.7, 1.15) * (1 - .1 * t); x, y = m + r * math.cos(a), m + r * math.sin(a); kier = a + R.uniform(-1.0, 1.0); g = .55 + .5 * t + R.uniform(-.1, .12); h = R.uniform(-1, 1)
+            t = k / n; r = K * zas * math.sqrt(R.random()) * (1.02 - .15 * t); a = (int(R.uniform(0, 19)) * .331 + R.gauss(0, .10)) if R.random() < .7 else R.uniform(0, 6.283); L = L0 * R.uniform(.7, 1.15) * (1 - .1 * t); x, y = m + r * math.cos(a), m + r * math.sin(a); kier = a + R.uniform(-1.0, 1.0); g = .55 + .5 * t + R.uniform(-.1, .12); h = R.uniform(-1, 1)
             x, y = [min(max(v, L * .75), K - L * .75) for v in (x, y)]; lisc(d, (186 + 22 * h, 192 + 6 * h, 150 - 30 * h), x - math.cos(kier) * L * .4, y - math.sin(kier) * L * .4, kier, L, L * (.36 if typ == 0 else .30), g, 1 if typ == 0 else 0)
     else:
         def gal(x, y, a, L, r):

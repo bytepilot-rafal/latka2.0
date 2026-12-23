@@ -14,13 +14,49 @@ Q = []       # (mat, pts[4], n, uv[4], col, size, dens)
 LIGHTS = []  # (pos, dir, sx, sy, rgb, power)
 FR = [0, 0, 0, 1, 0]      # bieżący układ: przesunięcie i obrót
 DYN = []      # ruchome części miasta: zakres czworokątów i dane do fizyki; most = kładka z trapami, plot i znak = do przewrócenia, lampa = gnie się i miga
+BLOK = []     # początki brył: po nich płot rozpada się na słupek, poprzeczki i deski
+GRU = [0]     # numer grupy: części jednego stojaka albo przęsła trzymają się nawzajem
+def grupa(): GRU[0] += 1; return GRU[0]
+TKANINY = []  # flagi rysowane w grze jako falująca tkanina
+def tkanina(p, w, h, a, cols, typ=0, dl=None):
+    """p: górny róg przy maszcie, w: długość, h: wysokość, a: kierunek od masztu, cols: kolory pasów, typ 0 = flaga, 1 = pionowa flaga plażowa, 2 = flaga na ukośnym drzewcu"""
+    c, d = math.cos(a), math.sin(a); n = fn((c, d, 0)); q_ = fp(p); TKANINY.append(dict(p=[round(q_[0], 3), round(q_[2], 3), round(-q_[1], 3)], d=[round(n[0], 4), round(-n[1], 4)], w=w, h=h, c=[[round(min(1.6, k), 3) for k in e] for e in cols], t=typ))
 class czesc:
-    """with czesc('plot', a=początek, b=koniec, h=wysokość): czworokąty ze środka dostaną własne przekształcenie w grze"""
-    def __init__(s, t, a=(0, 0, 0), b=None, h=1.0, sw=None, w=.1): s.v = t, a, b or a, h, sw, w
+    """with czesc('plot', a=początek, b=koniec, h=wysokość): czworokąty ze środka dostaną własne przekształcenie w grze.
+    g = grupa, k = bit, który ta część daje, z = maska bitów, po których złamaniu spada"""
+    def __init__(s, t, a=(0, 0, 0), b=None, h=1.0, sw=None, w=.1, g=0, k=0, z=0, m=0): s.v = t, a, b or a, h, sw, w; s.x = dict(g=g, k=k, z=z, m=m)
     def __enter__(s): s.o = len(Q)
     def __exit__(s, *_):
         t, a, b, h, sw, w = s.v
-        if len(Q) > s.o: DYN.append(dict(t=t, od=s.o, do=len(Q), a=fp(a), b=fp(b), h=h, w=w, **(dict(sw=fp(sw)) if sw else {})))
+        if len(Q) <= s.o: return
+        if t == 'plot' and podziel(s.o, fp(a), fp(b), h, w, s.x['m']): return
+        DYN.append(dict(t=t, od=s.o, do=len(Q), a=fp(a), b=fp(b), h=h, w=w, **(dict(sw=fp(sw)) if sw else {}), **{k_: v_ for k_, v_ in s.x.items() if v_}))
+def podziel(o, a, b, h, w, m):
+    """przęsło płotu: osobno słupki, poprzeczki i kępki sztachet"""
+    st = sorted({k for k in BLOK if k >= o and k < len(Q)} | {o}); a, b = np.array(a), np.array(b); d = b - a; d[2] = 0; L = float(np.linalg.norm(d))
+    if len(st) < 2 or L < .3: return False
+    d /= L; bl = []
+    for i, e in zip(st, st[1:] + [len(Q)]): p = np.array([k for q_ in Q[i:e] for k in q_[1]]); t = (p - a) @ d; bl.append((i, e, float(t.min()), float(t.max()), float(p[:, 2].min()), float(p[:, 2].max()), p.mean(0)))
+    dl = [k for k in bl if k[3] - k[2] > .55 * L]; kr = [k for k in bl if k[3] - k[2] <= .55 * L]; ko = []
+    if len(dl) > 3: dl.sort(key=lambda k: k[4]); ko += [('r', [dl[int(j)] for j in x]) for x in np.array_split(np.arange(len(dl)), 2)]
+    else: ko += [('r', [k]) for k in dl]
+    if len(kr) > 4:
+        sl = [k for k in kr if (k[2] + k[3]) / 2 < .12 or (k[2] + k[3]) / 2 > L - .12]; sz = sorted([k for k in kr if k not in sl], key=lambda k: k[2]); ko += [('s', sl)] if sl else []; ko += [('d', [sz[int(j)] for j in x]) for x in np.array_split(np.arange(len(sz)), 2) if len(x)]
+    else:
+        for e in (0, 1): sl = [k for k in kr if ((k[2] + k[3]) / 2 > L / 2) == bool(e)]; ko += [('s', sl)] if sl else []
+    if len(ko) < 2: return False
+    g = grupa(); stare = Q[o:]; nowe = []; nr = 0; bity = 0
+    for r, lst in ko:
+        if r == 'r': nr += 1; bity |= 1 << nr
+    nr = 0; m0 = float(min(a[2], b[2]))
+    for r, lst in ko:
+        od = o + len(nowe)
+        for i, e, *_ in lst: nowe += stare[i - o:e - o]
+        t0, t1, z0, z1 = min(k[2] for k in lst), max(k[3] for k in lst), max(m0 - .02, min(k[4] for k in lst)), max(k[5] for k in lst); pt = lambda t: tuple(map(float, (a[0] + d[0] * t, a[1] + d[1] * t, z0)))
+        if r == 's': t0 = t1 = (t0 + t1) / 2
+        nr += r == 'r'; x = dict(k=1) if r == 's' else dict(k=1 << nr, z=1) if r == 'r' else dict(z=bity)
+        DYN.append(dict(t='plot', od=od, do=o + len(nowe), a=pt(t0), b=pt(t1), h=max(.05, z1 - z0), w=min(w, .1), g=g, **x, **(dict(m=m) if m else {})))
+    Q[o:] = nowe; BLOK[:] = [k for k in BLOK if k < o]; return True
 class ramka:
     """with ramka(x, y, z, kąt): wszystko w środku powstaje w obróconym układzie"""
     def __init__(s, x, y, z=0, a=0): s.v = [x, y, z, math.cos(a), math.sin(a)]
@@ -43,6 +79,7 @@ def q(mat, p, n=None, col=(1, 1, 1, 1), uv=None, size=(0, 0), dens=1.0, ns=None,
         uv = [((k[1], k[2]) if a == 0 else (k[0], k[2]) if a == 1 else (k[0], k[1])) for k in p]; uv = [(u / t, v / t) for u, v in uv]
     Q.append((mat, [fp(k) for k in p], [fn(k) for k in (ns or [c] * 4)], uv, tuple(col) + ((1,) if len(col) == 3 else ()), size, dens, sr))
 def box(mat, x0, x1, y0, y1, z0, z1, col=(1, 1, 1), skip='', dens=1.0):
+    BLOK.append(len(Q))
     if x0 > x1: x0, x1 = x1, x0
     f = {'l': ([(x0,y0,z0),(x0,y1,z0),(x0,y1,z1),(x0,y0,z1)], (-1,0,0)), 'r': ([(x1,y0,z0),(x1,y1,z0),(x1,y1,z1),(x1,y0,z1)], (1,0,0)),
          'f': ([(x0,y0,z0),(x1,y0,z0),(x1,y0,z1),(x0,y0,z1)], (0,-1,0)), 'b': ([(x0,y1,z0),(x1,y1,z0),(x1,y1,z1),(x0,y1,z1)], (0,1,0)),
@@ -50,7 +87,7 @@ def box(mat, x0, x1, y0, y1, z0, z1, col=(1, 1, 1), skip='', dens=1.0):
     for k, (p, n) in f.items():
         if k not in skip: q(mat, p, n, col, dens=dens)
 def tube(mat, pts, r, col=(1, 1, 1), n=7, dens=.5):
-    rings = []
+    rings = []; BLOK.append(len(Q))
     for i, p in enumerate(pts):
         d = Vector(pts[min(i + 1, len(pts) - 1)]) - Vector(pts[max(i - 1, 0)]); d.normalize()
         a = d.orthogonal().normalized() if abs(d.z) > .9 else d.cross(Vector((0, 0, 1))).normalized(); b = d.cross(a)
@@ -112,7 +149,7 @@ def strip(p0, p1, rgb, pw=1.0, r=.028, d=None):
     m = [(a + b) / 2 for a, b in zip(p0, p1)]; L = ln(sub(p1, p0)); LIGHTS.append((fp(m), d and fn(d), L, .06, tuple(k ** 1.6 for k in rgb), 26 * L * pw, fn(sub(p1, p0))))
 
 RAMA = [None]; SHOPH = 3.7; FH = 3.05
-def window(s, y0, y1, z0, z1, wy0, wy1, wz0, wz1, mat, tint, shop=False, lit=1.0, room=0, warm=.5, dep=.24, moc=1):
+def window(s, y0, y1, z0, z1, wy0, wy1, wz0, wz1, mat, tint, shop=False, lit=1.0, room=0, warm=.5, dep=.31, moc=1):
     X = s * SW; n = (-s, 0, 0)
     def w(a, b, c, d_, x=X, m=mat, t=tint, **k): q(m, [(x, a, c), (x, b, c), (x, b, d_), (x, a, d_)], n, t, **k)
     w(y0, wy0, z0, z1); w(wy1, y1, z0, z1); w(wy0, wy1, wz1, z1)
@@ -127,7 +164,8 @@ def window(s, y0, y1, z0, z1, wy0, wy1, wz0, wz1, mat, tint, shop=False, lit=1.0
     fc = (.1, .1, .11) if shop else RAMA[0] or R.choice([(.55, .52, .46), (.16, .12, .09), (.3, .32, .33)]); f = .05 if not shop else .06; xo = s * (SW + dep - .1)
     for a, b, c, d_ in ((wy0, wy0 + f, wz0, wz1), (wy1 - f, wy1, wz0, wz1), (wy0, wy1, wz1 - f, wz1), (wy0, wy1, wz0, wz0 + f), ((wy0 + wy1) / 2 - f / 2, (wy0 + wy1) / 2 + f / 2, wz0, wz1)): box('metal', xo, xg, a, b, c, d_, fc, 'r', dens=.45)
     if not shop:
-        box('metal', s * (SW - .14), s * (SW - .005), wy0 - .1, wy1 + .1, wz0, wz0 + .018, (.34, .33, .32), dens=.3)
+        box('metal', s * (SW - .17), s * (SW + dep - .1), wy0 - .1, wy1 + .1, wz0, wz0 + .018, (.34, .33, .32), dens=.3); box('metal', s * (SW - .175), s * (SW - .160), wy0 - .1, wy1 + .1, wz0 - .035, wz0 + .02, (.30, .29, .28), dens=.2)
+        box(mat, s * (SW - .055), X, wy0 - .12, wy1 + .12, wz1 + .02, wz1 + .10, tuple(min(1.6, k * 1.08) for k in tint), 'r' if s > 0 else 'l', dens=.4)
         box(mat, s * (SW - .1), X, wy0 - .08, wy1 + .08, wz0 - .09, wz0, tuple(min(1, k * 1.15) for k in tint), dens=.6)
     elif lit > .25:
         c = (1, .62 + .2 * (1 - warm), .3 + .5 * (1 - warm)); light((s * (SW - .06), (wy0 + wy1) / 2, (wz0 + wz1) / 2), (-s, 0, -.35), W * .9, H * .85, c, W * H * 17 * lit * moc)
@@ -179,7 +217,8 @@ def kamienica(W, fl, mat, tint, szyld=None, pion=(), neon=True, br=None, balk=No
             window(1, a, c, 0, SHOPH, a + m, c - m, .12, 2.75, mat, tint, True, 0, 0)
             for k in range(13): box('metal', SW + .04, SW + .1, a + m + .02, c - m - .02, .13 + k * .2, .30 + k * .2, R.choice([(.34, .4, .42)] * 5 + [(.4, .3, .22)]), 'r', dens=.6)
         else: window(1, a, c, 0, SHOPH, a + m, c - m, .5 if i % 3 else .12, 2.75, mat, tint, True, R.uniform(.7, 1.1), pk, R.random())
-    if szyld is not None: sw = min(W * .7, 5.6, 1.35 * SIGNS[szyld]['asp']); sign_h(1, W / 2, 2.98, sw, szyld)
+    if szyld is not None and not fl: attyka(W, szyld)
+    elif szyld is not None: sw = min(W * .7, 5.6, 1.35 * SIGNS[szyld]['asp']); sign_h(1, W / 2, 2.98, sw, szyld)
     if szyld is None and W > 6: eave(1, .1, W - .1, 4.35, 1.1, R.choice([(.1, .22, .2), (.28, .07, .05), (.13, .14, .17)]))
     else: box(mat, SW - .16, SW, 0, W, 4.45, 4.7, tuple(k * .9 for k in tint))
     for f in range(fl):
@@ -196,6 +235,15 @@ def kamienica(W, fl, mat, tint, szyld=None, pion=(), neon=True, br=None, balk=No
         w = R.uniform(.95, 1.15); z = 4.9; h = w / SIGNS[i]['asp']
         if z + h > top + 1.2: w *= (top + 1.2 - z) / h
         sign_v(1, .9 + k * (W / 2 - .4), z, w, i)
+def attyka(W, idx, d=.74):
+    """pas nad witrynami parterowego sklepu, wysunięty przed okap, z dużym szyldem pośrodku i dwustronnym semaforem przy ścianie"""
+    m = SIGNS[idx]; z0, z1 = 3.0, 4.75; ZI, BI = (.02, .26, .07), (1.35, 1.38, 1.35); x = SW - d; h = 1.42; w = h * m['asp']; u0, v0, u1, v1 = m['uv']; yc = W / 2
+    box('metal', x, SW + .25, .15, W - .15, z0, z1, ZI, 'r', dens=.5); box('plaster', x - .03, x, .15, W - .15, z0, z0 + .10, BI, 'r', dens=.4); box('plaster', x - .03, x, .15, W - .15, z1 - .10, z1, BI, 'r', dens=.4); box('metal', x - .05, SW + .3, .1, W - .1, z1, z1 + .05, (.3, .32, .31), dens=.3)
+    zs = (z0 + z1) / 2 - h / 2; xs = x - .10; q('sign', [(xs, yc + w / 2, zs), (xs, yc - w / 2, zs), (xs, yc - w / 2, zs + h), (xs, yc + w / 2, zs + h)], (-1, 0, 0), (1, .5, 0), [(u0, v1), (u1, v1), (u1, v0), (u0, v0)], dens=0); box('metal', xs + .012, x, yc - w / 2 - .05, yc + w / 2 + .05, zs - .05, zs + h + .05, (.9, .92, .9), 'r', dens=.4); light((xs - .15, yc, zs + h / 2), (-1, 0, -.25), w * .95, h * .9, SRGB(m['avg']), w * h * 60)
+    ws, hs = 1.9, 1.9 / m['asp']
+    for ys in (1.2, W - 1.2):
+        xa, xb, za = SW - d - .25 - ws, SW - d - .25, 3.75; box('metal', xa - .04, xb + .04, ys - .07, ys + .07, za - .04, za + hs + .04, (.86, .88, .86), dens=.4); tube('metal', [(xb, ys, za + hs - .08), (SW, ys, za + hs - .08)], .025, (.3, .3, .3), 6, .2); tube('metal', [(xb, ys, za + .08), (SW, ys, za + .08)], .025, (.3, .3, .3), 6, .2)
+        for s, (l, r) in ((-1, (xa, xb)), (1, (xb, xa))): q('sign', [(l, ys + s * .075, za), (r, ys + s * .075, za), (r, ys + s * .075, za + hs), (l, ys + s * .075, za + hs)], (0, s, 0), (1, .5, 0), [(u0, v1), (u1, v1), (u1, v0), (u0, v0)], dens=0)
 def detale(W, top, mat, tint, okap=.5):
     """drobiazgi na elewacji: rury spustowe z kolankiem, gzyms, cokół, skrzynki, kable, antena, numer domu"""
     rk = R2.choice([(.30, .20, .14), (.36, .37, .38), (.42, .40, .36)]); t9 = tuple(k * .92 for k in tint)

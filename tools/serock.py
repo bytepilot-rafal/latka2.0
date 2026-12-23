@@ -253,7 +253,7 @@ def ratusz():
         for k in range(4): box('metal', SW - .04, SW, m - 2.35, m - 1.45, 1.0 + k * .42, 1.36 + k * .42, (.7, .03, .03), 'r', dens=.6)
         for s, cc in ((1, ((.9, .9, .9), (.8, .04, .08))), (-1, ((.05, .3, .8), (.9, .75, .1)))):
             tube('metal', [(SW - 1.1, m + s * .6, zb + 1.0), (SW - 2.1, m + s * 1.1, zb + 2.5)], .02, (.8, .8, .8), 4, .2)
-            for k in (0, 1): q('metal', [(SW - 1.75 - .0, m + s * .95, zb + 1.95 - k * .32), (SW - 2.05, m + s * 1.08, zb + 2.4 - k * .32), (SW - 2.45, m + s * 1.0, zb + 1.8 - k * .32), (SW - 2.15, m + s * .9, zb + 1.4 - k * .32)], (0, s, 0), cc[k], dens=.4)
+            tkanina((SW - 2.06, m + s * 1.08, zb + 2.44), 1.25, .85, math.pi + s * .1, cc, 2)
         # ośmioboczna wieża z zegarem
         cx, cy = SW + 7.6, m; r = 2.75; zw = zt - .1; zg = zw + 5.0; a8 = [math.pi * (2 * k + 1) / 8 for k in range(9)]; p8 = [(cx + r * math.cos(a), cy + r * math.sin(a)) for a in a8]
         for k in range(8):
@@ -282,19 +282,17 @@ def pierscien(r0, r1, z0, z1, col, mat='paving', od=0, do=2 * math.pi, n=32):
     a = [od + (do - od) * k / n for k in range(n + 1)]; p = lambda r, t, z: ur(r * math.cos(t), r * math.sin(t)) + (z,)
     for s, t in zip(a, a[1:]):
         m = (s + t) / 2 + RA; q(mat, [p(r0, s, z1), p(r1, s, z1), p(r1, t, z1), p(r0, t, z1)], (0, 0, 1), col, dens=.8); q(mat, [p(r1, s, z0), p(r1, t, z0), p(r1, t, z1), p(r1, s, z1)], (math.cos(m), math.sin(m), 0), col, dens=.8); q(mat, [p(r0, s, z0), p(r0, t, z0), p(r0, t, z1), p(r0, s, z1)], (-math.cos(m), -math.sin(m), 0), col, dens=.8)
-GR = (.95, .30, .24); pierscien(2.7, 3.1, fz - .2, fz + .3, GR)
-for k in range(8): pierscien(.75, 2.2, fz - .1, fz + .5, GR, od=k * math.pi / 4 + .07, do=(k + 1) * math.pi / 4 - .07, n=3); pierscien(.7, 1.5, fz, fz + .72, GR, od=k * math.pi / 4 + .1, do=(k + 1) * math.pi / 4 - .1, n=3)
+GR = (.95, .30, .24); pierscien(2.7, 3.1, fz - .2, fz + .42, GR); pierscien(2.66, 3.16, fz + .42, fz + .47, tuple(v * 1.12 for v in GR), n=40); pierscien(0, 2.7, fz - .02, fz + .06, (.16, .20, .22), n=24)
+for k in range(8): pierscien(.95, 1.62, fz, fz + .54, GR, od=k * math.pi / 4 + .05, do=(k + 1) * math.pi / 4 - .05, n=3)
+pierscien(.88, 1.02, fz, fz + .86, tuple(v * 1.1 for v in GR), n=28); pierscien(0, .88, fz + .6, fz + .66, (.16, .20, .22), n=20); FONT = [round(FO[0], 3), round(float(fz), 3), round(-FO[1], 3), round(RA, 4)]
+for k in range(8): x, y = ur(2.2 * math.cos((k + .5) * math.pi / 4), 2.2 * math.sin((k + .5) * math.pi / 4)); tube('metal', [(x, y, fz + .05), (x, y, fz + .30), (x, y, fz + .37)], [.05, .035, .022], (.75, .62, .36), 8, .3)
+tube('metal', [(*FO, fz + .6), (*FO, fz + .92), (*FO, fz + 1.02)], [.11, .06, .035], (.75, .62, .36), 10, .3)
 for s in (0, math.pi): pierscien(7.0, 7.9, fz - .2, fz + .5, GR, od=math.pi / 2 + s - .62, do=math.pi / 2 + s + .62, n=14)
-for k in range(9):
-    a = k * math.pi / 4; x, y = ur(1.9 * math.cos(a), 1.9 * math.sin(a)) if k < 8 else FO; h = 1.1 if k < 8 else 3.0
-    for d in range(4 if k < 8 else 9): b = d * 2.4; e = .05 + .03 * d; tube('glow', [(x + e * math.cos(b) * t * 1.6, y + e * math.sin(b) * t * 1.6, fz + .4 + h * (1 - .06 * d) * (1 - (1 - t) ** 2)) for t in (0, .3, .6, .85, 1)], [.035, .03, .035, .05, .01], (.45, .8, 1, .07), 4, 0)
 light((*FO, fz + 1.2), None, .5, .5, (.35, .75, 1), 160)
 FLAGI = [((.05, .3, .8), (.9, .8, .1)), ((.9, .9, .9), (.8, .04, .08)), ((.85, .75, .1), (.05, .5, .15)), ((.05, .55, .2), (.8, .05, .08)), ((.05, .12, .5), (.05, .12, .5))]
 def maszt(x, y, z, h, fl, a=.5):
-    tube('metal', [(x, y, z), (x, y, z + h * .5), (x, y, z + h)], [.07, .06, .04], (.85, .85, .85), 7, .4); tube('metal', [(x, y, z + h), (x, y, z + h + .12)], .07, (.8, .7, .3), 6, .3)
-    for k in range(4):
-        u = lambda t: (x + t * 1.4 * math.cos(a + .25 * math.sin(t * 5)), y + t * 1.4 * math.sin(a + .25 * math.sin(t * 5))); t0, t1 = k / 4, (k + 1) / 4
-        for j in (0, 1): zz = z + h - .1 - j * .5; q('metal', [u(t0) + (zz - .5 - t0 * .35,), u(t1) + (zz - .5 - t1 * .35,), u(t1) + (zz - t1 * .35,), u(t0) + (zz - t0 * .35,)], (-math.sin(a), math.cos(a), 0), fl[j], dens=.5); q('metal', [u(t0) + (zz - .5 - t0 * .35,), u(t1) + (zz - .5 - t1 * .35,), u(t1) + (zz - t1 * .35,), u(t0) + (zz - t0 * .35,)], (math.sin(a), -math.cos(a), 0), fl[j], dens=.5)
+    tube('metal', [(x, y, z), (x, y, z + h * .5), (x, y, z + h)], [.07, .06, .04], (.85, .85, .85), 7, .4); tube('metal', [(x, y, z + h), (x, y, z + h + .12)], .07, (.8, .7, .3), 6, .3); tube('metal', [(x + .055, y, z + .9), (x + .05, y, z + h - .05)], .006, (.7, .7, .7), 3, .1)
+    tkanina((x + .05 * math.cos(a), y + .05 * math.sin(a), z + h - .10), 1.75, 1.08, a, fl)
 for k in range(5): x, y = ur(12, 16.5 + 2.6 * k); maszt(x, y, g1(x, y), 8, FLAGI[k])
 x, y = ur(12, -20); maszt(x, y, g1(x, y), 8, FLAGI[1])
 def na_rynku(f, u, w, *a, **k): x, y = ur(u, w); return f(x, y, g1(x, y), *a, **k)
@@ -325,19 +323,66 @@ for w in np.arange(-26, 27, 2.7):
 for w in np.arange(-24, 25, 2.7):
     if R.random() < .7: na_rynku(auto, 37, float(w), RA + math.pi + R.uniform(-.04, .04))
 # nocny targ przy fontannie
+RS = random.Random(19)
 def stragan(u, w, a, c, i):
-    x, y = ur(u, w); z = g1(x, y)
+    """stragan z osobnych części: stelaż, dach z falbaną, blat na kozłach, skrzynki, luźne owoce, lampiony i szyld. Bity: 1 stelaż, 2 dach, 4 kozły, 8 blat, od 16 skrzynki"""
+    for _ in range(12): R.choice((1, 2, 3, 4, 5)); [R.uniform(0, 1) for _ in range(12)]      # tyle losowań co dawniej, żeby reszta miasta wyszła tak samo
+    x, y = ur(u, w); z = g1(x, y); g = grupa(); K = (.85, .82, .74); DRW = [(2.2, 1.55, 1.05), (1.9, 1.3, .85), (2.4, 1.75, 1.25)]; OWOCE = [(.85, .30, .04), (.75, .06, .05), (.20, .48, .08), (.88, .66, .08), (.38, .10, .32), (.95, .42, .10), (.45, .60, .12)]
+    X0, X1, Y0_, Y1_ = -.35, 1.95, -.1, 3.0
+    def owoc(p, r, col, d=.3): tube('metal', [(p[0], p[1], p[2] - r * .92), (p[0], p[1], p[2] - r * .55), (p[0], p[1], p[2] + r * .15), (p[0], p[1], p[2] + r * .75), (p[0], p[1], p[2] + r * .95)], [r * .35, r * .84, r, r * .62, r * .1], col, 7, d)
+    def skrz(bx, by, bz, bit, w_=.44, gl=.36, ow=None, luz=2, a0=0):
+        """ażurowa skrzynka z owocami; kilka z wierzchu leży luzem"""
+        dc = RS.choice(DRW)
+        with czesc('skrz', (bx - w_ / 2, by, bz), (bx + w_ / 2, by, bz), .17, w=gl, g=g, k=bit, z=8 if bz > .5 else 0):
+            box('deck', bx - w_ / 2 + .012, bx + w_ / 2 - .012, by - gl / 2 + .012, by + gl / 2 - .012, bz, bz + .025, tuple(v * .5 for v in dc), 'd', dens=.4)
+            for s in (-1, 1):
+                for zz in (.02, .10): box('deck', bx - w_ / 2, bx + w_ / 2, by + s * gl / 2 - .006, by + s * gl / 2 + .006, bz + zz, bz + zz + .062, tuple(v * RS.uniform(.85, 1.1) for v in dc), dens=.4); box('deck', bx + s * w_ / 2 - .006, bx + s * w_ / 2 + .006, by - gl / 2, by + gl / 2, bz + zz, bz + zz + .062, tuple(v * RS.uniform(.85, 1.1) for v in dc), dens=.4)
+            for sx in (-1, 1):
+                for sy in (-1, 1): box('deck', bx + sx * (w_ / 2 - .02) - .014, bx + sx * (w_ / 2 - .02) + .014, by + sy * (gl / 2 - .02) - .014, by + sy * (gl / 2 - .02) + .014, bz, bz + .175, dc, 'd', dens=.3)
+            if ow:
+                r = .047
+                for jx in range(4):
+                    for jy in range(3): owoc((bx + (jx - 1.5) * .095 + RS.uniform(-.008, .008), by + (jy - 1) * .098 + RS.uniform(-.008, .008), bz + .115 + RS.uniform(0, .02)), r * RS.uniform(.92, 1.08), tuple(v * RS.uniform(.75, 1.2) for v in ow))
+                box('metal', bx - .055, bx + .055, by - gl / 2 - .02, by - gl / 2 - .014, bz + .16, bz + .27, (1.2, 1.15, .9), dens=.4)
+        if ow:
+            for j in range(luz):
+                p = (bx + RS.uniform(-.13, .13), by + (j - .5) * .16, bz + .20)
+                with czesc('owoc', (p[0], p[1], p[2] - .046), h=.092, w=.092, g=g, z=bit | 8 if bz > .5 else bit): owoc(p, .046, tuple(v * RS.uniform(.8, 1.2) for v in ow))
     with ramka(x, y, z, RA + a):
-        for px in (0, 1.9):
-            for py in (0, 2.8): tube('metal', [(px, py, 0), (px, py, 2.6)], .03, (.4, .4, .4), 5, .4)
-        for k in range(6): cc = c if k % 2 else (.85, .82, .74); p = lambda x_, y_, z_: (x_, y_, z_); [q('metal', [(2.1, -.1 + k * .5, 2.95 - e), (2.1, .4 + k * .5, 2.95 - e), (-.6, .4 + k * .5, 2.4 - e), (-.6, -.1 + k * .5, 2.4 - e)], (0, 0, n), cc, dens=.8) for e, n in ((0, 1), (.02, -1))]
-        box('deck', -.1, 1, 0, 2.8, .86, .94, (2.4, 1.7, 1.2), dens=.8); box('deck', 0, .06, .05, 2.75, 0, .86, (1.8, 1.2, .9), dens=.7)
-        for a_ in range(6):
-            for b_ in range(2):
-                cc = R.choice([(.8, .3, .05), (.75, .08, .06), (.2, .5, .1), (.85, .65, .1), (.4, .12, .35)]); bx, by = b_ * .5, .1 + a_ * .45; box('metal', bx, bx + .42, by, by + .38, .94, 1.04, (.42, .28, .15), 'd', dens=.5)
-                for _ in range(6): px, py = bx + R.uniform(.07, .35), by + R.uniform(.07, .31); tube('metal', [(px, py, 1.02), (px, py, 1.06), (px, py, 1.105), (px, py, 1.12)], [.05, .062, .045, .01], cc, 6, .35)
-        for yy in (.7, 2.1): lantern(.1, yy, 2.2, .17, False); light((.3, yy, 1.95), None, .12, .12, (1, .55, .22), 48)
-        sg = SIGNS[i]; h = 2.2 / sg['asp']; u0, v0, u1, v1 = sg['uv']; q('sign', [(-.62, 2.5, 2.42), (-.62, .3, 2.42), (-.62, .3, 2.42 + h), (-.62, 2.5, 2.42 + h)], (-1, 0, 0), (1, .3, 0), [(u0, v1), (u1, v1), (u1, v0), (u0, v0)], dens=0)
+        for px in (X0 + .3, X1 - .1):      # stelaż: cztery rury ze stopami i obejmami
+            for py in (Y0_ + .1, Y1_ - .1):
+                hh = 2.42 if px < 1 else 2.62
+                with czesc('rurka', (px, py, 0), h=hh, w=.07, g=g, k=1): tube('metal', [(px, py, .02), (px, py, hh)], .026, (.55, .56, .58), 8, .4); tube('metal', [(px, py, 0), (px, py, .025)], .085, (.25, .25, .26), 8, .2); [tube('metal', [(px, py, zz), (px, py, zz + .06)], .036, (.12, .12, .13), 8, .2) for zz in (1.2, hh - .12)]
+        xg, zg_ = .85, 3.12      # kalenica
+        for s, xe, ze in ((-1, X0 - .25, 2.42), (1, X1 + .2, 2.52)):      # dwie połacie po dwa płaty, każdy z falbaną
+            for h_ in (0, 1):
+                ya, yb = Y0_ - .15 + h_ * 1.7, Y0_ - .15 + (h_ + 1) * 1.7
+                with czesc('plandeka', (min(xe, xg), (ya + yb) / 2, ze), (max(xe, xg), (ya + yb) / 2, ze), .55, w=1.6, g=g, k=2, z=1):
+                    n = 5
+                    for k in range(n):
+                        y0, y1 = ya + (yb - ya) * k / n, ya + (yb - ya) * (k + 1) / n; cc = c if (k + h_ * n) % 2 else K; m_ = ((xe + xg) / 2, (ze + zg_) / 2 - .035)
+                        for e, nz in ((0, 1), (.012, -1)): q('metal', [(xe, y0, ze - e), (xe, y1, ze - e), (m_[0], y1, m_[1] - e), (m_[0], y0, m_[1] - e)], (0, 0, nz), cc, dens=.7); q('metal', [(m_[0], y0, m_[1] - e), (m_[0], y1, m_[1] - e), (xg, y1, zg_ - e), (xg, y0, zg_ - e)], (0, 0, nz), cc, dens=.7)
+                        for nx in (-1, 1): q('metal', [(xe, y0, ze), (xe, y1, ze), (xe + s * .015, y1 - .06, ze - .20), (xe + s * .015, y0 + .06, ze - .20)], (nx, 0, 0), cc, dens=.6); q('metal', [(xe + s * .015, y0 + .06, ze - .20), (xe + s * .015, y1 - .06, ze - .20), (xe + s * .018, (y0 + y1) / 2 + .03, ze - .25), (xe + s * .018, (y0 + y1) / 2 - .03, ze - .25)], (nx, 0, 0), cc, dens=.5)
+                    tube('metal', [(xe, ya, ze - .02), (xe, yb, ze - .02)], .016, (.5, .5, .52), 5, .3); tube('metal', [(xg, ya, zg_ - .03), (xg, yb, zg_ - .03)], .016, (.5, .5, .52), 5, .3)
+        for py in (.35, 1.45, 2.55):      # kozły
+            with czesc('deska', (0, py, 0), (.95, py, 0), .84, w=.08, g=g, k=4): [box('deck', px, px + .05, py - .03, py + .03, 0, .84, (1.4, .95, .6), dens=.4) for px in (0, .9)]; box('deck', 0, .95, py - .02, py + .02, .30, .36, (1.4, .95, .6), dens=.4); box('deck', 0, .95, py - .025, py + .025, .78, .84, (1.4, .95, .6), dens=.4)
+        for j in range(4):      # blat z czterech desek
+            x_ = -.08 + j * .275; cc = tuple(v * RS.uniform(.85, 1.1) for v in (2.3, 1.65, 1.15))
+            with czesc('deska', (x_ + .13, 0, .84), (x_ + .13, 2.9, .84), .045, w=.26, g=g, k=8, z=4): box('deck', x_, x_ + .265, 0, 2.9, .84, .885, cc, dens=.7)
+        for j in range(4):      # front z desek
+            zz = .10 + j * .175; cc = tuple(v * RS.uniform(.8, 1.1) for v in (1.7, 1.1, .75))
+            with czesc('deska', (-.10, .05, zz), (-.10, 2.85, zz), .16, w=.03, g=g, z=4): box('deck', -.115, -.09, .05, 2.85, zz, zz + .16, cc, dens=.6)
+        bit = 16
+        for r_ in range(2):
+            for k in range(6): skrz(.18 + r_ * .47, .28 + k * .47, .89 + r_ * .0, bit, .44, .40, OWOCE[(k * 3 + r_ * 2 + i) % 7]); bit <<= 1
+        for px, py, pz, ow in ((-.62, -.35, 0, OWOCE[(i + 2) % 7]), (-.62, 3.25, 0, OWOCE[(i + 4) % 7]), (-.60, 3.25, .19, None), (1.45, 2.9, 0, None)): skrz(px, py, pz, bit if ow or pz else 1 << 28, .46, .38, ow, 2); bit <<= 1
+        with czesc('worek', (1.45, .2, 0), h=.62, w=.42, g=g): tube('plaster', [(1.45, .2, 0), (1.45, .2, .05), (1.46, .2, .28), (1.45, .21, .48), (1.45, .2, .58), (1.44, .2, .64)], [.17, .21, .22, .19, .07, .10], (.95, .72, .42), 10, .5)
+        with czesc('drobne', (.82, 1.45, .885), h=.30, w=.24, g=g, z=8): box('metal', .70, .94, 1.33, 1.57, .885, .97, (.62, .64, .66), dens=.4); box('metal', .72, .92, 1.35, 1.55, 1.0, 1.015, (.85, .86, .88), dens=.4); tube('metal', [(.82, 1.45, .97), (.82, 1.45, 1.0)], .03, (.4, .4, .4), 6, .2); box('glow', .695, .70, 1.38, 1.52, .905, .95, (.1, 1, .5, .5), 'r', dens=0)
+        for yy in (.55, 1.45, 2.35):
+            with czesc('lampion', (.1, yy, 2.0), h=.36, w=.30, g=g, z=2): lantern(.1, yy, 2.2, .15, False)
+            light((.3, yy, 1.95), None, .12, .12, (1, .55, .22), 34)
+        sg = SIGNS[i]; h = 2.2 / sg['asp']; u0, v0, u1, v1 = sg['uv']
+        with czesc('szyld', (-.66, .35, 2.62), (-.66, 2.55, 2.62), h, w=.06, g=g, z=1): q('sign', [(-.68, 2.55, 2.62), (-.68, .35, 2.62), (-.68, .35, 2.62 + h), (-.68, 2.55, 2.62 + h)], (-1, 0, 0), (1, .3, 0), [(u0, v1), (u1, v1), (u1, v0), (u0, v0)], dens=0); box('metal', -.665, -.63, .31, 2.59, 2.58, 2.66 + h, (.16, .13, .11), dens=.4); [box('deck', -.66, -.60, y_ - .03, y_ + .03, 2.3, 2.62, (1.3, .9, .6), dens=.3) for y_ in (.6, 2.3)]
 for k, (u, w) in enumerate(((-36, 12), (-36, 17), (-36, 22), (-36, -14), (-36, -19), (-36, -24))): stragan(u, w, 0, R.choice([(.6, .1, .08), (.08, .3, .4), (.65, .45, .1)]), (10, 11, 9, 14, 12, 15)[k])
 print('rynek', len(Q), flush=True)
 # ================= kościół =================
@@ -476,8 +521,9 @@ for n, (i, j) in enumerate(zip(I, I[1:])):
     a, b = [rog(k, HW[k] + .55) for k in (i, j)]
     if 121 < a[1] < 163 or 189.6 < a[1] < 195.4 or 189.6 < b[1] < 195.4: continue      # przy jezdni Piaskowej barierki nie ma
     c = ((.02, .42, .85), (.95, .68, .08))[(n // 2) % 2]
-    for h in (.5, 1.0): tube('metal', [(a[0], a[1], a[2] + h), (b[0], b[1], b[2] + h)], .032, c, 6, .4)
-    tube('metal', [(a[0], a[1], a[2] - .3), (a[0], a[1], a[2] + 1.0)], .032, c, 6, .4)
+    with czesc('plot', a, b, 1.05, w=.07):
+        for h in (.5, 1.0): tube('metal', [(a[0], a[1], a[2] + h), (b[0], b[1], b[2] + h)], .032, c, 7, .4)
+        tube('metal', [(a[0], a[1], a[2] - .3), (a[0], a[1], a[2] + 1.0), (a[0], a[1], a[2] + 1.04)], [.036, .036, .012], c, 7, .4); tube('metal', [(a[0], a[1], a[2] - .02), (a[0], a[1], a[2] + .012)], .075, tuple(v * .6 for v in c), 8, .2)
 for s, z in ((SB - 60, 5.9), (SB - 25, 6.1), (SB + 30, 6), (SB + 75, 6), (SB + 120, 6), (SB + 165, 6), (112, 6), (150, 6), (205, 6), (250, 6)):       # lampiony nad ulicą
     i = idx(s); w = HW[i] + .5; a, b = np.array(rog(i, -w, z)), np.array(rog(i, w, z)); p = [tuple(a + (b - a) * t - (0, 0, .9 * 4 * t * (1 - t))) for t in np.linspace(0, 1, 13)]; tube('metal', p, .012, (.05, .05, .05), 4, .2)
     for sd in (-w, w): x, y, zz = rog(i, sd); tube('metal', [(x, y, zz), (x, y, zz + z + .1)], .05, (.06, .06, .065), 7, .35)
@@ -500,11 +546,15 @@ def klomb(x0, x1, y0, y1):
 for w_ in ((266, 279, 211.2, 215), (252, 263, 212.5, 215.5), (266, 279, 232.5, 235)):
     if not KOR.intersects(sbox(w_[0], w_[2], w_[1], w_[3])): klomb(*w_)
     else: print('klomb na trasie', w_)
+LISC_ = lambda x, y, z, r, o, c, wys=0: [q('grass', [(x, y, z), *[(x + r * math.cos(o + t), y + r * math.sin(o + t) * .94, z + wys * (.5 + .5 * math.sin(3 * t + o))) for t in tt]], (0, 0, 1), c, dens=.3) for tt in [[.22 + .8406 * k + d_ for d_ in (0, .4203, .8406)] for k in range(7)]]      # okrągły liść z wcięciem
+def kwiat_(x, y, z, zolty=False):
+    for n_, r, h, c in ((7, .075, .02, (1.5, 1.5, 1.4) if not zolty else (1.5, 1.15, .06)), (5, .045, .055, (1.6, 1.55, 1.45) if not zolty else (1.6, 1.25, .1))):
+        for k in range(n_): a = 6.283 * k / n_ + h * 30; c_, s_ = math.cos(a), math.sin(a); q('plaster', [(x, y, z), (x + r * .6 * c_ + .018 * s_, y + r * .6 * s_ - .018 * c_, z + h * .8), (x + r * c_, y + r * s_, z + h * 1.4), (x + r * .6 * c_ - .018 * s_, y + r * .6 * s_ + .018 * c_, z + h * .8)], (0, 0, 1), c, dens=.2)
 def grazele(x, y, rx, ry, n):
     """liście grążeli na wodzie"""
     for _ in range(n):
         t, r_ = R.uniform(0, 6.28), math.sqrt(R.random()); a, b, r = x + rx * r_ * math.cos(t), y + ry * r_ * math.sin(t), R.uniform(.12, .26)
-        if tr.WODA.contains(Point(a, b)): o = R.uniform(0, 6); p = [(a + r * math.cos(o + k * 1.05), b + r * math.sin(o + k * 1.05), .025) for k in range(6)]; [q('grass', [p[0], p[k], p[k + 1], p[k + 2]] if k == 1 else [p[0], p[3], p[4], p[5]], (0, 0, 1), (.8, 1.3, .55), dens=.35) for k in (1, 3)]
+        if tr.WODA.contains(Point(a, b)): o = R.uniform(0, 6); g_ = .75 + .1 * (o * 7 % 5); LISC_(a, b, .02 + .004 * (o % 3), r, o, (.72 * g_, 1.1 * g_, .42 * g_), .008); kwiat_(a + .05, b, .035, o > 3) if o * 13 % 1 < .06 else None
 grazele(294, 213, 7, 6, 420); grazele(291, 252, 10, 9, 420)
 for x0, y0, a in ((px - 1.5, py, .4), (px + 1.8, py + .4, .1)):       # białe łuki z natryskiem
     with ramka(x0, y0, z, a): tube('metal', [(1.5 * math.cos(t), 0, .9 + 1.6 * math.sin(t)) for t in np.linspace(0, math.pi, 13)], .16, (.95, .95, .95), 8, .5); [tube('metal', [(s * 1.5, 0, 0), (s * 1.5, 0, .25), (s * 1.5, 0, .3), (s * 1.5, 0, .95)], [.42, .22, .19, .19], cc, 9, .5) for s, cc in ((-1, (.95, .35, .03)), (1, (.9, .75, .05)))]; strip((-1.0, -.0, 2.05), (1.0, 0, 2.05), (.2, .7, 1), .8)
@@ -524,6 +574,15 @@ def pomost(x0, x1, y0, y1, z, gr=.35, pale=True):
     if pale: [tube('plaster', [(a, b, -1.5), (a, b, z - gr)], .28, (.75, .75, .75), 8, .4) for a in np.arange(x0 + 1, x1, 4) for b in (y0 + .8, y1 - .8)]
 exec(open(Path(__file__).parent / 'bulwar.py').read())
 exec(open(Path(__file__).parent / 'farna.py').read())
+R4 = random.Random(41); ile_ = 0
+for s_ in np.arange(12, SBU - 10, 5.5):      # puszki, kubki, butelki i kartony przy krawężnikach
+    i = idx(float(s_) + R4.uniform(-2, 2)); sd = R4.choice((-1, 1)); x, y, z = rog(i, sd * (HW[i] - R4.uniform(.12, .5)), .0); k = R4.randrange(4); a = R4.uniform(0, 6.28); d_ = (math.cos(a), math.sin(a)); ile_ += 1
+    with czesc('smiec', (x, y, z), h=.07, w=.07):
+        if k == 0: tube('metal', [(x - d_[0] * .06, y - d_[1] * .06, z + .033), (x - d_[0] * .055, y - d_[1] * .055, z + .033), (x + d_[0] * .055, y + d_[1] * .055, z + .033), (x + d_[0] * .06, y + d_[1] * .06, z + .033)], [.024, .032, .032, .024], R4.choice([(.8, .05, .05), (.1, .3, .8), (.7, .6, .1), (.6, .62, .64)]), 9, .2)
+        elif k == 1: tube('plaster', [(x - d_[0] * .055, y - d_[1] * .055, z + .035), (x + d_[0] * .055, y + d_[1] * .055, z + .035)], [.028, .038], R4.choice([(1.4, 1.35, 1.25), (.5, .32, .2), (.1, .5, .25)]), 9, .2)
+        elif k == 2: tube('metal', [(x - d_[0] * .11, y - d_[1] * .11, z + .036), (x + d_[0] * .03, y + d_[1] * .03, z + .036), (x + d_[0] * .07, y + d_[1] * .07, z + .036), (x + d_[0] * .12, y + d_[1] * .12, z + .036)], [.034, .034, .014, .013], (.05, .16, .06), 9, .2)
+        else: q('plaster', [(x - .09, y - .06, z + .012), (x + .07, y - .08, z + .03), (x + .09, y + .06, z + .01), (x - .06, y + .08, z + .035)], (0, 0, 1), (1.3, 1.28, 1.2), dens=.4)
+print('śmieci', ile_)
 def lodz(x, y, a, c, t=None):
     OBIEKTY.append(dict(t=t or R2.choice(['lodka', 'lodkap']), p=[round(x, 3), round(y, 3), 0], a=round(a, 4), c=[round(v, 4) for v in c], sw=0)); lodz_bryla(x, y, a, c)
 @zaslona

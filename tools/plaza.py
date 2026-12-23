@@ -145,9 +145,10 @@ znak(196.9, 209.0 - 1.4, math.pi, 'P'); znak(194.6, 216.0, -1.9, 'A'); x, y, a =
 p = [rowno(RET, s, -5.6)[:2] for s in np.arange(8, 58, 2.6)]
 for a, b in zip(p, p[1:]):
     if not wolne_pl(*a, .3) or not wolne_pl(*b, .3): continue
-    za, zb = g1(*a), g1(*b); tube('metal', [(*a, za - .3), (*a, za + 1.65)], .045, (.02, .16, .10), 6, .4)
+    za, zb = g1(*a), g1(*b); _c = czesc('plot', (*a, za), (*b, zb), 1.65, w=.09); _c.__enter__(); tube('metal', [(*a, za - .3), (*a, za + 1.65)], .045, (.02, .16, .10), 6, .4)
     for t in (.1, .85, 1.5): tube('metal', [(*a, za + t), (*b, zb + t)], .012, (.05, .2, .13), 3, .2)
     for k in range(13): t = k / 13; u = (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, za + (zb - za) * t); v = (u[0] + (b[0] - a[0]) * .3, u[1] + (b[1] - a[1]) * .3); tube('metal', [(*u[:2], u[2] + .1), (*v, u[2] + 1.5)], .006, (.1, .28, .2), 3, .1); tube('metal', [(*v, u[2] + .1), (*u[:2], u[2] + 1.5)], .006, (.1, .28, .2), 3, .1)
+    _c.__exit__()
     if R.random() < .7: x, y = a[0] - R.uniform(.6, 2.2), a[1] + R.uniform(-1, 1); h = R.uniform(.7, 1.9); listki(x - .5, x + .5, y - .5, y + .5, g1(x, y), g1(x, y) + h, [(.7, .75, .35), (.95, .8, .4), (.5, .62, .3)], int(50 * h), .13)
 for s in np.arange(1, 9, 1.7): x, y = 188.5 + s * .1, 197.2 - s * 1.5; slupek(x, y, g1(x, y)) if wolne_pl(x, y, .2) else None
 for s, c in ((47, (.02, .02, .03)), (54, (.4, .42, .45)), (61, (.3, .02, .02)), (69, (.55, .55, .55))): x, y, a = rowno(RET, s, 2.0); auto(x, y, g1(x, y) + .02, a, c)
