@@ -201,7 +201,7 @@ for s in (-1, 1):
     kula('leather', NOS, (s * .022, .372, 1.630), .019, (1, .75, .88)); kula('rubber', (.018, .007, .006), (s * .0165, .3872, 1.629), .0075, (1.25, .55, .75), (0, s * .5, 0))
     d = Vector((s * OD.x, OD.y, OD.z)); e = Vector((s * OKO[0], OKO[1], OKO[2])); R3 = d.to_track_quat('Z', 'Y').to_euler()
     kula('leather', (.018, .008, .006), e, .0212, (1, 1, 1)); kula('leather', (.70, .37, .105), e + d * .0060, .0176, (1, 1, .95), R3)           # ciemna gałka, bursztynowa tęczówka
-    kula('leather', (.003, .002, .002), e + d * .0178, .0092, (1, 1, .74), R3); kula('glow', (.34, .34, .34), e + d * .0243 + Vector((.0045, 0, .0062)), .0030, (1, 1, 1))   # źrenica i błysk
+    kula('leather', (.003, .002, .002), e + d * .0140, .0127, (1, 1, .85), R3); kula('glow', (.34, .34, .34), e + d * .0220 + Vector((.0050, 0, .0066)), .0021, (1, 1, 1))   # źrenica i błysk
     kula('leather', SP * .7, e + Vector((0, -.0050, .0070)), .0222, (1.05, 1, .84), (.3, 0, -s * .3))                                             # powieka
 lj, hj = (-.05, .15, 1.44), .0055; Pj = grid(lj, (.05, .39, 1.60), hj); fj = smin(cone(Pj, (0, .19, 1.562), (0, .315, 1.537), .030, .031, (1, 1, .34)), cone(Pj, (0, .315, 1.531), (0, .338, 1.500), .030, .024, (1, .42, 1)), .012); mesh_sdf('head', 'cloth', fj, lj, hj, (.70, .19, .21), .6)   # język
 # gogle na czole, pasek dopasowany do czaszki
