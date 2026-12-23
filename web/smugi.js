@@ -1,0 +1,17 @@
+// Smugi z końcówek skrzydeł: wir ze skrzydła skrapla wilgoć, więc im większe przeciążenie albo dopalacz, tym smuga gęstsza. Wstęga obraca się do kamery w shaderze.
+import * as pc from 'playcanvas';
+import { COMMON } from './shaders.js';
+export function smugi({ dev, app, mat, add, fx }) {
+  const N = 84, CZAS = 2.7, KROK = CZAS / (N - 2), AP = { aPosition: pc.SEMANTIC_POSITION, aUv0: pc.SEMANTIC_TEXCOORD0, aNormal: pc.SEMANTIC_NORMAL, aS: pc.SEMANTIC_TEXCOORD1 }, V = N * 2 * 2;
+  const p = new Float32Array(V * 3), n = new Float32Array(V * 3), u = new Float32Array(V * 2), s = new Float32Array(V * 2), idx = []; for (let w = 0; w < 2; w++) for (let i = 0; i < N - 1; i++) { const a = (w * N + i) * 2; idx.push(a, a + 1, a + 3, a, a + 3, a + 2); }
+  const m = new pc.Mesh(dev), wyslij = () => { m.setPositions(p); m.setNormals(n); m.setUvs(0, u); m.setUvs(1, s); }; wyslij(); m.setIndices(idx); m.update();
+  const M = mat('smugi', `precision highp float; attribute vec3 aPosition; attribute vec3 aNormal; attribute vec2 aUv0; attribute vec2 aS; uniform mat4 matrix_viewProjection; uniform vec3 view_position; varying vec3 vP; varying vec2 vUv; varying vec2 vS;
+void main(void){ vec3 v = view_position-aPosition, b = cross(aNormal,v); b /= length(b)+1e-4; float sz = .035+.20*pow(aUv0.y,.75); sz = max(sz,length(v)*.0011); vP = aPosition+b*aUv0.x*sz; vUv = aUv0; vS = aS; gl_Position = matrix_viewProjection*vec4(vP,1.); }`,
+    COMMON + `varying vec3 vP; varying vec2 vUv; varying vec2 vS; void main(void){ float x = vUv.x, w = vUv.y, d = length(view_position-vP), r = vn(vec2(vS.y*.9,x*1.5+3.))*.6+vn(vec2(vS.y*3.1,x*2.+9.))*.4; float a = exp(-x*x*2.6)*(1.-smoothstep(.82,1.,abs(x)))*vS.x*pow(1.-w,1.35)*mix(1.,.35+1.1*r,smoothstep(.05,.5,w))*smoothstep(1.,4.,d); vec3 c = mix(vec3(.46,.50,.62),vec3(.24,.27,.38),w); gl_FragColor = vec4(gammaCorrectOutput(toneMap(c)),clamp(a,0.,1.)*.85); }`, AP, {}, { blendType: pc.BLEND_NORMAL, depthWrite: false, cull: pc.CULLFACE_NONE });
+  const e = add(app.root, m, M, fx, false); e.render.meshInstances[0].cull = false; e.enabled = false; const H = [[], []]; let cz = 0, dr = 0;
+  /** konce: pozycje obu końcówek [x, y, z] albo null, gdy samolot nie leci; moc 0..1 */
+  function krok(dt, konce, moc, v) { cz += dt; dr += v * dt; for (const L of H) { for (const q of L) q.t += dt; while (L.length && L[L.length - 1].t > CZAS) L.pop(); }
+    if (konce) { const nowy = cz >= KROK || !H[0].length; konce.forEach((k, i) => { const L = H[i]; if (nowy || !L.length) L.unshift({ k: [...k], t: 0, m: moc, d: dr }); else Object.assign(L[0], { k: [...k], t: 0, m: moc, d: dr }); if (L.length > N) L.length = N; }); if (nowy) cz = 0; }
+    const zy = H[0].length > 1; if (e.enabled !== zy) e.enabled = zy; if (!zy) return;
+    H.forEach((L, w) => { for (let i = 0; i < N; i++) { const q = L[Math.min(i, L.length - 1)], a = L[Math.max(0, Math.min(i, L.length - 1) - 1)].k, b = L[Math.min(L.length - 1, i + 1)].k, zg = i >= L.length - 1 ? 0 : 1; for (let z = 0; z < 2; z++) { const k = (w * N + i) * 2 + z; for (let c = 0; c < 3; c++) { p[k * 3 + c] = q.k[c] - (c === 1 ? .12 * q.t * q.t : 0); n[k * 3 + c] = a[c] - b[c]; } u[k * 2] = z ? 1 : -1; u[k * 2 + 1] = Math.min(1, q.t / CZAS); s[k * 2] = q.m * zg; s[k * 2 + 1] = q.d; } } }); wyslij(); m.update(pc.PRIMITIVE_TRIANGLES, false); }
+  return { krok, reset() { H[0].length = H[1].length = 0; e.enabled = false; }, H }; }

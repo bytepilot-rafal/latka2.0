@@ -4,10 +4,10 @@ import sys
 from pathlib import Path
 _r = (Path(__file__).parent / "rekwizyty.py").read_text(); exec(_r[:_r.index("# ================= dron")])
 TYL = None; OX = {'pas': 0.}
-L, B, H, D, WYB, DWYB = 52., 9., .9, -.5, 1.3, 9.      # długość, szerokość, wysokość pokładu, zanurzenie, wysokość i długość wybicia
+L, B, H, D, WYB, DWYB = 78., 9., .9, -.5, 1.3, 9.      # długość, szerokość, wysokość pokładu, zanurzenie, wysokość i długość wybicia
 def pokl(v):      # poszycie przeciwpoślizgowe: ciemne płaty, spoiny modułów, ślady opon, sól i rdza przy krawędziach
     x, y = v[:, 0], v[:, 1]; c = farba((.060, .066, .072), .30, 5, 1.9, (.060, .040, .028))(v) * (.72 + .5 * szum(v * (2.2, .35, 1)))[:, None]
-    m = np.abs((y + L / 2) % 6.5 - 3.25); sp = np.clip(1 - np.abs(m - 3.25) / .16, 0, 1); sl = sum(np.clip(1 - np.abs(x - a + .25 * np.sin(y * .11 + a * 5)) / w, 0, 1) * s for a, w, s in ((-.55, .28, .75), (.55, .28, .75), (0, .17, .45), (-1.5, .22, .3), (1.7, .20, .28))) * szum(v * (4, .16, 1)) * np.clip(1.25 - np.abs(y + 9) / 22, 0, 1)
+    m = np.abs((y + L / 2) % 6.5 - 3.25); sp = np.clip(1 - np.abs(m - 3.25) / .16, 0, 1); sl = sum(np.clip(1 - np.abs(x - a + .25 * np.sin(y * .11 + a * 5)) / w, 0, 1) * s for a, w, s in ((-.55, .28, .75), (.55, .28, .75), (0, .17, .45), (-1.5, .22, .3), (1.7, .20, .28))) * szum(v * (4, .16, 1)) * np.clip(1.25 - np.abs(y + 14) / 33, 0, 1)
     kr = np.clip((np.abs(x) - B / 2 + .8) / .8, 0, 1) * szum(v * 2.3 + 4); c = c * (1 - .75 * np.clip(sl, 0, 1))[:, None]; c = c * (1 - .55 * sp)[:, None] + np.array((.075, .034, .016)) * (.5 * sp * szum(v * 3))[:, None]; return c * (1 - .5 * kr)[:, None] + np.array((.085, .055, .038)) * (.6 * kr)[:, None]
 def farbaPas(kol, z=0):      # zużyta farba drogowa: przetarcia odsłaniają poszycie
     return lambda v: (lambda q: np.array(kol) * (.62 + .5 * szum(v * 1.3 + z))[:, None] * (1 - q)[:, None] + pokl(v) * q[:, None])(np.clip((szum(v * (5, 1.4, 1) + z) * .6 + szum(v * 17 + z) * .4 - .56) * 6, 0, .9))
@@ -21,7 +21,7 @@ def numer(t, yc, obr):
         for x0, y0, x1, y1 in CYF[c]:
             u = .62; X0, X1 = [(x * u - .93 + (k - .5) * 2.35) * obr for x in (x0, x1)]; Y0, Y1 = [yc + (y - 2.5) * u * obr for y in (y0, y1)]; znak(min(X0, X1), min(Y0, Y1), max(X0, X1), max(Y0, Y1), BIEL, k * 3 + yc)
 def pas(n):
-    NX, NY = 50, 260; xs, ys = np.linspace(-B / 2 + .06, B / 2 - .06, NX + 1), np.linspace(-L / 2 + .06, L / 2 - .06, NY + 1); V = np.array([(x, y, H + .0035 * sin(x * 4 + y * 1.7)) for y in ys for x in xs])
+    NX, NY = 50, 390; xs, ys = np.linspace(-B / 2 + .06, B / 2 - .06, NX + 1), np.linspace(-L / 2 + .06, L / 2 - .06, NY + 1); V = np.array([(x, y, H + .0035 * sin(x * 4 + y * 1.7)) for y in ys for x in xs])
     maluj(siatka(n, 'lakb', V, [(j * (NX + 1) + i, j * (NX + 1) + i + 1, (j + 1) * (NX + 1) + i + 1, (j + 1) * (NX + 1) + i) for j in range(NY) for i in range(NX)], (1, 1, 1)), pokl)
     for x in (-3.55, -2.75, -1.95, -1.15, .57, 1.37, 2.17, 2.97): znak(x, -L / 2 + 1.0, x + .58, -L / 2 + 4.6, BIEL, x); znak(x, L / 2 - 4.6, x + .58, L / 2 - 1.6, BIEL, x + 9)      # progi
     numer('36', -L / 2 + 7.3, 1); numer('18', L / 2 - 7.6, -1)
@@ -32,7 +32,7 @@ def pas(n):
     # moduły: burty pontonów z wręgami, szczeliny między nimi i sworznie łączące
     BU = farba((.050, .085, .115), .42, 9, 1.7); DN = farba((.20, .042, .026), .5, 1)
     zp = [(D, .55), (-.18, .30), (.12, .12), (.42, .03), (H - .02, 0)]
-    for k in range(8):
+    for k in range(12):
         y0, y1 = -L / 2 + k * 6.5 + .05, -L / 2 + (k + 1) * 6.5 - .05
         for s in (-1, 1):
             m = 27; V = [(s * (B / 2 - c - .014 * abs(sin((y0 + (y1 - y0) * j / (m - 1)) * pi / .65)) * (abs(z - .35) < .5)), y0 + (y1 - y0) * j / (m - 1), z) for z, c in zp for j in range(m)]; F = [(a * m + j, a * m + j + 1, (a + 1) * m + j + 1, (a + 1) * m + j)[::s] for a in range(len(zp) - 1) for j in range(m - 1)]; maluj(siatka(n, 'lakb', V, F, (1, 1, 1)), lambda v: np.where((v[:, 2] < .15)[:, None], DN(v) * (.4 + .4 * szum(v * 3))[:, None], BU(v)))
@@ -44,8 +44,8 @@ def pas(n):
     for y, s in ((-L / 2, -1), (L / 2, 1)): belk(n, 'lakb', (-B / 2, y, H - .10), (B / 2, y, H - .10), .10, .20, farba((.55, .34, .02), .35, 3), 24, .02); [cube(n, 'lakb', (.02, .02, .02), (x, y + s * .053, H - .10), (.30, .006, .19), .001, (0, .5, 0)) for x in np.arange(-B / 2 + .5, B / 2 - .3, .75)]
     # oprawy świateł krawędziowych i progowych: kołnierz, kloszyk, przewód w peszlu
     for s in (-1, 1):
-        for k in range(9): y = -L / 2 + 2 + k * 6; x = s * (B / 2 - .13); tocz(n, 'lakb', (.42, .30, .03), [(.085, 0), (.085, .018), (.055, .030), (.050, .075), (.058, .082)], 18, (x, y, H)); tocz(n, 'szklo', (.9, .88, .75), [(.050, .080), (.052, .115), (.036, .145), (0, .155)], 16, (x, y, H)); [cyl(n, 'chrome', (.4, .4, .4), (x + .068 * cos(a), y + .068 * sin(a), H + .016), (x + .068 * cos(a), y + .068 * sin(a), H + .026), .008, 0, 6) for a in (0, 2.1, 4.2)]
-        path(n, 'rubber', (.02, .02, .021), [(s * (B / 2 - .05), -L / 2 + .5 + j * 3, H + .012 + .006 * (j % 2)) for j in range(18)], .016, 8)
+        for k in range(13): y = -L / 2 + 2 + k * 6; x = s * (B / 2 - .13); tocz(n, 'lakb', (.42, .30, .03), [(.085, 0), (.085, .018), (.055, .030), (.050, .075), (.058, .082)], 18, (x, y, H)); tocz(n, 'szklo', (.9, .88, .75), [(.050, .080), (.052, .115), (.036, .145), (0, .155)], 16, (x, y, H)); [cyl(n, 'chrome', (.4, .4, .4), (x + .068 * cos(a), y + .068 * sin(a), H + .016), (x + .068 * cos(a), y + .068 * sin(a), H + .026), .008, 0, 6) for a in (0, 2.1, 4.2)]
+        path(n, 'rubber', (.02, .02, .021), [(s * (B / 2 - .05), -L / 2 + .5 + j * 3, H + .012 + .006 * (j % 2)) for j in range(26)], .016, 8)
         for t in (-1, 1):
             x, y = s * (B / 2 - .22), t * (L / 2 - 5.2); cube(n, 'lakb', (.035, .036, .038), (x, y, H + .012), (.26, .62, .024), .006); [tocz(n, 'lakb', (.030, .031, .033), [(.082, .02), (.072, .04), (.070, .20), (.088, .235), (.090, .25), (.078, .272), (0, .278)], 20, (x, y + u, H)) for u in (-.17, .17)]; [torus(n, 'tkan', (.42, .33, .20), (x, y + .17, H + .075 + k * .036), .088, .018, 'Z', 14, 5) for k in range(3)]
     # PAPI: cztery skrzynki po lewej stronie progu 36, każda z trzema soczewkami
