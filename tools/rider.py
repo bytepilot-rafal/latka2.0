@@ -104,7 +104,7 @@ def wheel(node, c, r, w):
 wheel('wheelF', (0, .98, .32), .32, .15); wheel('wheelL', (-.54, -.6, .34), .34, .23); wheel('wheelR', (.54, -.6, .34), .34, .23)
 # ---- Łatka ----
 # dalmatynka czekoladowa: brązowe łaty i nos, bursztynowe oczy, ciemne uszy z białymi cętkami, plamy wokół oczu, biała strzałka na czole
-WHITE, SP, NOS = np.array([.78, .76, .72]), np.array([.070, .029, .018]), np.array([.26, .105, .080])
+WHITE, SP, NOS = np.array([.78, .76, .72]), np.array([.070, .029, .018]), np.array([.27, .108, .082])
 def szum(v, f, seed=0):
     r = np.random.default_rng(seed); s = 0
     for _ in range(6): d = r.normal(size=3); s = s + np.sin(v @ (d / np.linalg.norm(d)) * f * r.uniform(.6, 1.5) + r.uniform(0, 6.3))
@@ -154,11 +154,11 @@ lo, h = (-.12, -.95, .84), .008; P = grid(lo, (.12, -.33, 1.42), h); f = cone(P,
 for a, b_, r1, r2 in (((0, -.53, 1.0), (0, -.68, 1.12), .028, .021), ((0, -.68, 1.12), (0, -.74, 1.26), .021, .014), ((0, -.74, 1.26), (0, -.71, 1.36), .014, .008)): f = smin(f, cone(P, a, b_, r1, r2), .02)
 mesh_sdf('tail', 'fur', f, lo, h, spots(lambda p: .03, lambda p: .013 if p[2] < 1.10 else 0, 3), .5)
 # -- głowa: młody pies, więc szerokie czoło, krótki pełny pysk, duże okrągłe oczy i uśmiech --
-lo, h = (-.24, -.12, 1.38), .0058; P = grid(lo, (.24, .44, 1.86), h); S_ = P.copy(); S_[..., 0] = np.abs(S_[..., 0])
+lo, h = (-.26, -.14, 1.38), .0046; P = grid(lo, (.26, .44, 1.86), h); S_ = P.copy(); S_[..., 0] = np.abs(S_[..., 0])
 f = cone(S_, (0, .06, 1.48), (0, .08, 1.60), .080, .092); f = smin(f, cone(S_, (0, .055, 1.665), (0, .135, 1.668), .118, .108, (1, 1.05, .94)), .04)
 f = smin(f, cone(S_, (.030, .135, 1.712), (.026, .10, 1.725), .062, .062), .05)                       # wysokie, zaokrąglone czoło
 f = smin(f, cone(S_, (.058, .12, 1.625), (.044, .20, 1.612), .056, .046), .04)                        # policzki
-f = smin(f, cone(S_, (0, .17, 1.634), (0, .322, 1.612), .072, .057, (.90, 1, .88)), .045)             # kufa
+f = smin(f, cone(S_, (0, .17, 1.634), (0, .322, 1.612), .074, .061, (.96, 1, .88)), .045)             # kufa
 f = smin(f, cone(S_, (.027, .235, 1.592), (.025, .330, 1.586), .036, .034), .018)                     # fafle
 czaszka = f
 f = smin(f, cone(S_, (0, .13, 1.556), (0, .298, 1.510), .056, .032, (1, 1, .66)), .004)               # żuchwa: otwarty, uśmiechnięty pysk
@@ -170,34 +170,44 @@ def na_skorze(skad, kier, g=czaszka):
         if g[i] > 0: return q_
 OKO = na_skorze((.029, .10, 1.690), od) - od * .0165
 f = -smin(-f, np.linalg.norm(S_ - OKO, axis=-1) - .0215, .006)                                         # oczodoły
-ear = cone(S_, (.076, .025, 1.748), (.112, .045, 1.735), .036, .040, (1, 1.15, .55)); ear = smin(ear, cone(S_, (.120, .050, 1.722), (.133, .078, 1.645), .040, .060, (.36, 1.0, 1)), .03); ear = smin(ear, cone(S_, (.133, .078, 1.645), (.132, .108, 1.575), .060, .030, (.30, 1, 1)), .03); f = smin(f, ear, .008)
-sp = spots(lambda p: .005 if p[1] > .10 else .011, lambda p: .0095 if p[1] > .24 else .0135 if p[1] > .10 else .018, 11, 2200)
+# ucho: szeroki płat odchodzący od czubka głowy w bok i do tyłu, z zagięciem u góry; liczony we własnym, obróconym układzie
+EU = np.array([.72, -.69, 0]); EN = np.array([.69, .72, 0]); E0 = np.array([.100, .052, 0]); EP = np.stack([(S_ - E0) @ EU, (S_ - E0) @ EN - .10 * np.maximum(0, 1.68 - S_[..., 2]), S_[..., 2]], -1).astype(np.float32)
+ear = cone(EP, (-.012, -.018, 1.752), (.036, -.006, 1.738), .030, .034, (1, .9, .62)); ear = smin(ear, cone(EP, (.036, 0, 1.722), (.046, .004, 1.660), .036, .056, (1, .26, 1)), .022); ear = smin(ear, cone(EP, (.046, .004, 1.660), (.040, .010, 1.578), .056, .027, (1, .26, 1)), .02)
+glowa = f; f = smin(f, ear, .008); NOSEK = np.array([0, .36, 1.63])
+probka = lambda g, v: g[tuple(np.clip(np.round((v - np.array(lo)) / h).astype(int), 0, np.array(g.shape) - 1).T)]
 def chead(v):
-    c = sp(v); s_ = v * [1, 1, 1]; s_[:, 0] = np.abs(s_[:, 0]); mix = lambda c, k, a: c * (1 - a) + k * a
-    c = mix(c, WHITE, ostro(.012 + .004 * szum(v, 60, 2) - s_[:, 0]) * ostro(v[:, 2] - 1.665))                                                # strzałka
-    w = (s_ - OKO - [.004, 0, .002]) * [1.0, .9, .80]; c = mix(c, SP, ostro(.037 + .011 * szum(v, 90, 1) - np.linalg.norm(w, axis=1)))           # plamy wokół oczu
-    m = ostro(v[:, 1] - .285 + .02 * szum(v, 70, 3), .06) * (.22 + .78 * ostro(s_[:, 0] - .024, .025)) * ostro(v[:, 2] - 1.545, .02)
-    c = mix(c, SP * 1.35 + .012, m * .85)                                                                                                       # szpakowate boki kufy
-    e = ostro(s_[:, 0] - .098 - .30 * np.maximum(0, v[:, 2] - 1.735)) * ostro(.16 - v[:, 1]) * ostro(1.80 - v[:, 2]) * ostro(v[:, 2] - 1.53)
-    ucho = ostro(s_[:, 0] - (.1165 + .02 * np.maximum(0, 1.66 - v[:, 2]))) * (v[:, 1] < .17)[:, None] * ostro(v[:, 2] - 1.54); e = np.maximum(ucho, e * (v[:, 2] > 1.70)[:, None])
-    c = mix(c, SP * 1.05, e); c = mix(c, WHITE * .85, e * ostro(szum(v, 95, 6) - .62, .10))                                                      # uszy z białymi cętkami
+    r = np.random.default_rng(23); s_ = v * [1, 1, 1]; s_[:, 0] = np.abs(s_[:, 0]); mix = lambda c, k, a: c * (1 - a) + k * a; c = np.tile(WHITE, (len(v), 1)); keep = []
+    # łaty: wydłużone w stronę nosa, drobniejsze na kufie, rzadkie na czubku głowy
+    for p in v[r.choice(len(v), 2600, replace=False)]:
+        kufa = p[1] > .235; R_ = .0035 + .0065 * r.random() ** 1.6 if kufa else .0040 + .0125 * r.random() ** 1.8; gap = r.uniform(.006, .014) if kufa else r.uniform(.016, .030) if p[2] > 1.70 or p[1] < .06 else r.uniform(.008, .024)
+        if (abs(p[0]) > .011 or p[2] < 1.66) and all(np.linalg.norm(p - k) > R_ + q_ + gap for k, q_ in keep): keep.append((p, R_))
+    wob = .0011 * szum(v, 210, 5) + .0009 * szum(v, 420, 6)
+    for p, R_ in keep:
+        ax = p - NOSEK; ax = ax / np.linalg.norm(ax); d = v - p; al = d @ ax; dist = np.sqrt(np.maximum((d * d).sum(1) - al * al, 0) + (al / r.uniform(1.25, 1.9)) ** 2); c = mix(c, SP * r.uniform(.85, 1.5), ostro(R_ + wob * (1 + R_ * 110) - dist, .0032))
+    # plamy wokół oczu, schodzące na policzek, i łatka nad brwią
+    for q_, sk, R_ in (((.005, 0, -.006), (.98, .7, .78), .0385), ((.008, 0, -.036), (1.1, .7, .95), .0250), ((-.018, 0, .044), (1.25, .6, .66), .0155), ((.012, 0, .036), (1.0, .6, 1.1), .0170)):
+        c = mix(c, SP * 1.05, ostro(R_ + .0050 * szum(v, 95, 1) + wob * 1.5 - np.linalg.norm((s_ - OKO - q_) * sk, axis=1), .004))
+    # szaro-brązowe nakrapianie przy nosie i na wargach
+    dn = np.linalg.norm((s_ - [0, .352, 1.610]) * [1, 1, 1.05], axis=1); m = ostro(.074 + .010 * szum(v, 90, 3) - dn, .050); c = mix(c, np.array([.115, .062, .044]) * (1 + .45 * szum(v, 520, 9))[:, None].clip(.4, 1.8), m * .86)
+    e = ostro(probka(glowa, v) - .0035, .003) * ostro(.006 - probka(ear, v), .003); c = mix(c, SP * (1.1 + .25 * szum(v, 60, 12))[:, None], e)
+    zyg = ostro(.055 - np.abs(szum(v, 58, 31) + .25 * szum(v, 190, 32)), .05) * ostro(szum(v, 30, 33) - .45, .4); c = mix(c, WHITE * .9, e * zyg)          # jasne „błyskawice” na uszach
     gora, dol = 1.560 + .10 * np.maximum(0, .22 - v[:, 1]), 1.560 - .30 * (v[:, 1] - .13)
     pysk = ostro(gora + .004 - v[:, 2], .006) * ostro(v[:, 2] - dol - .011, .006) * ostro(v[:, 1] - .165, .02) * (s_[:, 0] < .075)[:, None]; return mix(c, np.array([.16, .045, .045]), pysk)
-mesh_sdf('head', 'fur', f, lo, h, chead, .85)
+mesh_sdf('head', 'fur', f, lo, h, chead, 1)
 def kula(mat, col, c, r_, sc_, rot=(0, 0, 0)): bm('head', mat, col, lambda: O.primitive_uv_sphere_add(segments=20, ring_count=12, radius=r_, location=c, scale=sc_, rotation=rot))
 def ring(mat, col, c, R_, r_, d): bm('head', mat, col, lambda: O.primitive_torus_add(major_radius=R_, minor_radius=r_, major_segments=24, minor_segments=8, location=c, rotation=Vector(d).to_track_quat('Z', 'Y').to_euler()))
-kula('leather', NOS, (0, .369, 1.634), .034, (.92, .60, .78))
+kula('leather', NOS, (0, .368, 1.637), .036, (1.10, .62, .74)); kula('leather', NOS, (0, .372, 1.618), .020, (.80, .70, .90))                     # szeroki nos i rynienka pod nim
 for s in (-1, 1):
-    m = Vector((s, 1, 1)); kula('rubber', (.03, .012, .010), (s * .0125, .3875, 1.630), .0066, (1, .6, .8))
+    kula('leather', NOS, (s * .022, .372, 1.630), .019, (1, .75, .88)); kula('rubber', (.018, .007, .006), (s * .0165, .3872, 1.629), .0075, (1.25, .55, .75), (0, s * .5, 0))
     d = Vector((s * OD.x, OD.y, OD.z)); e = Vector((s * OKO[0], OKO[1], OKO[2])); R3 = d.to_track_quat('Z', 'Y').to_euler()
-    kula('leather', (.018, .008, .006), e, .0212, (1, 1, 1)); kula('leather', (.66, .31, .070), e + d * .0066, .0176, (1, 1, .95), R3)           # ciemna gałka, bursztynowa tęczówka
+    kula('leather', (.018, .008, .006), e, .0212, (1, 1, 1)); kula('leather', (.70, .37, .105), e + d * .0060, .0176, (1, 1, .95), R3)           # ciemna gałka, bursztynowa tęczówka
     kula('leather', (.003, .002, .002), e + d * .0178, .0092, (1, 1, .74), R3); kula('glow', (.34, .34, .34), e + d * .0243 + Vector((.0045, 0, .0062)), .0030, (1, 1, 1))   # źrenica i błysk
     kula('leather', SP * .7, e + Vector((0, -.0050, .0070)), .0222, (1.05, 1, .84), (.3, 0, -s * .3))                                             # powieka
 lj, hj = (-.05, .15, 1.44), .0055; Pj = grid(lj, (.05, .39, 1.60), hj); fj = smin(cone(Pj, (0, .19, 1.562), (0, .315, 1.537), .030, .031, (1, 1, .34)), cone(Pj, (0, .315, 1.531), (0, .338, 1.500), .030, .024, (1, .42, 1)), .012); mesh_sdf('head', 'cloth', fj, lj, hj, (.70, .19, .21), .6)   # język
 # gogle na czole, pasek dopasowany do czaszki
-pas_ = np.maximum(np.maximum(czaszka - .005, -(czaszka + .005)), np.abs(P[..., 2] - 1.768 - .10 * (P[..., 1] - .1)) - .0085); mesh_sdf('head', 'leather', pas_, lo, h, (.03, .025, .022), .4)
+pas_ = np.maximum(np.maximum(czaszka - .005, -(czaszka + .005)), np.abs(P[..., 2] - 1.776 - .22 * (P[..., 1] - .1)) - .0085); mesh_sdf('head', 'leather', pas_, lo, h, (.03, .025, .022), .4)
 for s in (-1, 1):
-    d = Vector((s * .20, .52, .83)).normalized(); e = Vector(na_skorze((.040, .07, 1.70), (.05, .42, .90))); e.x *= s; e = e + d * .006
+    d = Vector((s * .20, .40, .90)).normalized(); e = Vector(na_skorze((.040, .04, 1.70), (.05, .30, .95))); e.x *= s; e = e + d * .006
     ring('chrome', (.6, .45, .2), e, .031, .0075, d); cyl('head', 'glow', (.02, .35, .45), e - d * .006, e + d * .003, .028, 0, 20)
 # -- chusta --
 lo, h = (-.2, -.16, 1.36), .008; P = grid(lo, (.2, .26, 1.6), h); rr = np.linalg.norm((P - np.array([0, .05, 0])) * [1, 1, 0], axis=-1); zz = P[..., 2] - 1.475 + .12 * (P[..., 1] - .05); an = np.arctan2(P[..., 1], P[..., 0])
@@ -237,7 +247,9 @@ for (node, mat), os_ in groups.items():
         PS.append(p); NS.append(N_); CS.append(c); IS.append(t + base); base += len(p)
     p, nn, c, t = map(np.concatenate, (PS, NS, CS, IS)); p = (p - PIV[node])[:, [0, 2, 1]] * [1, 1, -1]; nn = nn[:, [0, 2, 1]] * [1, 1, -1]; c = np.clip(c, 0, 1); c[:, :3] = np.sqrt(c[:, :3])
     hdr.append(dict(node=node, mat=mat, verts=len(p), idx=t.size, offset=len(blob))); tri += len(t); b = (nn * 127).round().astype('i1').tobytes()
-    blob += p.astype('<f4').tobytes() + b + b'\0' * (-len(b) % 4) + (c * 255).round().astype('u1').tobytes() + t.astype('<u4').tobytes()
+    # pozycje 16 bitów w pudełku części, indeksy 16 bitów
+    pad = lambda q: q + b'\0' * (-len(q) % 4); assert len(p) < 65536; p0 = p.min(0); sk = float((p - p0).max()) / 65535; hdr[-1].update(p0=[float(q) for q in p0], sk=sk)
+    blob += pad(((p - p0) / sk).round().astype('<u2').tobytes()) + pad(b) + (c * 255).round().astype('u1').tobytes() + pad(t.astype('<u2').tobytes())
 json.dump([__import__('base64').b64encode(blob).decode()], open(A / 'rider-mesh.json', 'w')); json.dump(dict(parts=hdr, pivots={k: [v[0], v[2], -v[1]] for k, v in PIV.items()}), open(A / 'rider.json', 'w')); print('trójkąty', tri, len(blob) // 1024, 'KB')
 # ---- podgląd ----
 if '--preview' in sys.argv:

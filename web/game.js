@@ -58,8 +58,8 @@ RM.scarf = mat('r_scarf', S.RV, S.RIDER, AR, { uM: [.95, 0, 0, 0], uWave: 1 }, {
 for (const n in rinfo.pivots) { N[n] = new pc.Entity(n); N[n].setLocalPosition(...rinfo.pivots[n]); lean.addChild(N[n]); }
 for (const n of ['wheelL', 'wheelR']) trike.addChild(N[n]);
 { const p = rinfo.pivots, w = p.wheelF, f = p.fork; N.fork.addChild(N.wheelF); N.wheelF.setLocalPosition(w[0] - f[0], w[1] - f[1], w[2] - f[2]); const d = p.dog; for (const n of ['head', 'tail', 'scarf']) { N.dog.addChild(N[n]); N[n].setLocalPosition(p[n][0] - d[0], p[n][1] - d[1], p[n][2] - d[2]); } }
-for (const p of rinfo.parts) { let k = p.offset; const pos = new Float32Array(rbin, k, p.verts * 3); k += p.verts * 12; const nr = Float32Array.from(new Int8Array(rbin, k, p.verts * 3), v => v / 127); k = (k + p.verts * 3 + 3) & ~3; const col = new Uint8Array(rbin, k, p.verts * 4); k += p.verts * 4;
-  const m = new pc.Mesh(dev); m.setPositions(pos); m.setNormals(nr); m.setColors32(col); m.setIndices(new Uint32Array(rbin, k, p.idx)); m.update(); add(N[p.node], m, p.node === 'scarf' ? RM.scarf : RM[p.mat], [world.id]); }
+for (const p of rinfo.parts) { let k = p.offset; const pos = Float32Array.from(new Uint16Array(rbin, k, p.verts * 3), (v, i) => v * p.sk + p.p0[i % 3]); k = (k + p.verts * 6 + 3) & ~3; const nr = Float32Array.from(new Int8Array(rbin, k, p.verts * 3), v => v / 127); k = (k + p.verts * 3 + 3) & ~3; const col = new Uint8Array(rbin, k, p.verts * 4); k += p.verts * 4;
+  const m = new pc.Mesh(dev); m.setPositions(pos); m.setNormals(nr); m.setColors32(col); m.setIndices(new Uint16Array(rbin, k, p.idx)); m.update(); add(N[p.node], m, p.node === 'scarf' ? RM.scarf : RM[p.mat], [world.id]); }
 
 // deszcz
 function quads(n) { const p = [], u = [], i = []; for (let k = 0; k < n; k++) { const a = [Math.random(), Math.random(), Math.random()]; for (const q of [[0, 0], [1, 0], [1, 1], [0, 1]]) { p.push(...a); u.push(...q); } i.push(k * 4, k * 4 + 1, k * 4 + 2, k * 4, k * 4 + 2, k * 4 + 3); } const m = new pc.Mesh(dev); m.setPositions(p); m.setUvs(0, u); m.setIndices(i); m.update(); return m; }
