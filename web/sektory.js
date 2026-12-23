@@ -10,7 +10,7 @@ export const CELE = { pogodna: ['Pogodna', -332, 1250], narvil: ['Hotel Narvil',
 /** odcinki, wokół których wolno latać, z promieniem */
 export const KORYTARZE = { narvil: [[165, 10, 110, -700, 340], [110, -700, -20, -1350, 340], [-20, -1350, -380, -1740, 330]], zatoka: [[250, 60, 200, 1000, 300], [200, 1000, 90, 1980, 330], [-221, 1100, -190, 1900, 260]] };
 const OPIS = {
-  zatoka: { nazwa: 'zatoka', rzekaDo: 480, pl: 'Cichą Zatokę', miejsce: ['Cicha Zatoka', [61, 2034, 3.107]], wSekt: (x, z) => x < 462 && x >= -260 && (z <= -1424 || z <= -308 && x >= -126) && z > -2170, kamera: c => c.z < -300, blisko: c => c.z < -100,
+  zatoka: { nazwa: 'zatoka', pomaranczowe: true, rzekaDo: 480, pl: 'Cichą Zatokę', miejsce: ['Cicha Zatoka', [61, 2034, 3.107]], wSekt: (x, z) => x < 462 && x >= -260 && (z <= -1424 || z <= -308 && x >= -126) && z > -2170, kamera: c => c.z < -300, blisko: c => c.z < -100,
     kiedy: (x, z, leci) => -z > (leci ? 420 : x > -120 ? 150 : 780), usun: (x, z) => z < -315 && x > -126, gdzie: (x, z) => -z > 1900 ? x < -120 ? 'Rondo Pileckiego' : -z > 2040 && x > 75 ? 'Most na Narwi' : 'Cicha Zatoka' : x < -120 ? 'Pułtuska' : 'Brzeg Narwi' },
   pogodna: { nazwa: 'pogodna', pl: 'Pogodną', miejsce: ['Pogodna', [-324.5, 1252.2, -1.257]], wSekt: (x, z) => x < -126 && x >= -480 && z < -4, kamera: c => c.x < -118, blisko: c => c.x < 130 && Math.abs(c.x + 230) < 480 && -c.z > -260 && -c.z < 1900, mapaDo: -130,
     kiedy: (x, z, leci, czek, touch) => x < 40 && Math.abs(z) < 1500 || leci || !touch && czek > 2, usun: (x, z, w, d) => w <= -129.5 && x >= -560 && -z >= -12 && d(x, z) <= 62, gdzie: (x, z) => -z > 1206 ? x < -353 && -z > 1275 ? 'Wiosenna' : 'Pogodna' : -z < 45 && x > -232 ? '11 Listopada' : 'Pułtuska' },
