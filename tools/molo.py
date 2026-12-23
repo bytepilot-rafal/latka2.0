@@ -56,7 +56,7 @@ def trap(yg, yd, zg):
         tube('metal', [pt_(x, 0, -.08), pt_(x, 1, -.05)], .07, OCYNK, 6, .4); tube('metal', [pt_(x, .015, .0), pt_(x, .0, .85), pt_(x, .03, .98), pt_(x, .97, .98), pt_(x, 1.02, .88), pt_(x, 1.02, .5), pt_(x, .99, .42), pt_(x, .02, .42)], .035, OCYNK, 7, .4)
         z_ = [0, .14, .3, .46, .62, .78, .94]; [tube('metal', [pt_(x, a, 0 if k % 2 == 0 else .97), pt_(x, b, .97 if k % 2 == 0 else 0)], .028, OCYNK, 6, .35) for k, (a, b) in enumerate(zip(z_, z_[1:]))]; tube('metal', [(x - .05, yd, PZ + .08), (x + .05, yd, PZ + .08)], .085, (.03, .03, .03), 9, .4)
     box('metal', GX0 + .25, GX1 - .25, *sorted((yd - sg * .1, yd + sg * .9)), PZ + .005, PZ + .02, (.62, .64, .66), 'd', dens=.8)
-trap(224.0, 218.0, MZ); trap(194.0, 200.0, SZ_)
+_od = len(Q); trap(224.0, 218.0, MZ); trap(194.0, 200.0, SZ_)
 A0, A1_ = 198.6, 219.4; deskiy(GX0, GX1, A0, A1_, lambda y: PZ, .145)
 for x in (GX0, GX1): s = -1 if x == GX0 else 1; box('deck', *sorted((x, x + s * .14)), A0, A1_, PZ - .3, PZ + .03, BELKA, dens=.6); [tube('metal', [(x + s * .07, y - .16, PZ + .05), (x + s * .07, y - .1, PZ + .13), (x + s * .07, y + .1, PZ + .13), (x + s * .07, y + .16, PZ + .05)], .025, (.3, .31, .32), 5, .3) for y in (203, 208.5, 214)]
 for y in (A0, A1_): box('deck', GX0, GX1, y - .07, y + .07, PZ - .3, PZ + .02, BELKA, dens=.5)
@@ -66,20 +66,23 @@ x, y = GX0 - .1, 216.4; tube('metal', [(x, y, PZ - .3), (x, y, PZ + 2.9)], .03, 
 for s in (-1, 1):
     with ramka(x, y + s * .026, PZ + 2.6, s * math.pi / 2): [box('plaster', 0, .004, *k, (1.4, .05, .04), 'l', dens=1) for k in ((-.3, .3, .34, .4), (-.3, .3, -.4, -.34), (-.3, -.25, -.4, .4), (.25, .3, -.4, .4))]; napis3d('P', .004, 0, .55, (.04, .04, .04), False)
 for t in (-1, 1): tube('metal', [(304.6, 198.8, .3), (302.6, 196.6, -.05)] if t < 0 else [(308.3, 219, .3), (309.6, 222, -.05)], .03, (.22, .13, .09), 5, .3)
-deskiy(SX0 - .2, SX1, *PSY, lambda x: float(np.interp(x, [SX0, SX1], [SR, SZ_])), .16, KOMP, 'y'); deskiy(SX1, 303, *PSY, lambda x: SZ_, .16, KOMP, 'y'); deskiy(303, 313, 188, 194, lambda x: SZ_, .16, KOMP, 'y'); box('plaster', 303, 313, 188, 194, SZ_ - .34, SZ_ - .02, tuple(v * .8 for v in BETO), 'u', dens=.4)
+DYN.append(dict(t='most', od=_od, do=len(Q))); deskiy(SX0 - .2, SX1, *PSY, lambda x: float(np.interp(x, [SX0, SX1], [SR, SZ_])), .16, KOMP, 'y'); deskiy(SX1, 303, *PSY, lambda x: SZ_, .16, KOMP, 'y'); deskiy(303, 313, 188, 194, lambda x: SZ_, .16, KOMP, 'y'); box('plaster', 303, 313, 188, 194, SZ_ - .34, SZ_ - .02, tuple(v * .8 for v in BETO), 'u', dens=.4)
 for y, s in ((PSY[0], -1), (PSY[1], 1)): q('deck', [(SX0, y, SR - .4), (SX1, y, SZ_ - .34), (SX1, y, SZ_ - .01), (SX0, y, SR - .01)], (0, s, 0), BELKA, dens=.5); q('deck', [(SX1, y, SZ_ - .34), (303, y, SZ_ - .34), (303, y, SZ_ - .01), (SX1, y, SZ_ - .01)], (0, s, 0), BELKA, dens=.5)
 for x in (292.4, 296, 299.6): podpora(x, 192.5, SZ_, 1.8)
 for x in (304.2, 308, 311.8): podpora(x, 191, SZ_, 4.4)
 porecz([(SX0 + .1, PSY[1], SR), (SX1, PSY[1], SZ_), (303, PSY[1], SZ_), (GX0 - .1, 194, SZ_)]); porecz([(SX0 + .1, PSY[0], SR), (SX1, PSY[0], SZ_), (303, PSY[0], SZ_), (303, 188, SZ_), (313, 188, SZ_), (313, 194, SZ_), (GX1 + .1, 194, SZ_)])
 # ================= światło, neony, banery =================
-def biala_lampa(x, y, z, c=CIEPL, moc=900): tube('metal', [(x, y, z), (x, y, z + .03), (x, y, z + .05), (x, y, z + .1), (x, y, z + 1.2), (x, y, z + 4.8)], [.17, .17, .11, .085, .08, .045], (.95, .95, .95), 9, .5); tube('metal', [(x, y, z + 4.93), (x, y, z + 4.96), (x, y, z + 5.03), (x, y, z + 5.08)], [.36, .40, .26, .04], (.95, .95, .95), 14, .4); tube('glow', [(x, y, z + 4.93), (x, y, z + 4.86), (x, y, z + 4.8)], [.3, .28, .06], c + (1.2,), 10, 0); light((x, y, z + 4.7), None, .2, .2, c, moc)
+def biala_lampa(x, y, z, c=CIEPL, moc=900):
+  with ramka(x, y, z), czesc('lampa', h=5.1, sw=(0, 0, 4.7)): x = y = z = 0; tube('metal', [(x, y, z), (x, y, z + .03), (x, y, z + .05), (x, y, z + .1), (x, y, z + 1.2), (x, y, z + 4.8)], [.17, .17, .11, .085, .08, .045], (.95, .95, .95), 9, .5); tube('metal', [(x, y, z + 4.93), (x, y, z + 4.96), (x, y, z + 5.03), (x, y, z + 5.08)], [.36, .40, .26, .04], (.95, .95, .95), 14, .4); tube('glow', [(x, y, z + 4.93), (x, y, z + 4.86), (x, y, z + 4.8)], [.3, .28, .06], c + (1.2,), 10, 0); light((x, y, z + 4.7), None, .2, .2, c, moc)
 for x, y, z_ in ((305.2, 193.6, SZ_), (303.1, 191.0, SZ_), (295.5, 194.12, SZ_)): light((x, y, z_ + 3.2), (0, 0, -1), .5, .5, CIEPL, 260)      # odbite światło lamp na pomostach
 for y in (227, 238): light((304.4, y, MZ + 4.6), (0, 0, -1), .8, .8, CIEPL, 420)
 for y in (202, 208.5, 215): light((306.5, y, PZ + 3.4), (0, 0, -1), .6, .6, CIEPL, 200)
 for x, y in ((WX1 + .5, YN + .2), (WX1 + .5, YS - .2)): biala_lampa(x, y, MZ)
 for y in (oy(xk) - 3.1, oy(xk) + 3.1): biala_lampa(XE + .2, y, MZ)
 biala_lampa(312.8, 188.3, SZ_, CIEPL, 700); biala_lampa(292.2, 194.25, SZ_, CIEPL, 700)
+_od = len(Q)
 for x, y, z in ((GX0 - .1, 203.4, PZ), (GX1 + .1, 209, PZ), (GX0 - .1, 215, PZ), (GX1 + .1, 217.6, PZ)): tube('metal', [(x, y, z - .2), (x, y, z + .62), (x, y, z + .64)], [.05, .05, .08], (.05, .05, .055), 8, .4); tube('glow', [(x, y, z + .64), (x, y, z + .76)], .06, CIEPL + (1.0,), 8, 0); tube('metal', [(x, y, z + .76), (x, y, z + .8)], [.09, .02], (.05, .05, .055), 8, .3); light((x, y, z + .72), None, .08, .08, CIEPL, 60)      # niskie lampki prowadzą po kładce
+DYN.append(dict(t='most', od=_od, do=len(Q)))
 for x, y, i_s, w, zz in ((XE - .2, 239.6, 0, 1.35, .5), (XE - .2, oy(xk), 16, 3.2, 1.9)):
     m_ = SIGNS[i_s]; h = w / m_['asp']; u0, v0, u1, v1 = m_['uv']
     for n_ in (-1, 1): a, b = (y + w / 2, y - w / 2) if n_ < 0 else (y - w / 2, y + w / 2); q('sign', [(x + n_ * .1, a, MZ + zz), (x + n_ * .1, b, MZ + zz), (x + n_ * .1, b, MZ + zz + h), (x + n_ * .1, a, MZ + zz + h)], (n_, 0, 0), (1, .2, 0), [(u0, v1), (u1, v1), (u1, v0), (u0, v0)], dens=0)
@@ -101,7 +104,8 @@ palisada([(285.3, YN + .4), (276, 236.9), (264, 237.6), (250, 238.4)]); palisada
 def lawab(x, y, a, dl=2.0, c=(.85, .32, .26)):
     with ramka(x, y, g1(x, y), a): [box('plaster', -.25, .25, *sorted((s * (dl / 2 - .3), s * dl / 2)), -.1, .46, BETO, 'd', dens=.7) for s in (-1, 1)]; [box('deck', -.23 + k * .12, -.13 + k * .12, -dl / 2 + .05, dl / 2 - .05, .46, .5, tuple(v * 1.4 for v in c), dens=.6) for k in range(4)]
 def koszb(x, y):
-    z = g1(x, y); [box('deck', x - .24 + k * .12, x - .14 + k * .12, y - .26, y + .26, z + .06, z + .85, (.8, .42, .3), dens=.4) for k in range(4)]; box('plaster', x - .28, x + .28, y - .22, y + .22, z, z + .88, (.75, .66, .55), 'd', dens=.5); box('metal', x - .2, x + .2, y - .16, y + .16, z + .88, z + .9, (.02, .02, .02), dens=.3)
+    z = g1(x, y)
+    with czesc('kosz', (x, y - .24, z), (x, y + .24, z), .9, w=.5): [box('deck', x - .24 + k * .12, x - .14 + k * .12, y - .26, y + .26, z + .06, z + .85, (.8, .42, .3), dens=.4) for k in range(4)]; box('plaster', x - .28, x + .28, y - .22, y + .22, z, z + .88, (.75, .66, .55), 'd', dens=.5); box('metal', x - .2, x + .2, y - .16, y + .16, z + .88, z + .9, (.02, .02, .02), dens=.3)
 for x, y, a in ((281.6, 236.0, math.pi / 2), (279.2, 236.1, math.pi / 2), (275.4, 236.3, math.pi / 2), (273.0, 236.4, math.pi / 2), (266, 236.8, math.pi / 2), (282.4, 217.5, 0), (282.4, 208, .1)): lawab(x, y, a)
 for x, y in ((283.7, 236.0), (277.3, 236.2), (270.6, 236.6), (282.5, 220), (282.7, 205.6)): koszb(x, y)
 def maszt(x, y, h, kol=None):
@@ -134,7 +138,7 @@ grazele(297.5, 209, 6.5, 8, 520); grazele(296, 226, 5, 3.4, 170); grazele(296, 2
 for k in range(16): x, y = 293.4 + rnd_(-1.1, 1.1), 227.6 + rnd_(-.8, .8); [tube('metal', [(x + rnd_(-.3, .3), y + rnd_(-.3, .3), -.2), (x + rnd_(-.6, .6), y + rnd_(-.6, .6), rnd_(1.0, 1.9))], [.013, .004], (.35, .42, .16), 3, .12) for _ in range(6)]      # kępa sitowia przy molo
 def rower(x, y, a, c=(.12, 1.0, .12)):
     """rower wodny"""
-    with ramka(x, y, max(.02, g1(x, y)), a):
+    with ramka(x, y, max(.02, g1(x, y)), a), czesc('rower', (-1.2, 0, 0), (1.3, 0, 0), 1.1, w=1.3):
         for s in (-1, 1): tube('plaster', [(-1.3, s * .5, .3), (-1.15, s * .5, .22), (1.0, s * .5, .22), (1.45, s * .5, .4)], [.05, .22, .22, .04], (1.4, 1.35, 1.2), 8, .6); box('plaster', -.75, -.2, *sorted((s * .1, s * .68)), .5, .62, c, dens=.7); q('plaster', [(-.75, s * .1, .6), (-.75, s * .68, .6), (-.98, s * .62, 1.12), (-.98, s * .16, 1.12)], (1, 0, .3), c, dens=.7); q('plaster', [(-.8, s * .1, .6), (-.8, s * .68, .6), (-1.03, s * .62, 1.12), (-1.03, s * .16, 1.12)], (-1, 0, -.3), c, dens=.7)
         box('plaster', -1.1, 1.05, -.62, .62, .38, .5, c, dens=.7); tube('plaster', [(1.0, 0, .45), (.8, 0, .85), (.55, 0, .88)], [.16, .1, .03], c, 6, .5)
 rower(288.4, 214.5, .6); rower(287.9, 218.4, .9, (1.4, .6, .04)); rower(287.6, 222, .5, (.05, .4, 1.3))

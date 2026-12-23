@@ -65,15 +65,17 @@ for w_ in ((216, 218, 213.4, 214.6), (221, 236, 212.9, 214.3), (239, 244, 212.6,
 for k, x in enumerate((217.5, 220.4, 223.2, 226.1, 231.0)): farba([(x - 1.42, 205.3), (x - 1.34, 205.3), (x - 1.34, 200.6), (x - 1.42, 200.6)]); auto(x, 202.7, g1(x, 202.7) + .02, -math.pi / 2, [(.02, .02, .03), (.25, .28, .33), (.6, .6, .58), (.03, .06, .14), (.05, .05, .06)][k])
 zz = g1(210, 199.5); [box('metal', a, a + .12, b, b + .12, zz - .4, zz + 2.2, (.2, .1, .07), dens=.4) for a in (206.6, 210, 213.3) for b in (197.4, 201.2)]; box('metal', 206.6, 213.4, 197.4, 197.5, zz, zz + 2.1, (.24, .13, .09), dens=.5); q('metal', [(206.2, 196.9, zz + 2.2), (213.9, 196.9, zz + 2.2), (213.9, 201.9, zz + 2.5), (206.2, 201.9, zz + 2.5)], (0, 0, 1), (.5, .07, .05), dens=.6); box('metal', 206.2, 213.9, 201.8, 201.95, zz + 2.32, zz + 2.52, (.42, .06, .05), dens=.4)
 def tuja(x, y, h):
-    zz = g1(x, y); pr = [(.0, .10), (.12, .125), (.4, .13), (.7, .10), (.9, .05), (1, .008)]; tube('grass', [(x, y, zz - .2 + h * a) for a, _ in pr], [h * b * .85 for _, b in pr], (.3, .46, .26), 9, .4)
-    for _ in range(int(h * 15 + 8)): a, t = R.uniform(0, 6.28), R.uniform(0, .93); r = np.interp(t, [k[0] for k in pr], [k[1] for k in pr]) * h; c, s = math.cos(a), math.sin(a); g_ = R.uniform(.7, 1.3); kepa((x + c * r * .72, y + s * r * .72, zz + h * t - .1), .16 + .028 * h, (c, s, .2), (.075 * g_, .125 * g_, .04 * g_), 2, (c * .95, s * .95, .3), (c * .35, s * .35, 1))
+    zz = g1(x, y); pr = [(.0, .10), (.12, .125), (.4, .13), (.7, .10), (.9, .05), (1, .008)]; tube('grass', [(x, y, zz - .2 + h * a) for a, _ in pr], [h * b * .74 for _, b in pr], (.10, .16, .08), 9, .4)
+    for _ in range(int(h * 58 + 30)): a, t = R.uniform(0, 6.28), R.uniform(0, 1) ** 1.25 * .95; r = np.interp(t, [k[0] for k in pr], [k[1] for k in pr]) * h; c, s = math.cos(a), math.sin(a); g_ = R.uniform(.7, 1.3); kepa((x + c * r * .72, y + s * r * .72, zz + h * t - .1), .13 + .020 * h, (c, s, .2), (.075 * g_, .125 * g_, .04 * g_), 2, (c * .95, s * .95, .3), (c * .35, s * .35, 1))
 tuja(214.8, 199.0, 8.5); tuja(227.5, 199.6, 4.6); tuja(229, 199.8, 5.2)
 # --- plac zabaw: piasek, niski płotek, czerwona rama z natryskiem, zjeżdżalnia ---
 def plotek(p, h=.75, c=(.16, .09, .07)):
     for a, b in zip(p, p[1:]):
         n = max(1, round(math.dist(a, b) / 2)); P_ = [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(n + 1)]; P_ = [(*k, g1(*k)) for k in P_]
-        for u, v in zip(P_, P_[1:]): [tube('metal', [(u[0], u[1], u[2] + t), (v[0], v[1], v[2] + t)], .028, c, 5, .3) for t in (h * .5, h)]
-        for u in P_: tube('metal', [(u[0], u[1], u[2] - .2), (u[0], u[1], u[2] + h + .05)], .035, c, 5, .3)
+        for k, (u, v) in enumerate(zip(P_, P_[1:])):
+            with czesc('plot', u, v, h):
+                for t in (h * .5, h): tube('metal', [(u[0], u[1], u[2] + t), (v[0], v[1], v[2] + t)], .028, c, 5, .3)
+                for w in ((u, v) if k == n - 1 else (u,)): tube('metal', [(w[0], w[1], w[2] - .2), (w[0], w[1], w[2] + h + .05)], .035, c, 5, .3)
 plotek([(214, 216), (243, 215.6), (243, 230.5), (212, 231), (211, 219.5)])
 zz = g1(235, 220); POM = (.95, .13, .03); [tube('metal', [(235 + s * 1.3, 220, zz - .2), (235 + s * 1.3, 220, zz + 2.0), (235 + s * 1.0, 220, zz + 2.4), (235, 220, zz + 2.5)], .09, POM, 9, .5) for s in (-1, 1)]
 zz = g1(218, 224); [tube('metal', [(a, b, zz - .2), (a, b, zz + 2.6)], .05, (.05, .2, .6), 6, .4) for a in (217, 218.2) for b in (223.4, 224.6)]; box('metal', 217, 218.2, 223.4, 224.6, zz + 1.2, zz + 1.28, (.6, .5, .3), dens=.5); polac((216.8, 223.2, zz + 2.6), (218.4, 223.2, zz + 2.6), (218.4, 224, zz + 3.2), (216.8, 224, zz + 3.2), (.03, .16, .6, 1)); polac((218.4, 224.8, zz + 2.6), (216.8, 224.8, zz + 2.6), (216.8, 224, zz + 3.2), (218.4, 224, zz + 3.2), (.03, .16, .6, 1))
@@ -128,7 +130,7 @@ def napis3d(t, x, z_, h, col, dwa=True, sw=None):
 x, y, a = rowno(RET, 9.2, 5.3); tablica(x, y, a + math.pi / 2)
 def znak(x, y, a, rodz, h=2.5):
     """znak drogowy przodem w kierunku a"""
-    with ramka(x, y, g1(x, y), a):
+    with ramka(x, y, g1(x, y), a), czesc('znak', (0, -.12, 0), (0, .12, 0), h + .3):
         tube('metal', [(-.04, 0, -.2), (-.04, 0, h + .3)], .03, (.55, .56, .58), 7, .4); N_ = (1.7, 1.7, 1.65); pl_ = lambda p, c, k=0: q('plaster', [(.012 + .004 * k, *u) for u in p], (1, 0, 0), c, dens=2)
         if rodz in 'PA':
             box('metal', -.012, .01, -.31, .31, h - .31, h + .31, (.5, .5, .52), dens=.5); pl_([(-.3, h - .3), (.3, h - .3), (.3, h + .3), (-.3, h + .3)], (.05, .28, 1.0)); r_ = lambda a0, a1, b0, b1: pl_([(a0, h + b0), (a1, h + b0), (a1, h + b1), (a0, h + b1)], N_, 1)

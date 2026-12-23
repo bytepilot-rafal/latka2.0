@@ -81,7 +81,7 @@ STREFY += [(UL, 'asphalt', (1, 1, 1)), (CHO, 'paving', CZ)]
 laczne = KOR; wyn = []
 for a, m, c in STREFY:
     b = a.difference(laczne); laczne = laczne.union(a); wyn.append((b, m, c))
-OBSZ = OS.buffer(75).union(sbox(-90, -120, 130, 90)); wyn.append((OBSZ.difference(laczne), 'grass', (1.9, 1.75, 1.9)))
+OBSZ = unary_union([OS.buffer(75), sbox(-90, -120, 130, 90)] + [LineString(r['p']).buffer(26) for r in D['drogi'] if r['n'] == 'świętego Wojciecha']); wyn.append((OBSZ.difference(laczne), 'grass', (1.9, 1.75, 1.9)))
 def ukladaj(pol, mat, col, d, dn):
     x0, y0, x1, y1 = pol.bounds
     for gx in np.arange(math.floor(x0 / d) * d, x1, d):
@@ -396,7 +396,7 @@ kosciol(); print('kościół', len(Q), flush=True)
 wolne = unary_union([BUD[i] for i in range(len(BUD)) if BUD[i].distance(OS) < 30]).buffer(.5); shapely.prepare(wolne)
 def lampa_b(x, y, z, kat, c):
     """szara latarnia z bulwaru: wygięty trzon i klosz jak dzwon"""
-    with ramka(x, y, z, kat): tube('metal', [(0, 0, -.2), (0, 0, 4.6)] + [(.6 - .6 * math.cos(t), 0, 4.6 + .6 * math.sin(t)) for t in (.5, 1, 1.6, 2.2, 2.8, 3.14)], .045, (.5, .52, .54), 7, .3); tube('metal', [(1.2, 0, 4.62), (1.2, 0, 4.45), (1.2, 0, 4.2)], [.06, .1, .3], (.6, .62, .64), 10, .3); tube('glow', [(1.2, 0, 4.2), (1.2, 0, 4.1), (1.2, 0, 4.02)], [.2, .17, .02], c + (1.3,), 8, 0); light((1.2, 0, 3.95), None, .16, .16, c, 1500)
+    with ramka(x, y, z, kat), czesc('lampa', h=5.2, sw=(1.2, 0, 4.1)): tube('metal', [(0, 0, -.2), (0, 0, 4.6)] + [(.6 - .6 * math.cos(t), 0, 4.6 + .6 * math.sin(t)) for t in (.5, 1, 1.6, 2.2, 2.8, 3.14)], .045, (.5, .52, .54), 7, .3); tube('metal', [(1.2, 0, 4.62), (1.2, 0, 4.45), (1.2, 0, 4.2)], [.06, .1, .3], (.6, .62, .64), 10, .3); tube('glow', [(1.2, 0, 4.2), (1.2, 0, 4.1), (1.2, 0, 4.02)], [.2, .17, .02], c + (1.3,), 8, 0); light((1.2, 0, 3.95), None, .16, .16, c, 1500)
 LAMP = np.arange(7, LEN - 30, 14); bl = lambda i, t: rog(i, t)
 for k, s in enumerate(LAMP):
     i = idx(s); sd = 1 if k % 2 and s < SBU - 8 else -1; w = HW[i] + .45 if CH[i] > .9 else HW[i] + CH[i] + .35; x, y, z = rog(i, sd * w, .1); c = (1, .78, .5) if k % 3 else (.6, .82, 1); kat = math.atan2(-sd * -T[i][0], -sd * T[i][1])
@@ -419,9 +419,11 @@ def plot(od, do, s, w, rodz):
                 KZ = [(.42, .62, .36), (.34, .52, .3), (.55, .68, .36)]; h = R.uniform(1.25, 1.4); box('grass', SW - .24, SW + .24, 0, L, -.4, h - .08, (.17, .25, .14), 'd', dens=.3); listki(SW - .32, SW + .32, 0, L, .02, h + .02, KZ, 9999, .105)
             elif rodz == 'mur': box('plaster', SW - .1, SW + .1, 0, L, -.5, 1.0, (1.45, 1.4, 1.25), dens=.5); box('roof', SW - .2, SW + .2, 0, L, 1.0, 1.08, dens=.4); box('brick', SW - .2, SW + .2, -.2, .2, -.5, 1.4, dens=.5)
             elif rodz == 'siatka':
-                box('plaster', SW - .08, SW + .08, 0, L, -.5, .3, (1, 1, 1), dens=.4); tube('metal', [(SW, 0, .2), (SW, 0, 1.5)], .035, (.08, .1, .09), 5, .3)
-                for h in (.45, 1.4): tube('metal', [(SW, 0, h), (SW, L, h)], .02, (.08, .1, .09), 4, .2)
-                for y in np.arange(.15, L, .16): box('metal', SW - .008, SW + .008, float(y) - .008, float(y) + .008, .45, 1.45, (.08, .1, .09), 'udrb', dens=.12)
+                box('plaster', SW - .08, SW + .08, 0, L, -.5, .3, (1, 1, 1), dens=.4)
+                with czesc('plot', (SW, 0, .3), (SW, L, .3), 1.2):
+                    tube('metal', [(SW, 0, .2), (SW, 0, 1.5)], .035, (.08, .1, .09), 5, .3)
+                    for h in (.45, 1.4): tube('metal', [(SW, 0, h), (SW, L, h)], .02, (.08, .1, .09), 4, .2)
+                    for y in np.arange(.15, L, .16): box('metal', SW - .008, SW + .008, float(y) - .008, float(y) + .008, .45, 1.45, (.08, .1, .09), 'udrb', dens=.12)
             elif rodz == 'krzewy':
                 for _ in range(3): y, x, h, wk = R.uniform(.3, L - .3), R.uniform(-.6, .8), R.uniform(.45, .85), R.uniform(.3, .5); c = R.choice([(1.5, .75, .42), (1.2, .55, .35), (1.3, 1.0, .5), (.7, .75, .4)]); listki(SW + x - wk, SW + x + wk, y - wk, y + wk, 0, h, [c], 40, .15); tube('grass', [(SW + x, y, -.3), (SW + x, y, h * .6), (SW + x, y, h * .95)], [wk * .8, wk * .8, .1], tuple(v * .5 for v in c), 7, .3)
 RODZ = ['zywoplot', 'siatka', 'mur', 'zywoplot', 'siatka']; i = idx(SB + 12); k = 0

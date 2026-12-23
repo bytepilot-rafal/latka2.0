@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 _z = (Path(__file__).parent / 'rider.py').read_text(); _a, _b = _z.index('RED, BLK'), _z.index('# ---- AO do wierzchołków ----'); exec(_z[:_a])
 from PIL import Image, ImageDraw
-PIV = {}; TYPY = ['hatch', 'kombi', 'suv', 'lodka', 'lodkap', 'zagl', 'pan', 'pani', 'kaptur', 'pacholek', 'kosz', 'karton', 'skrzynka', 'pilka']; OX = {n: 12. * i for i, n in enumerate(TYPY)}
+PIV = {}; TYPY = ['hatch', 'kombi', 'suv', 'lodka', 'lodkap', 'zagl', 'pan', 'pani', 'kaptur', 'pacholek', 'kosz', 'karton', 'skrzynka', 'pilka', 'potykacz', 'krzeslo', 'stolik', 'donica', 'kubel', 'zapora', 'paleta', 'gazety']; OX = {n: 12. * i for i, n in enumerate(TYPY)}
 def przesun(od, dx):      # gotowe części typu na własne miejsce, żeby cień w zagłębieniach liczył się osobno
     for o in WSZ[od:]: o.data.transform(Matrix.Translation((dx, 0, 0)))
 def siatka(node, mat, V, F, col): me = bpy.data.meshes.new(node); me.from_pydata([tuple(map(float, v)) for v in V], [], F); return obj(node, mat, me, col)
@@ -154,15 +154,44 @@ def skrzynka(n):
         for t in (-1, 1): cube(n, 'lakb', c, (s * .19, t * .14, .135), (.03, .03, .27), .004)
 def pilka(n):
     bm(n, 'lakb', (1, 1, 1), lambda: O.primitive_uv_sphere_add(segments=24, ring_count=14, radius=.19, location=(0, 0, .19))); me = WSZ[-1].data; v = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', v); v = v.reshape(-1, 3); a = np.floor((np.arctan2(v[:, 1], v[:, 0]) + math.pi) / (2 * math.pi) * 5.999).astype(int) % 6; c = np.ones((len(v), 4), np.float32); c[:, :3] = np.array([(.75, .75, .73), (.70, .03, .03), (.75, .75, .73), (.03, .12, .5), (.75, .75, .73), (.75, .45, .02)])[a]; me.color_attributes['Col'].data.foreach_set('color', c.ravel())
+def potykacz(n):
+    """składana tablica przed sklepem: dwie płyty oparte o siebie"""
+    for s in (-1, 1):
+        cube(n, 'lakb', (.10, .06, .035), (0, s * .14, .44), (.56, .025, .90), .006, (s * .30, 0, 0)); cube(n, 'lakb', (.022, .026, .024), (0, s * .152, .46), (.48, .022, .74), .002, (s * .30, 0, 0))
+        for k, (w, c) in enumerate(((.34, (.75, .55, .08)), (.40, (.7, .7, .68)), (.30, (.7, .7, .68)), (.36, (.7, .7, .68)), (.22, (.75, .10, .06)))): z = .72 - k * .12; cube(n, 'lakb', c, ((-1) ** k * .02, s * (.152 + .0125 - (z - .46) * .309), z), (w, .004, .035 if k else .055), 0, (s * .30, 0, 0))
+    for x in (-.24, .24): cyl(n, 'chrome', (.4, .4, .42), (x, -.12, .5), (x, .12, .5), .006, 0, 6)
+def krzeslo(n):
+    M_ = (.03, .032, .035); dr = (.30, .16, .07)
+    for s in (-1, 1): path(n, 'chrome', M_, [(s * .20, .20, 0), (s * .20, .19, .45), (s * .20, -.18, .46), (s * .20, -.25, .86)], .013); path(n, 'chrome', M_, [(s * .20, -.24, 0), (s * .20, -.19, .45)], .013)
+    for k in range(6): cube(n, 'lakb', dr, (0, .17 - k * .068, .475), (.42, .056, .018), .004)
+    for k in range(3): cube(n, 'lakb', dr, (0, -.215 - k * .012, .62 + k * .09), (.42, .016, .062), .004, (.13, 0, 0))
+def stolik(n):
+    cyl(n, 'chrome', (.03, .032, .035), (0, 0, 0), (0, 0, .025), .24, .006, 28); cyl(n, 'chrome', (.03, .032, .035), (0, 0, .02), (0, 0, .71), .032, 0, 16); cyl(n, 'lakb', (.28, .15, .07), (0, 0, .71), (0, 0, .74), .36, .006, 40); torus(n, 'chrome', (.4, .4, .42), (0, 0, .725), .362, .010, 'Z', 40, 6); cyl(n, 'lakb', (.55, .05, .03), (.12, .08, .74), (.12, .08, .80), .032, 0, 14); cube(n, 'lakb', (.6, .6, .58), (-.1, -.02, .743), (.14, .20, .004), 0, (0, 0, .4))
+def donica(n):
+    cube(n, 'lakb', (.10, .105, .11), (0, 0, .21), (.42, .42, .42), .012); cube(n, 'lakb', (.02, .015, .01), (0, 0, .418), (.36, .36, .01), 0); rr = np.random.default_rng(5)
+    for _ in range(46): a, q_, z_ = rr.uniform(0, 6.28), rr.uniform(0, .17), rr.uniform(.44, .86); q_ *= 1.25 - abs(z_ - .62) * 1.6; c = (.035, .085, .025) if rr.random() < .75 else (.40, .05, .10); bm(n, 'tkan', tuple(v * rr.uniform(.6, 1.4) for v in c), lambda: O.primitive_ico_sphere_add(subdivisions=1, radius=float(rr.uniform(.035, .07)), location=(float(q_ * math.cos(a)), float(q_ * math.sin(a)), float(z_)), scale=(1, 1, .7)))
+def kubel(n):
+    """pojemnik na odpady na dwóch kółkach; korpus w kolorze egzemplarza"""
+    V = [(-.24, -.24, .06), (.24, -.24, .06), (.24, .22, .06), (-.24, .22, .06), (-.29, -.30, .98), (.29, -.30, .98), (.29, .29, .98), (-.29, .29, .98)]; me = bpy.data.meshes.new('k'); me.from_pydata(V, [], [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]); o = bpy.data.objects.new('k', me); sc.collection.objects.link(o); m = o.modifiers.new('b', 'BEVEL'); m.width = .035; m.segments = 3; me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); obj(n, 'paint', me, (1, 1, 1))
+    cube(n, 'paint', (1, 1, 1), (0, .01, 1.005), (.60, .63, .045), .02, (.05, 0, 0)); cyl(n, 'lakb', (.02, .02, .02), (-.24, -.36, .98), (.24, -.36, .98), .016, 0, 10); [cube(n, 'lakb', (.02, .02, .02), (s * .22, -.32, .98), (.03, .10, .03), .004) for s in (-1, 1)]; [cyl(n, 'rubber', (.015, .015, .016), (s * .26, -.24, .10), (s * .31, -.24, .10), .10, .01, 22) for s in (-1, 1)]; cube(n, 'lakb', (.7, .7, .68), (0, .268, .62), (.20, .006, .14), .001, (-.075, 0, 0))
+def zapora(n):
+    for s in (-1, 1): cube(n, 'rubber', (.02, .02, .022), (s * .55, 0, .03), (.12, .50, .06), .01); cube(n, 'lakb', (.6, .6, .58), (s * .55, 0, .52), (.05, .04, .95), .006)
+    for z_ in (.55, .88): [cube(n, 'lakb', (.75, .03, .02) if k % 2 else (.78, .78, .76), (-.6 + .1 + k * .2, .025, z_), (.2, .02, .16), 0) for k in range(7)]
+    for s in (-1, 1): cyl(n, 'lakb', (.75, .40, .02), (s * .55, 0, 1.0), (s * .55, 0, 1.10), .055, .01, 18)
+def paleta(n):
+    dr = (.30, .19, .10); [cube(n, 'lakb', dr, (0, -.35 + k * .14, .135), (1.0, .10, .02), .003) for k in range(6)]; [cube(n, 'lakb', dr, (a, b, .07), (.10, .10, .10), .003) for a in (-.45, 0, .45) for b in (-.33, 0, .33)]; [cube(n, 'lakb', dr, (0, b, .012), (1.0, .10, .02), .003) for b in (-.33, 0, .33)]; [cube(n, 'tkan', (.36, .22, .11), (a, b, .27 + c), (.44, .34, .24), .004) for a, b, c in ((-.24, -.18, 0), (.24, -.18, 0), (-.24, .18, 0), (.23, .17, 0), (-.1, 0, .245), (.32, .02, .245))]
+def gazety(n):
+    cube(n, 'paint', (1, 1, 1), (0, 0, .55), (.48, .40, .80), .02); [cyl(n, 'chrome', (.3, .3, .32), (a * .19, b * .15, 0), (a * .19, b * .15, .2), .018, 0, 8) for a in (-1, 1) for b in (-1, 1)]; cube(n, 'lakb', (.02, .025, .03), (0, .20, .66), (.38, .012, .40), .004); cube(n, 'lakb', (.7, .7, .66), (0, .208, .64), (.30, .006, .30), 0); cube(n, 'lakb', (.55, .04, .03), (0, .212, .75), (.28, .004, .06), 0); [cube(n, 'lakb', (.12, .12, .12), (0, .212, .69 - k * .035), (.26 - .05 * (k % 3), .004, .012), 0) for k in range(5)]; cube(n, 'chrome', (.5, .5, .52), (0, .21, .885), (.30, .012, .03), .003)
+for n_, f_, z_ in (('potykacz', potykacz, .44), ('krzeslo', krzeslo, .43), ('stolik', stolik, .37), ('donica', donica, .43), ('kubel', kubel, .51), ('zapora', zapora, .55), ('paleta', paleta, .32), ('gazety', gazety, .48)): maly(n_, f_, z_)
 maly('pacholek', pacholek, .20); maly('kosz', kosz, .39); maly('karton', karton, .17); maly('skrzynka', skrzynka, .135); maly('pilka', pilka, .19)
 # lżejsze wersje do oglądania z daleka: ten sam węzeł z tyldą, przesunięty na wypalanie cienia
 for o in list(WSZ):
-    if o['node'].split('_')[0] in ('pacholek', 'kosz', 'karton', 'skrzynka', 'pilka'): continue
+    if o['node'].split('_')[0] in ('pacholek', 'kosz', 'karton', 'skrzynka', 'pilka', 'potykacz', 'krzeslo', 'stolik', 'donica', 'kubel', 'zapora', 'paleta', 'gazety'): continue
     nv = len(o.data.vertices); r_ = min(1, max(.30 if o['mat'] in ('rubber', 'chrome') else .10, 26 / nv)) if o['mat'] != 'szklo' else 1; c = o.copy(); c.data = o.data.copy(); sc.collection.objects.link(c); d_ = c.modifiers.new('d', 'DECIMATE'); d_.ratio = r_; me = bpy.data.meshes.new_from_object(c.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(c)
     if not len(me.polygons): continue
     me.transform(Matrix.Translation((0, 60, 0))); k = bpy.data.objects.new(o.name + '~', me); k['node'] = o['node'] + '~'; k['mat'] = o['mat']; WSZ.append(k); PIV[o['node'] + '~'] = tuple(np.array(PIV[o['node']]) + (0, 60, 0))
 # ================= cień w zagłębieniach i zapis =================
 i0 = _z.index("PIV = dict(body", _b); i1 = _z.index('\n', i0); _e = _z[_b:i0] + _z[i1:]; _e = _e.replace('primitive_plane_add(size=8, location=(0, 0, -.005))', 'primitive_plane_add(size=600, location=(0, 0, -.005))').replace('rider-mesh.json', 'modele-mesh.json').replace('rider.json', 'modele.json').replace("mat not in ('fur', 'cloth')", "mat not in ('fur', 'cloth', 'tkan')").replace("f'rider{i}.png'", "f'model{i}.png'").replace("fur=(.75, 0, 0)", "lakb=(.3, 0, 1), tkan=(.9, 0, 0), szklo=(.05, 0, 1)").replace("for o in WSZ: sc.collection.objects.link(o)", "for o in WSZ: sc.collection.objects.link(o)\nbpy.context.view_layer.update()")
-wid = [((x + 2.8, 3.6, 1.7), (x, 0, .7), 38) for x in (0, 12, 24)] + [((x - 3, -3.6, 1.7), (x, 0, .7), 38) for x in (0,)] + [((x + 3.5, 3.5, 2.4), (x, 0, .6), 34) for x in (36, 48)] + [((x + 1.6, 2.6, 1.6), (x, 0, 1.1), 42) for x in (72, 84, 96)] + [((108 + 24, 24, 9), (108 + 24, 0, .3), 18)]
-j0 = _e.index('enumerate((((-1.6'); j1 = _e.index('): co.location = p', j0); _e = _e[:j0] + 'enumerate(wid)' + _e[j1 + 1:]; _e = _e.replace("(((-3, -3, 3), 200, (1, .5, .7)), ((3, -1, 3), 200, (.5, .8, 1)), ((0, 4, 3), 150, (1, .8, .6)))", "tuple(((x_ + a_, b_, 3.5), 260, c_) for x_ in range(0, 170, 12) for a_, b_, c_ in ((-3, -3, (1, .8, .7)), (3.5, 3, (.8, .9, 1))))").replace("(Vector((0, 0, .9)) - Vector(p))", "(Vector((round(p[0] / 12) * 12, 0, .9)) - Vector(p))")
+wid = [((x + 2.8, 3.6, 1.7), (x, 0, .7), 38) for x in (0, 12, 24)] + [((x - 3, -3.6, 1.7), (x, 0, .7), 38) for x in (0,)] + [((x + 3.5, 3.5, 2.4), (x, 0, .6), 34) for x in (36, 48)] + [((x + 1.6, 2.6, 1.6), (x, 0, 1.1), 42) for x in (72, 84, 96)] + [((108 + 24, 24, 9), (108 + 24, 0, .3), 18)] + [((x + 1.6, 2.2, 1.5), (x, 0, .5), 40) for x in range(168, 264, 12)]
+j0 = _e.index('enumerate((((-1.6'); j1 = _e.index('): co.location = p', j0); _e = _e[:j0] + 'enumerate(wid)' + _e[j1 + 1:]; _e = _e.replace("(((-3, -3, 3), 200, (1, .5, .7)), ((3, -1, 3), 200, (.5, .8, 1)), ((0, 4, 3), 150, (1, .8, .6)))", "tuple(((x_ + a_, b_, 3.5), 260, c_) for x_ in range(0, 264, 12) for a_, b_, c_ in ((-3, -3, (1, .8, .7)), (3.5, 3, (.8, .9, 1))))").replace("(Vector((0, 0, .9)) - Vector(p))", "(Vector((round(p[0] / 12) * 12, 0, .9)) - Vector(p))")
 exec(_e)

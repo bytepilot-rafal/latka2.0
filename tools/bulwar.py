@@ -30,27 +30,29 @@ def ogrodzenie(p, rodz, h=1.7, mur=.35, krok=2.4, col=None, brama=()):
         L = math.dist(a, b); zz = min(g1(*a), g1(*b)); zz = zz + abs(g1(*a) - g1(*b)) * .5; m = 0 if n in brama else mur
         with ramka(*a, zz, math.atan2(b[1] - a[1], b[0] - a[0])):
             if m: box('plaster', 0, L, -.11, .11, -1, m, (.95, .92, .86), 'd', dens=.6)
-            if rodz == 'deski':
-                box('deck', -.06, .06, -.06, .06, -.3, h, tuple(1.1 * v for v in col), 'd', dens=.4)
-                for t in (m + .3, h - .35): box('deck', 0, L, .02, .06, t, t + .09, col, 'lr', dens=.4)
-                k_ = int(L / .155)
-                for k in range(k_):
-                    u = (k + .5) * L / k_; hh = h + R.uniform(-.015, .015); c = tuple(v * R.uniform(.8, 1.2) for v in col); box('deck', u - .066, u + .066, -.012, .014, m + .06, hh - .06, c, 'lrud', dens=.55)
-                    for s in (-1, 1): q('deck', [(u - .066, s * .013, hh - .06), (u + .066, s * .013, hh - .06), (u + .04, s * .013, hh), (u - .04, s * .013, hh)], (0, s, 0), c, dens=.4)
-            elif rodz == 'zaluzja':
-                box('metal', -.05, .05, -.05, .05, -.3, h + .06, col, 'd', dens=.5); ns_ = int((h - m) / .135)
-                for k in range(ns_): t = m + .05 + k * .135; box('metal', .05, L - .05, -.015, .015, t, t + .112, col, 'lrd', dens=.5)
-            else:
-                g_ = rodz == 'sztachety'; box('metal', -.05, .05, -.05, .05, -.3, h + .1, col, 'd', dens=.4); box('metal', -.075, .075, -.075, .075, h + .1, h + .14, col, dens=.3); s_ = .115 if g_ else .125; w = .03 if g_ else .012
-                for t in (m + .15, h - .25): box('metal', 0, L, .012, .045, t, t + .045, col, 'lr', dens=.4)
-                for k in range(1, int(L / s_)): u = k * s_; box('metal', u - w, u + w, -.012, .012, m + .06, h - .02, col, 'lrd' if g_ else 'd', dens=.2); q('metal', [(u - w, 0, h - .02), (u + w, 0, h - .02), (u, 0, h + .07), (u, 0, h + .07)], (0, 1, 0), col, dens=.2)
+            with czesc('plot', (0, 0, m), (L, 0, m), h - m):
+                if rodz == 'deski':
+                    box('deck', -.06, .06, -.06, .06, -.3, h, tuple(1.1 * v for v in col), 'd', dens=.4)
+                    for t in (m + .3, h - .35): box('deck', 0, L, .02, .06, t, t + .09, col, 'lr', dens=.4)
+                    k_ = int(L / .155)
+                    for k in range(k_):
+                        u = (k + .5) * L / k_; hh = h + R.uniform(-.015, .015); c = tuple(v * R.uniform(.8, 1.2) for v in col); box('deck', u - .066, u + .066, -.012, .014, m + .06, hh - .06, c, 'lrud', dens=.55)
+                        for s in (-1, 1): q('deck', [(u - .066, s * .013, hh - .06), (u + .066, s * .013, hh - .06), (u + .04, s * .013, hh), (u - .04, s * .013, hh)], (0, s, 0), c, dens=.4)
+                elif rodz == 'zaluzja':
+                    box('metal', -.05, .05, -.05, .05, -.3, h + .06, col, 'd', dens=.5); ns_ = int((h - m) / .135)
+                    for k in range(ns_): t = m + .05 + k * .135; box('metal', .05, L - .05, -.015, .015, t, t + .112, col, 'lrd', dens=.5)
+                else:
+                    g_ = rodz == 'sztachety'; box('metal', -.05, .05, -.05, .05, -.3, h + .1, col, 'd', dens=.4); box('metal', -.075, .075, -.075, .075, h + .1, h + .14, col, dens=.3); s_ = .115 if g_ else .125; w = .03 if g_ else .012
+                    for t in (m + .15, h - .25): box('metal', 0, L, .012, .045, t, t + .045, col, 'lr', dens=.4)
+                    for k in range(1, int(L / s_)): u = k * s_; box('metal', u - w, u + w, -.012, .012, m + .06, h - .02, col, 'lrd' if g_ else 'd', dens=.2); q('metal', [(u - w, 0, h - .02), (u + w, 0, h - .02), (u, 0, h + .07), (u, 0, h + .07)], (0, 1, 0), col, dens=.2)
 def pacholki(p, krok=2.5, lanc=True):
     """czarne słupki ze szczeliną, spięte cienkim łańcuchem"""
     w = [k for k in wzdluz(p, krok) if czysto(*k, .05)]
     for (x, y), n_ in zip(w, w[1:] + [None]):
         zz = g1(x, y); a = R.uniform(-.2, .2)
-        with ramka(x, y, zz, a): [box('metal', s * .05 - .014, s * .05 + .014, -.04, .04, -.1, .72, CZA, 'd', dens=.5) for s in (-1, 1)]; box('metal', -.066, .066, -.045, .045, .72, .8, CZA, dens=.5); box('metal', -.04, .04, -.03, .03, .1, .5, CZA, 'ud', dens=.3)
-        if lanc and n_ and math.dist((x, y), n_) < krok * 1.5: kabel((x, y, zz + .62), (*n_, g1(*n_) + .62), .16, .009, 7)
+        with czesc('slupek', (x, y, zz), h=.8):
+          with ramka(x, y, zz, a): [box('metal', s * .05 - .014, s * .05 + .014, -.04, .04, -.1, .72, CZA, 'd', dens=.5) for s in (-1, 1)]; box('metal', -.066, .066, -.045, .045, .72, .8, CZA, dens=.5); box('metal', -.04, .04, -.03, .03, .1, .5, CZA, 'ud', dens=.3)
+          if lanc and n_ and math.dist((x, y), n_) < krok * 1.5: kabel((x, y, zz + .62), (*n_, g1(*n_) + .62), .16, .009, 7)
 def krawnik(p, krok=1.2, w=.13, h=.12):
     for a, b in odcinki(p, krok):
         if not czysto((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, -.05) and KOR.contains(Point((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)): continue

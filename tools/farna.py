@@ -13,7 +13,7 @@ def deski(x, y0, y1, z0, z1, pion=False, sk=.17, c=DESKA, n=(-1, 0, 0)):
         for j in range(k): a = z0 + j * w; g_ = rnd(.8, 1.2); q('deck', [(x - .035, y0, a), (x - .035, y1, a), (x - .008, y1, a + w), (x - .008, y0, a + w)], n, tuple(v * g_ for v in c), uv=[(0, y0 / 2), (0, y1 / 2), (w / 2, y1 / 2), (w / 2, y0 / 2)], dens=.5); q('deck', [(x - .035, y0, a), (x - .035, y1, a), (x, y1, a), (x, y0, a)], (0, 0, -1), tuple(v * .5 for v in c), dens=.3)
 def okno_br(y, z0, z1, w=1.05, lit=.5, col=OKB):
     """skrzynkowe okno w czerwonobrązowej ramie, sześć szybek"""
-    a, b = y - w / 2, y + w / 2; q('glass', [(SW - .03, a, z0), (SW - .03, b, z0), (SW - .03, b, z1), (SW - .03, a, z1)], (-1, 0, 0), (lit, 5.5 / 8, .85, 0), [(0, 0), (w, 0), (w, z1 - z0), (0, z1 - z0)], (w, z1 - z0), 0)
+    a, b = y - w / 2, y + w / 2; q('glass', [(SW - .03, a, z0), (SW - .03, b, z0), (SW - .03, b, z1), (SW - .03, a, z1)], (-1, 0, 0), (lit, 5.5 / 16, .85, 0), [(0, 0), (w, 0), (w, z1 - z0), (0, z1 - z0)], (w, z1 - z0), 0)
     for u0, u1, v0, v1, d in ((a - .15, a, z0 - .15, z1 + .2, .10), (b, b + .15, z0 - .15, z1 + .2, .10), (a, b, z0 - .15, z0, .10), (a, b, z1, z1 + .2, .10), (y - .05, y + .05, z0, z1, .07), (a, a + .05, z0, z1, .06), (b - .05, b, z0, z1, .06), (a, b, z0, z0 + .06, .06), (a, b, z1 - .06, z1, .06)): box('deck', SW - d, SW - .02, u0, u1, v0, v1, tuple(v * 1.6 for v in col), 'r', dens=.6)
     for t in (.36, .68): box('deck', SW - .055, SW - .03, a, b, z0 + (z1 - z0) * t - .015, z0 + (z1 - z0) * t + .015, tuple(v * 1.6 for v in col), 'r', dens=.4)
 def plansza(x, w, z0, h, tyt, col=(1.5, 1.45, 1.3), obraz=(.5, .55, .6), s=1):
@@ -227,7 +227,7 @@ zywoplot([(62.6, -108.6), (61.4, -101.5), (60.4, -95.2)], 1.5, 3.0, CIEM, 34); o
 # ================= zielona kamienica: podcienia z łukami i białymi balustradami od Farnej, poczta na rogu =================
 OLIW, OLIC = (.78, .92, .40), (.12, .24, .13); BIEL_ = (1.6, 1.62, 1.6)
 def kratka(y0, y1, z0, z1, x, lit=.4, nx=3, nz=3):
-    q('glass', [(x, y0, z0), (x, y1, z0), (x, y1, z1), (x, y0, z1)], (-1, 0, 0), (lit, 1.5 / 8, .6, 0), [(0, 0), (y1 - y0, 0), (y1 - y0, z1 - z0), (0, z1 - z0)], (y1 - y0, z1 - z0), 0); e = .035
+    q('glass', [(x, y0, z0), (x, y1, z0), (x, y1, z1), (x, y0, z1)], (-1, 0, 0), (lit, 1.5 / 16, .6, 0), [(0, 0), (y1 - y0, 0), (y1 - y0, z1 - z0), (0, z1 - z0)], (y1 - y0, z1 - z0), 0); e = .035
     for k in range(nx + 1): u = y0 + (y1 - y0) * k / nx; box('plaster', x - .05, x - .005, u - e, u + e, z0, z1, BIEL_, 'r', dens=.5)
     for k in range(nz + 1): u = z0 + (z1 - z0) * k / nz; box('plaster', x - .045, x - .005, y0, y1, u - e, u + e, BIEL_, 'r', dens=.5)
 c = [(56.7, -72.2), (52.6, -47.1), (42.6, -48.7), (46.7, -73.8)]; W, D_ = math.dist(c[0], c[1]), 10.1; zz = float(np.mean([g1(*c[0]), g1(*c[1])])) + .13; H1, H2 = 3.75, 6.75; np_ = 6; B_ = W / np_
@@ -260,6 +260,7 @@ with na_krawedzi(*cp, zz):
 SW_ = [slup(*wo(s, o)[:2], 8.4, None, d) for s, o, d in ((14, -4.6, True), (44.5, -4.4, True), (76.6, -3.5, False))]; linie(SK_, SW_[0], 4); linie(SW_[0], SW_[1], 4); linie(SW_[1], SW_[2], 4)
 for s, o, a in ((9.2, 3.2, 1), (40.5, -4.3, -1), (68.5, -5.0, -1), (88, -3.6, -1), (26, -4.4, -1)):
     x, y, k = rowno(LWO, s, o); k = k + math.pi / 2 * (1 if o > 0 else -1); latarnia(x, y, g1(x, y), k, 5.4, 1, (1, .76, .46), 760, True); light((x, y, g1(x, y) + 4.6), (0, 0, -1), .4, .4, (1, .76, .46), 420)
+for x, y, k in ((-39.6, -112, 0), (-46.9, -96, math.pi), (-43.8, -80, 0), (-51.2, -64, math.pi)): latarnia(x, y, g1(x, y), k + math.pi, 5.4, 1, (1, .76, .46), 760, False)      # zachodnia część św. Wojciecha w stronę rynku
 for x, y, h in ((28, -141, 17), (33.5, -135.5, 15), (21, -145, 15), (40.5, -131, 13), (12, -147, 14), (0, -143, 13), (46.5, -128, 12), (52, -127, 11), (-16, -134, 12), (-24, -133, 13)):
     if min(b.distance(Point(x, y)) for b in BUD) > 1: drzewo(x, y, g1(x, y), h, 46)
 for x, y, h in ((-3, -142, 10), (-14, -132.6, 9)): swierk(x, y, g1(x, y), h)

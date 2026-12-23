@@ -13,6 +13,14 @@ def zaslona(fn):
 Q = []       # (mat, pts[4], n, uv[4], col, size, dens)
 LIGHTS = []  # (pos, dir, sx, sy, rgb, power)
 FR = [0, 0, 0, 1, 0]      # bieżący układ: przesunięcie i obrót
+DYN = []      # ruchome części miasta: zakres czworokątów i dane do fizyki; most = kładka z trapami, plot i znak = do przewrócenia, lampa = gnie się i miga
+class czesc:
+    """with czesc('plot', a=początek, b=koniec, h=wysokość): czworokąty ze środka dostaną własne przekształcenie w grze"""
+    def __init__(s, t, a=(0, 0, 0), b=None, h=1.0, sw=None, w=.1): s.v = t, a, b or a, h, sw, w
+    def __enter__(s): s.o = len(Q)
+    def __exit__(s, *_):
+        t, a, b, h, sw, w = s.v
+        if len(Q) > s.o: DYN.append(dict(t=t, od=s.o, do=len(Q), a=fp(a), b=fp(b), h=h, w=w, **(dict(sw=fp(sw)) if sw else {})))
 class ramka:
     """with ramka(x, y, z, kąt): wszystko w środku powstaje w obróconym układzie"""
     def __init__(s, x, y, z=0, a=0): s.v = [x, y, z, math.cos(a), math.sin(a)]
@@ -114,7 +122,7 @@ def window(s, y0, y1, z0, z1, wy0, wy1, wz0, wz1, mat, tint, shop=False, lit=1.0
     q(mat, [(X, wy0, wz1), (XI, wy0, wz1), (XI, wy1, wz1), (X, wy1, wz1)], (0, 0, -1), tint, dens=.8); q(mat, [(X, wy0, wz0), (XI, wy0, wz0), (XI, wy1, wz0), (X, wy1, wz0)], (0, 0, 1), tint, dens=.8)
     W, H = wy1 - wy0, wz1 - wz0; xg = s * (SW + dep - .03)
     ya, yb = (wy1, wy0) if s < 0 else (wy0, wy1)
-    q('glass', [(xg, wy0, wz0), (xg, wy1, wz0), (xg, wy1, wz1), (xg, wy0, wz1)], n, (lit, (room + .5) / 8, warm, 1 if shop else 0), [(0, 0), (W, 0), (W, H), (0, H)], (W, H), 0)
+    q('glass', [(xg, wy0, wz0), (xg, wy1, wz0), (xg, wy1, wz1), (xg, wy0, wz1)], n, (lit, (room + .5) / 16, warm, 1 if shop else 0), [(0, 0), (W, 0), (W, H), (0, H)], (W, H), 0)
     if not DET[0]: return
     fc = (.1, .1, .11) if shop else RAMA[0] or R.choice([(.55, .52, .46), (.16, .12, .09), (.3, .32, .33)]); f = .05 if not shop else .06; xo = s * (SW + dep - .1)
     for a, b, c, d_ in ((wy0, wy0 + f, wz0, wz1), (wy1 - f, wy1, wz0, wz1), (wy0, wy1, wz1 - f, wz1), (wy0, wy1, wz0, wz0 + f), ((wy0 + wy1) / 2 - f / 2, (wy0 + wy1) / 2 + f / 2, wz0, wz1)): box('metal', xo, xg, a, b, c, d_, fc, 'r', dens=.45)
@@ -163,7 +171,7 @@ def okna(W, z0, z1, mat, tint, b=2.9, lo=.95, hi=2.55, swieci=.55, detale=True, 
 def cokol(W, mat, tint, d=2.2): q(mat, [(SW, 0, -d), (SW, W, -d), (SW, W, 0), (SW, 0, 0)], (-1, 0, 0), tuple(k * .6 for k in tint), dens=.4)
 def kamienica(W, fl, mat, tint, szyld=None, pion=(), neon=True, br=None, balk=None):
     """elewacja ze sklepami w parterze; szyld = numer neonu nad witryną, pion = numery szyldów pionowych"""
-    top = SHOPH + fl * FH; pk = {17: 0, 18: 0, 19: 0, 20: 0, 21: 0, 14: 0, 8: 0, 9: 1, 13: 1, 10: 1, 11: 4, 12: 3, 15: 2}.get(szyld, R.randrange(1, 5)); n = max(1, round(W / 3.4)); b = W / n; cokol(W, mat, tint)
+    top = SHOPH + fl * FH; pk = {17: 9, 18: 0, 19: 8, 20: 0, 21: 10, 14: 10, 8: 10, 9: 1, 13: 1, 10: 1, 11: 4, 12: 11, 15: 2}.get(szyld, R.randrange(1, 5)); n = max(1, round(W / 3.4)); b = W / n; cokol(W, mat, tint)
     for i in range(n):
         a, c = i * b, (i + 1) * b; m = min(.25, b * .12)
         if br and i == (n - 1 if br == 'L' else 0): brama(a, c, SHOPH, mat, tint); continue
@@ -277,7 +285,7 @@ def dach(W, D, z, h, mat, tint, col=(1, 1, 1), wzdluz=True, o=.45, og=.3, kominy
 def lukarna(y, z, k, w=1.5, col=(1, 1, 1), lit=.5, daszek=True):
     """okno w dachu z własnym daszkiem; z = okap, k = spadek połaci"""
     x0 = SW + .35; z0 = z + .35 * k; h = 1.45; g = .55 if daszek else .12; xb = SW + (h + g + .35 * k) / k + .05; a, b = y - w / 2, y + w / 2; tr = (.36, .13, .08)
-    f = .16; q('glass', [(x0, a + f, z0 + .3), (x0, b - f, z0 + .3), (x0, b - f, z0 + h - .1), (x0, a + f, z0 + h - .1)], (-1, 0, 0), (lit, (5 + R.randrange(3) + .5) / 8, R.choice([.95, .8, .7]), 0), [(0, 0), (w - 2 * f, 0), (w - 2 * f, h - .4), (0, h - .4)], (w - 2 * f, h - .4), 0)
+    f = .16; q('glass', [(x0, a + f, z0 + .3), (x0, b - f, z0 + .3), (x0, b - f, z0 + h - .1), (x0, a + f, z0 + h - .1)], (-1, 0, 0), (lit, (5 + R.randrange(3) + .5) / 16, R.choice([.95, .8, .7]), 0), [(0, 0), (w - 2 * f, 0), (w - 2 * f, h - .4), (0, h - .4)], (w - 2 * f, h - .4), 0)
     for ya, yb, za, zb in ((a, a + f, 0, h), (b - f, b, 0, h), (a, b, 0, .3), (a, b, h - .1, h), (y - .03, y + .03, .3, h)): box('plaster', x0 - .05, x0 + .02, ya, yb, z0 + za, z0 + zb, (.85, .8, .7), 'r', dens=.35)
     for yy, n in ((a, -1), (b, 1)): q('metal', [(x0, yy, z0), (xb, yy, z0 + h), (xb, yy, z0 + h), (x0, yy, z0 + h)], (0, n, 0), tr, dens=.4)
     if daszek:
@@ -334,16 +342,17 @@ def auto_bryla(x, y, z, a, col=None, kombi=None, swiatla=False):
         box('metal', xf + .035, xf + .062, -.34, .34, .42, .56, (.02, .02, .022), 'l', dens=.4); box('metal', st[0][0] - .02, st[0][0], -.72, .72, .34, .46, (.03, .03, .032), 'r', dens=.3)
         for xx, n_ in ((st[0][0] - .012, -1), (xf + .066, 1)): zz = .56 if n_ < 0 else .36; q('plaster', [(xx, -.26, zz), (xx, .26, zz), (xx, .26, zz + .11), (xx, -.26, zz + .11)], (n_, 0, 0), (1.5, 1.5, 1.45), dens=.4)
 def lawka(x, y, z, a, c=(.32, .14, .09)):
-    with ramka(x, y, z, a):
+    with ramka(x, y, z, a), czesc('lawka', (.22, -.9, 0), (.22, .9, 0), .9, w=.5):
         for k in range(3): box('deck', .05 + k * .15, .17 + k * .15, -.9, .9, .43, .47, (2.2, 1.2, .8), dens=.5)
         for k in range(2): box('deck', -.02, .02, -.9, .9, .6 + k * .16, .73 + k * .16, (2.2, 1.2, .8), dens=.5)
         for yy in (-.7, .7): box('plaster', 0, .46, yy - .16, yy + .16, 0, .42, (1.3, 1.3, 1.28), dens=.5); box('metal', -.05, -.01, yy - .03, yy + .03, .4, .92, (.05, .05, .055), dens=.3)
-def slupek(x, y, z): tube('metal', [(x, y, z), (x, y, z + .12), (x, y, z + .16), (x, y, z + .72), (x, y, z + .8), (x, y, z + .92), (x, y, z + .98)], [.11, .1, .06, .05, .08, .06, .01], (.04, .04, .045), 7, .35)
+def slupek(x, y, z):
+  with czesc('slupek', (x, y, z), h=.98): tube('metal', [(x, y, z), (x, y, z + .12), (x, y, z + .16), (x, y, z + .72), (x, y, z + .8), (x, y, z + .92), (x, y, z + .98)], [.11, .1, .06, .05, .08, .06, .01], (.04, .04, .045), 7, .35)
 def zakretas(x, y, z, s=1, c=(.045, .045, .05), n=9): return [(x + s * (.55 - .55 * math.cos(t)), y, z + .6 * math.sin(t)) for t in [math.pi * k / (n - 1) for k in range(n)]]
 def latarnia(x, y, z, a, h=5, ramiona=2, rgb=(1, .78, .5), moc=230, kwiaty=False):
     """żeliwna latarnia z rynku: trzon z profilem, zawijane ramiona, klosze"""
     c = (.045, .045, .05)
-    with ramka(x, y, z, a):
+    with ramka(x, y, z, a), czesc('lampa', h=h + .5, sw=(1.1 if ramiona == 1 else 0, 0, h - .6)):
         tube('metal', [(0, 0, -.2), (0, 0, .15), (0, 0, .5), (0, 0, .62), (0, 0, .7), (0, 0, 1.3), (0, 0, 1.4), (0, 0, 1.5), (0, 0, h - .9), (0, 0, h + .35)], [.19, .19, .12, .16, .09, .08, .11, .06, .045, .03], c, 8, .4)
         for s in ((1, -1) if ramiona == 2 else (1,)):
             p = zakretas(0, 0, h - .1, s); tube('metal', p, .024, c, 5, .2); tube('metal', [(s * .1, 0, h - .7), (s * .3, 0, h - .45), (s * .38, 0, h - .1), (s * .22, 0, h + .05), (s * .14, 0, h - .1)], .014, c, 4, .15)
