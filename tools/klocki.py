@@ -3,9 +3,9 @@ Układ: Blender (Z w górę). Elewacje liczone są w układzie lokalnym: ściana
 import json, math, random, numpy as np, bpy
 from mathutils import Vector
 R = random.Random(11); RW, SW = 4.5, 7.5
-MATS = ['asphalt', 'paving', 'plaster', 'brick', 'metal', 'grass', 'glow', 'glass', 'sign', 'tower', 'water', 'deck', 'roof', 'cobble']
+MATS = ['asphalt', 'paving', 'plaster', 'brick', 'metal', 'grass', 'glow', 'glass', 'sign', 'tower', 'water', 'deck', 'roof', 'cobble', 'lisc']
 TILE = dict(asphalt=4, paving=2, plaster=4, brick=2, metal=2, grass=3, deck=2, roof=2, cobble=3)
-LIT = MATS[:6] + MATS[11:]; SIGNS = []; DET = [True]      # DET: czy rysować ramy okien i drobiazgi
+LIT = MATS[:6] + MATS[11:14]; SIGNS = []; DET = [True]      # DET: czy rysować ramy okien i drobiazgi
 Q = []       # (mat, pts[4], n, uv[4], col, size, dens)
 LIGHTS = []  # (pos, dir, sx, sy, rgb, power)
 FR = [0, 0, 0, 1, 0]      # bieżący układ: przesunięcie i obrót
@@ -194,8 +194,9 @@ def sciana(W, h, mat, tint, z=-2):
 def na_krawedzi(a, b, z):
     """układ, w którym odcinek a→b (obrys przeciwnie do zegara) jest ścianą x = SW"""
     L = math.dist(a, b); tx, ty = (b[0] - a[0]) / L, (b[1] - a[1]) / L; X = (-ty, tx); return ramka(b[0] - SW * X[0], b[1] - SW * X[1], z, math.atan2(X[1], X[0]))
-def drzewo(x, y, z, h=7, galezie=26, lampki=None):
-    """bezlistne drzewo; lampki = kolor girlandy na pniu"""
+def drzewo(x, y, z, h=7, galezie=26, lampki=None, lis=None):
+    """drzewo liściaste; lampki = kolor girlandy na pniu, lis = barwy liści"""
+    lis = lis or (ZLOTE if R.random() < .16 else ZIEL); kl = R.choice(lis); rk = h * (.082 if galezie > 30 else .10 if galezie > 18 else .125); cz_ = h * .66; nk = 3 if galezie > 30 else 3 if galezie > 18 else 3
     c = R.choice([(.20, .16, .13), (.16, .14, .13), (.26, .23, .2)]); r = h * .022
     with ramka(x, y, z, R.uniform(0, 6)):
         top = (R.uniform(-.4, .4), R.uniform(-.4, .4), h * .72); tube('metal', [(0, 0, -.4), (0, 0, h * .3), top], [r * 1.3, r, r * .35], c, 6, .35)
@@ -203,25 +204,33 @@ def drzewo(x, y, z, h=7, galezie=26, lampki=None):
             t = R.uniform(.35, 1); a = i * 2.4 + R.uniform(-.4, .4); k = max(0, (t - .42) / .58); p = (top[0] * k, top[1] * k, h * .3 + (h * .42) * k); L = h * R.uniform(.2, .36) * (1.15 - .55 * k); u = R.uniform(.45, 1.0)
             m = (p[0] + math.cos(a) * L * .5, p[1] + math.sin(a) * L * .5, p[2] + L * u * .4); e = (p[0] + math.cos(a + .25) * L, p[1] + math.sin(a + .25) * L, p[2] + L * u); tube('metal', [p, m, e], [r * .42, r * .25, .012], c, 3, .12)
             for g in (-.7, .6): tube('metal', [m, (m[0] + math.cos(a + g) * L * .5, m[1] + math.sin(a + g) * L * .5, m[2] + L * u * .55)], [r * .2, .01], c, 3, .1)
+            for j in range(nk):
+                o_ = [e, (m[0] + math.cos(a - .7) * L * .5, m[1] + math.sin(a - .7) * L * .5, m[2] + L * u * .55), (m[0] + math.cos(a + .6) * L * .5, m[1] + math.sin(a + .6) * L * .5, m[2] + L * u * .55), m][j % 4]; b = Vector(o_) + Vector((R.uniform(-1, 1), R.uniform(-1, 1), R.uniform(-.7, .9))) * rk * .55; w = b - Vector((0, 0, cz_)); cie = .62 + .5 * min(1, max(0, w.z / (h * .35) * .5 + .5)); kepa(tuple(b), rk * R.uniform(.8, 1.2), tuple(w), tuple(v * cie * (.8 if j == 3 else 1) for v in (kl if R.random() < .7 else R.choice(lis))))
         if lampki:
             n = 26; tube('glow', [((r * 1.25 + .02) * math.cos(j * .95), (r * 1.25 + .02) * math.sin(j * .95), .3 + j * h * .5 / n) for j in range(n)], .016, lampki + (.8,), 3, 0); light((.3, .3, 1.6), None, .3, .3, lampki, 26)
 def swierk(x, y, z, h=6):
     """świerk: ciemny rdzeń i piętra opadających gałęzi"""
     with ramka(x, y, z, R.uniform(0, 6)):
-        c = R.choice([(.35, .55, .35), (.3, .5, .4)]); tube('metal', [(0, 0, -.3), (0, 0, h * .3)], .09, (.2, .15, .1), 5, .3); n = 7
+        c = R.choice([(.42, .72, .36), (.36, .62, .42)]); tube('metal', [(0, 0, -.3), (0, 0, h * .3)], .09, (.2, .15, .1), 5, .3); n = 7
         for k in range(n):
             zz = h * (.10 + .125 * k); rr = h * (.25 - .031 * k); tube('grass', [(0, 0, zz - .02 * h), (0, 0, zz + h * .16)], [rr * .62, .03], tuple(v * .55 for v in c), 7, .25); m = 11 - k // 2
             for i in range(m):
                 a = (i + .5 * (k % 2) + R.uniform(-.2, .2)) * 2 * math.pi / m; L = rr * R.uniform(.85, 1.2); w = L * .30; ca, sa = math.cos(a), math.sin(a); dz = -h * .035 * R.uniform(.6, 1.3); g = R.uniform(.8, 1.35); cc = tuple(v * g for v in c); r0 = rr * .25
-                q('grass', [(ca * r0 + sa * w * .5, sa * r0 - ca * w * .5, zz + h * .055), (ca * L * .6 + sa * w, sa * L * .6 - ca * w, zz + h * .012), (ca * L, sa * L, zz + dz), (ca * L * .6 - sa * w, sa * L * .6 + ca * w, zz + h * .012)], (ca * .4, sa * .4, 1), cc, dens=.3)
+                kepa((ca * r0, sa * r0, zz + h * .05), L * .56, (ca * .3, sa * .3, 1), tuple(v * .15 for v in cc), 2, tuple(Vector((ca * .7, sa * .7, .6)).normalized()), (ca, sa, -.28))
+ZIEL = [(.095, .135, .046), (.115, .155, .052), (.078, .118, .05), (.13, .162, .05), (.10, .128, .04)]; ZLOTE = [(.30, .20, .035), (.24, .19, .04), (.33, .15, .03)]
+def kepa(p, r, n, kol, typ=0, ns=None, e=None):
+    """kępa liści: kwadrat z atlasu lisc.webp o połowie boku r; n = dokąd zwrócona, ns = normalna do światła, e = kierunek gałązki"""
+    n = Vector(n).normalized(); m = (n + Vector((R.uniform(-.55, .55), R.uniform(-.55, .55), R.uniform(-.55, .55)))).normalized(); a = (Vector(e) - m * m.dot(Vector(e))).normalized() if e else m.orthogonal().normalized(); b = m.cross(a)
+    if not e: t = R.uniform(0, 6.283); a, b = a * math.cos(t) + b * math.sin(t), b * math.cos(t) - a * math.sin(t)
+    P_ = Vector(p); g = R.uniform(.78, 1.22); u0, u1 = (typ + .008) / 3, (typ + .992) / 3; s = tuple((n * .8 + m * .3 + Vector((0, 0, .15))).normalized()) if ns is None else ns
+    if e: P_ = P_ + a * r
+    q('lisc', [tuple(P_ - a * r - b * r), tuple(P_ + a * r - b * r), tuple(P_ + a * r + b * r), tuple(P_ - a * r + b * r)], tuple(m), tuple(k * g for k in kol), uv=[(u0, .008), (u1, .008), (u1, .992), (u0, .992)], dens=0, ns=[s] * 4)
 def listki(x0, x1, y0, y1, z0, z1, kol, n, r=.13):
-    """liście na powierzchni krzewu: drobne, różnie obrócone płatki zamiast gładkich ścian"""
-    for _ in range(n):
-        s = R.randrange(5); u, v = R.random(), R.random(); d = R.uniform(-.04, .05); p, m = [((x0 - d, y0 + (y1 - y0) * u, z0 + (z1 - z0) * v), (-1, 0, 0)), ((x1 + d, y0 + (y1 - y0) * u, z0 + (z1 - z0) * v), (1, 0, 0)), ((x0 + (x1 - x0) * u, y0 - d, z0 + (z1 - z0) * v), (0, -1, 0)), ((x0 + (x1 - x0) * u, y1 + d, z0 + (z1 - z0) * v), (0, 1, 0)), ((x0 + (x1 - x0) * u, y0 + (y1 - y0) * v, z1 + d), (0, 0, 1))][s]
-        nn = Vector((m[0] + R.uniform(-.7, .7), m[1] + R.uniform(-.7, .7), m[2] + R.uniform(-.2, .8))).normalized(); a = nn.orthogonal().normalized(); b = nn.cross(a); t = R.uniform(0, 6.28); e = (a * math.cos(t) + b * math.sin(t)); f = nn.cross(e); L = r * R.uniform(.7, 1.4); w = L * .55; c = R.choice(kol); g = R.uniform(.7, 1.4); P_ = Vector(p)
-        q('grass', [tuple(P_ - e * L), tuple(P_ + f * w), tuple(P_ + e * L), tuple(P_ - f * w)], tuple(nn), tuple(min(3, k * g) for k in c), dens=.5)
-
-# ---------- dachy, auta, drobiazgi ----------
+    """liście na powierzchni krzewu: kępy z atlasu, zwrócone na zewnątrz"""
+    k = r * 2.7; s_ = [max(.05, (y1 - y0) * (z1 - z0)), max(.05, (y1 - y0) * (z1 - z0)), max(.05, (x1 - x0) * (z1 - z0)), max(.05, (x1 - x0) * (z1 - z0)), max(.05, (x1 - x0) * (y1 - y0)) * 1.3]
+    for _ in range(max(4, round(min(n / 4, sum(s_) / (k * k) * .62)))):
+        s = R.choices(range(5), s_)[0]; u, v = R.random(), R.random(); d = R.uniform(-.10, .02) - k * .12; p, m = [((x0 - d, y0 + (y1 - y0) * u, z0 + (z1 - z0) * v), (-1, 0, 0)), ((x1 + d, y0 + (y1 - y0) * u, z0 + (z1 - z0) * v), (1, 0, 0)), ((x0 + (x1 - x0) * u, y0 - d, z0 + (z1 - z0) * v), (0, -1, 0)), ((x0 + (x1 - x0) * u, y1 + d, z0 + (z1 - z0) * v), (0, 1, 0)), ((x0 + (x1 - x0) * u, y0 + (y1 - y0) * v, z1 + d), (0, 0, 1))][s]
+        kepa(p, k * R.uniform(.8, 1.15), (m[0], m[1], m[2] + .25), tuple(min(.5, c * .125) for c in R.choice(kol)), 1)
 def polac(a, b, c, d, col=(1, 1, 1), dens=.4):
     """połać dachu: a,b okap; c,d kalenica; dachówka biegnie od okapu w górę"""
     w = ln(sub(b, a)); u = tuple(k / w for k in sub(b, a)); f = lambda p: (dot(sub(p, a), u) / 2, ln(sub(sub(p, a), tuple(k * dot(sub(p, a), u) for k in u))) / 2)
@@ -323,6 +332,8 @@ def klon(x, y, z, r=1.5, h=2.3, lampki=(1, .72, .4)):
             for g in (-.55, .5): f = (e[0] * math.cos(g) - e[1] * math.sin(g), e[0] * math.sin(g) + e[1] * math.cos(g), e[2] + R.uniform(-.2, .3)); tube('metal', [m, tuple(.35 * a_ + .65 * b_ for a_, b_ in zip(m, f))], [.012, .006], c, 3, .1)
             if lampki and i % 2: 
                 for k in (.6, .85, 1): p = tuple(a_ + (b_ - a_) * k for a_, b_ in zip((0, 0, h), e)); tube('glow', [(p[0], p[1], p[2] - .03), (p[0], p[1], p[2] + .03)], .028, lampki + (1.2,), 4, 0)
+        kl = [(.10, .175, .045), (.12, .19, .05), (.085, .15, .04)] if R.random() < .8 else ZLOTE
+        for i in range(46): t = i * 2.4; u = -.55 + 1.5 * (i + .5) / 46; cu = math.sqrt(max(.02, 1 - min(1, u) ** 2)); w = (cu * math.cos(t), cu * math.sin(t), min(1, u)); kepa((r * .86 * w[0], r * .86 * w[1], h + .75 * r + r * .72 * w[2]), r * .36 * R.uniform(.85, 1.15), w, tuple(v * (.75 + .3 * u) for v in R.choice(kl)))
         if lampki: light((0, 0, h + r * .7), None, .7, .7, lampki, 130)
         tube('plaster', [(0, 0, -.05), (0, 0, .16)], .75, (.8, .8, .78), 14, .35); n = 14; p = [(.75 * math.cos(2 * math.pi * k / n), .75 * math.sin(2 * math.pi * k / n), .16) for k in range(n)]
         for k in range(n // 2 - 1): q('grass', [p[k], p[k + 1], p[n - 2 - k], p[n - 1 - k]], (0, 0, 1), dens=.3)

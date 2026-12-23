@@ -23,8 +23,8 @@ def dem(x, y):
     t = np.clip((h - 4.5) / 23, 0, 1); a = np.clip(.72 + .26 * np.sin(y / 41 + .6) + .16 * np.sin(y / 17 + x / 60), .3, 1) * np.interp(y, [40, 110], [1, .55])
     t = t + a * (t ** 3 * (t * (t * 6 - 15) + 10) - t); return np.where(h < 4.5, h / 1.5, np.where(h > 27.5, 27.5 + (h - 27.5) * .45, 3 + t * 24.5))
 i_ = lambda x, y: float(S[np.argmin(np.hypot(P[:, 0] - x, P[:, 1] - y))]); SBU = i_(177.5, -213)
-H = dem(*P.T); k_ = np.interp(S, [SBU - 150, SBU + 4], [0, 1]); H = H * (1 - k_) + np.interp(S, [LEN - 150, LEN - 95], [1.4, 1.05]) * k_; H = gaussian_filter1d(H, 26, mode='nearest'); H += .75 * np.interp(S, [LEN - 27, LEN - 15], [0, 1])      # molo wznosi się nad wodę
-H = gaussian_filter1d(H, 5, mode='nearest')
+H = dem(*P.T); k_ = np.interp(S, [SBU - 150, SBU + 4], [0, 1]); H = H * (1 - k_) + np.interp(S, [LEN - 150, LEN - 95], [1.4, 1.05]) * k_; H = gaussian_filter1d(H, 26, mode='nearest')
+HG = gaussian_filter1d(H, 5, mode='nearest'); WX = (286.0, 290.0); H = HG + (S > LEN - 40) * gaussian_filter1d(.85 * np.interp(P[:, 0], WX, [0, 1]), .8, mode='nearest')      # HG = grunt; molo wznosi się nad wodę schodami i podjazdem
 KON = lambda s, *kv: np.interp(s, [k for k, _ in kv], [v for _, v in kv])
 SB, SN, SP, SM = i_(39, 49.6), i_(177, 195), i_(182, 171), i_(282, 232.3)       # początki: Brukowa, zakręt w Niską, Niska na południe, molo
 HW = gaussian_filter1d(KON(S, (0, 3.4), (45, 3.7), (SB, 3.7), (SB + 25, 3.4), (SN, 3.2), (SP, 3.1), (SBU - 14, 3.0), (SBU + 4, 2.25), (SM - 70, 2.25), (SM - 45, 2.8), (SM - 6, 2.8), (SM + 4, 2.85), (LEN, 2.85)), 8)      # połowa jezdni

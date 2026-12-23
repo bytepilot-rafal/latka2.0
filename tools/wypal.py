@@ -31,6 +31,21 @@ for i, k in enumerate(Q):
     else: uv1[i] = k[5]
 me = bpy.data.meshes.new('ulica'); me.from_pydata(co.reshape(-1, 3).tolist(), [], [tuple(range(i * 4, i * 4 + 4)) for i in range(nq)])
 for n, u in (('uv0', uv0), ('lm', uv1)): l = me.uv_layers.new(name=n); l.data.foreach_set('uv', u.reshape(-1))
+# --- światło liści: liczone wprost z lamp (bez lightmapy), z cieniem domów w rzucie z góry ---
+ile_l = np.where(mi == MATS.index('lisc'))[0]
+if len(ile_l):
+    from scipy.spatial import cKDTree
+    PC, PNn = co[ile_l].mean(1).astype(float), nrm[ile_l].reshape(len(ile_l), -1, 3)[:, 0].astype(float); PNn /= np.linalg.norm(PNn, axis=1, keepdims=True); E_ = np.array((.10, .10, .155)) * (.75 + .25 * PNn[:, 2:]) + np.array((.10, .124, .18)) * np.clip(PNn @ (np.array((.8, -.25, .62)) / 1.043), 0, 1)[:, None]
+    dachy = shapely.STRtree([b.buffer(-.4) for b in BUD]); dr_ = cKDTree(PC)
+    for l in LIGHTS:
+        p, d, sx, sy, c, pw = l[:6]; c = np.array(c[:3], float); p = np.array(p, float); mc = float(c.max()); c = c / mc; zas_ = 9 if pw < 300 else 30; k = np.array(dr_.query_ball_point(p, zas_), int)
+        if not len(k): continue
+        v = p - PC[k]; r2 = (v ** 2).sum(1) + .35; w = v / np.sqrt(r2)[:, None]
+        if len(k): cieni = np.zeros(len(k), bool); a_, _ = dachy.query(shapely.linestrings(np.stack([PC[k, :2], np.broadcast_to(p[:2], (len(k), 2))], 1)), predicate='intersects'); cieni[a_] = True
+        e = pw * .6 * (mc ** .35 if d is not None and len(l) == 6 else 1); f = e / (4 * math.pi ** 2 * r2) if d is None else e / (math.pi ** 2 * r2) * np.clip(-(w @ (np.array(d, float) / np.linalg.norm(d))), 0, 1)
+        E_[k] += (f * (.32 + .68 * np.clip((w * PNn[k]).sum(1), 0, 1)) * np.where(cieni, .12, 1) * np.clip(1.15 - np.sqrt(r2) / zas_, 0, 1))[:, None] * c
+    col_e = col.copy(); col_e[ile_l, :3] = np.sqrt(np.clip(col[ile_l, :3] * E_, 0, 4)); print('liście', len(ile_l), 'światło p50/p95', np.percentile(E_.max(1), (50, 95)).round(2), flush=True)
+else: col_e = col
 ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER'); ca.data.foreach_set('color', np.repeat(col, 4, 0).reshape(-1)); me.polygons.foreach_set('material_index', mi)
 ob = bpy.data.objects.new('ulica', me); sc.collection.objects.link(ob); me.uv_layers.active = me.uv_layers['lm']
 img = bpy.data.images.new('lm', LW, LH, float_buffer=True, alpha=False)
@@ -42,6 +57,9 @@ for n in MATS:
         bs = NW('ShaderNodeBsdfPrincipled'); tx = NW('ShaderNodeTexImage'); tx.image = bpy.data.images.load(str(A / f'{n}_c.webp')); L(uvn.outputs[0], tx.inputs[0])
         mx = NW('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1; L(tx.outputs[0], mx.inputs[6]); L(vc.outputs[0], mx.inputs[7]); L(mx.outputs[2], bs.inputs['Base Color'])
         bs.inputs['Roughness'].default_value = .16 if n in ('asphalt', 'paving', 'deck', 'cobble') else .55; L(bs.outputs[0], o.inputs[0]); lm = NW('ShaderNodeTexImage'); lm.image = img; t.nodes.active = lm
+    elif n == 'lisc':      # w wypalaniu liście tylko rzucają ażurowy cień i widać je w odbiciach
+        tx = NW('ShaderNodeTexImage'); tx.image = bpy.data.images.load(str(A / 'lisc.webp')); mp = NW('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1, -1, 1); mp.inputs['Location'].default_value = (0, 1, 0); L(uvn.outputs[0], mp.inputs[0]); L(mp.outputs[0], tx.inputs[0])
+        df = NW('ShaderNodeBsdfDiffuse'); L(vc.outputs[0], df.inputs[0]); tr_ = NW('ShaderNodeBsdfTransparent'); ms = NW('ShaderNodeMixShader'); L(tx.outputs[1], ms.inputs[0]); L(tr_.outputs[0], ms.inputs[1]); L(df.outputs[0], ms.inputs[2]); L(ms.outputs[0], o.inputs[0])
     else:
         em = NW('ShaderNodeEmission'); L(em.outputs[0], o.inputs[0])
         if n == 'sign': tx = NW('ShaderNodeTexImage'); tx.image = bpy.data.images.load(str(A / 'signs.webp')); mp = NW('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1, -1, 1); mp.inputs['Location'].default_value = (0, 1, 0); L(uvn.outputs[0], mp.inputs[0]); L(mp.outputs[0], tx.inputs[0]); L(tx.outputs[0], em.inputs[0]); em.inputs[1].default_value = 5
@@ -91,9 +109,9 @@ for i, n in enumerate(MATS):
             kk = k[a:a + 16000]; f = lambda A_: A_[kk].reshape(len(kk) * 4, -1).astype(float); PP = f(co)[:, [0, 2, 1]] * [1, 1, -1]; NN = f(nrm)[:, [0, 2, 1]] * [1, 1, -1]
             h = dict(mat=n, quads=len(kk), off=ile); b = b''
             for nm, arr in (('p', PP), ('u', f(uv0) - np.floor(f(uv0).min(0)) if n in LIT else f(uv0)), ('l', f(uv1)), ('r', f(R3))): lo, sk, by = u16(arr); h[nm] = [lo, sk]; b += by
-            b += (np.clip(NN, -1, 1) * 127).round().astype('i1').T.tobytes() + (np.clip(np.repeat(col[kk], 4, 0) / 2, 0, 1) * 255).round().astype('u1').T.tobytes(); hdr.append(h); buf.append(b); ile += len(b)
+            b += (np.clip(NN, -1, 1) * 127).round().astype('i1').T.tobytes() + (np.clip(np.repeat(col_e[kk], 4, 0) / 2, 0, 1) * 255).round().astype('u1').T.tobytes(); hdr.append(h); buf.append(b); ile += len(b)
 blob = b''.join(buf); pak = zlib.compress(blob, 9); json.dump([base64.b64encode(pak).decode()], open(A / 'street-mesh.json', 'w'))
-i2 = np.arange(0, N, 2); trs = dict(d=float(S[2]), len=float(S[-1]), x=P[i2, 0].round(3).tolist(), y=H[i2].round(3).tolist(), z=(-P[i2, 1]).round(3).tolist(), k=K[i2].round(4).tolist(), hw=HW[i2].round(3).tolist(), sbu=float(SBU), sm=float(SM))
+i2 = np.arange(0, N, 2); trs = dict(d=float(S[2]), len=float(S[-1]), x=P[i2, 0].round(3).tolist(), y=H[i2].round(3).tolist(), z=(-P[i2, 1]).round(3).tolist(), k=K[i2].round(4).tolist(), hw=HW[i2].round(3).tolist(), sbu=float(SBU), sm=float(SM), molo=[WX0, WX1, round(YD, 2), round(YN, 2)])
 BL = unary_union([b for b in BUD if b.area > 40])
 def szer(s):
     """odległość do pierzei po obu stronach, do korekty perspektywy w odbiciach"""
@@ -103,10 +121,13 @@ def szer(s):
 son = [dict(w=szer(s), s=round(s, 2), p=[round(v, 3) for v in (lambda q_: (q_[0], q_[2] + 1.6, -q_[1]))(tr.pt(s))]) for s in SO]
 json.dump(dict(parts=hdr, trasa=trs, sondy=son, zebry=[round(v, 1) for v in ZEBRY]), open(A / 'street.json', 'w')); print('siatka', len(blob) // 1024, 'KB, po spakowaniu', len(pak) // 1024, 'KB, części', len(hdr), flush=True)
 # --- teren do jazdy swobodnej: wysokości co 2 m i maska co 1 m (1 = dom, 2 = woda, 3 = poza mapą) ---
-tx0, ty0, tx1, ty1 = [int(math.floor(v / 2) * 2) for v in OBSZ.bounds]; TX, TY = np.meshgrid(np.arange(tx0, tx1 + 1, 2.), np.arange(ty0, ty1 + 1, 2.)); GL = sbox(xp, 224, xk + 2, 242)
-th = np.concatenate([g(a, b) for a, b in zip(TX, TY)]).reshape(TX.shape); th = np.where(shapely.contains_xy(GL.buffer(2), TX, TY), MZ, th); hw_ = 2 * (th.shape[1] - 1), 2 * (th.shape[0] - 1); MX, MY = np.meshgrid(np.arange(hw_[0]) + tx0 + .5, np.arange(hw_[1]) + ty0 + .5)
-wj_ = lambda G_: shapely.contains_xy(G_, MX, MY); jez = unary_union([OS.buffer(1.2), KOR, GL.buffer(-.4)]); ms_ = np.where(wj_(OBSZ.buffer(-4)), 0, 3); ms_ = np.where(wj_(tr.WODA.buffer(.5)) & ~wj_(jez), 2, ms_); ms_ = np.where(wj_(unary_union([b.buffer(.3) for b in BUD if b.distance(OS) < 80])) & ~wj_(OS.buffer(2)), 1, ms_).astype('u1')
-v_ = np.round((th + 5) * 200).astype('<u2'); v_ = np.diff(v_, axis=1, prepend=np.zeros((len(v_), 1), '<u2')).astype('<u2'); v_ = np.frombuffer(v_.tobytes(), 'u1').reshape(-1, 2).T
+tx0, ty0, tx1, ty1 = [int(math.floor(v / 2) * 2) for v in OBSZ.bounds]; TX, TY = np.meshgrid(np.arange(tx0, tx1 + 1, 2.), np.arange(ty0, ty1 + 1, 2.))
+th = np.concatenate([g(a, b) for a, b in zip(TX, TY)]).reshape(TX.shape)
+for d_, f_ in [DECKI[k] for k in (0, 1, 5, 6, 3, 2, 4)]: m_ = shapely.contains_xy(d_.buffer(2.05, join_style='mitre'), TX, TY) & ((TX >= d_.bounds[0] - .01) | (d_.bounds[0] > 300)); th = np.where(m_, f_(TX, TY), th)
+for d_, f_ in DECKI[::-1]: m_ = shapely.contains_xy(d_.buffer(.05), TX, TY); th = np.where(m_, f_(TX, TY), th)
+POK = unary_union([d_ for d_, _ in DECKI]); BOK = POK.buffer(1.2, join_style='mitre').difference(POK).difference(sbox(280, 180, 287.6, 200)).difference(sbox(280, 220, 286.3, 245)); hw_ = 2 * (th.shape[1] - 1), 2 * (th.shape[0] - 1); MX, MY = np.meshgrid(np.arange(hw_[0]) + tx0 + .5, np.arange(hw_[1]) + ty0 + .5)
+wj_ = lambda G_: shapely.contains_xy(G_, MX, MY); jez = unary_union([OS.buffer(1.2), KOR, POK]); ms_ = np.where(wj_(OBSZ.buffer(-4)), 0, 3); ms_ = np.where(wj_(tr.WODA.buffer(.5)) & ~wj_(jez), 2, ms_); ms_ = np.where(wj_(BOK), 2, ms_); ms_ = np.where(wj_(unary_union([b.buffer(.3) for b in BUD if b.distance(OS) < 80])) & ~wj_(OS.buffer(2)), 1, ms_).astype('u1')
+v_ = np.round((np.maximum(th, -3) + 5) * 200).astype('<u2'); v_ = np.diff(v_, axis=1, prepend=np.zeros((len(v_), 1), '<u2')).astype('<u2'); v_ = np.frombuffer(v_.tobytes(), 'u1').reshape(-1, 2).T
 json.dump([base64.b64encode(zlib.compress(v_.tobytes() + ms_.tobytes(), 9)).decode()], open(A / 'teren.json', 'w')); S_J = json.load(open(A / 'street.json')); S_J['teren'] = dict(x=tx0, y=ty0, nx=th.shape[1], ny=th.shape[0]); json.dump(S_J, open(A / 'street.json', 'w')); print('teren do jazdy', th.shape, (A / 'teren.json').stat().st_size // 1024, 'KB', np.bincount(ms_.ravel()))
 if '--geom' in sys.argv: sys.exit()
 # ================= wypalanie =================

@@ -6,10 +6,9 @@ LP, LW = LineString(PIASK), LineString(WASKA)
 czysto = lambda x, y, r=.1: not KOR.buffer(r).contains(Point(x, y)) and not NAW_.buffer(r).contains(Point(x, y)) and tr.WODA.distance(Point(x, y)) > .4
 def krzak(x, y, r, h, kol, n=30):
     """niski, kulisty krzew z rabaty"""
-    zz = g1(x, y); c = tuple(v * .38 for v in kol[1]); tube('grass', [(x, y, zz - .1), (x, y, zz + h * .45), (x, y, zz + h * .85)], [r * .8, r * .85, r * .3], c, 6, .4)
-    for _ in range(n):
-        a, t = R.uniform(0, 6.283), R.random(); u = math.sqrt(1 - (t * .97) ** 2); p = Vector((x + r * u * math.cos(a), y + r * u * math.sin(a), zz + .06 + h * t)); nn = Vector((u * math.cos(a) + R.uniform(-.5, .5), u * math.sin(a) + R.uniform(-.5, .5), t + R.uniform(-.1, .8))).normalized(); e = nn.orthogonal().normalized(); f = nn.cross(e); w = R.uniform(0, 6.28); e, f = e * math.cos(w) + f * math.sin(w), f * math.cos(w) - e * math.sin(w); L = R.uniform(.08, .15); k = R.choice(kol); g_ = R.uniform(.75, 1.25)
-        q('grass', [tuple(p - e * L), tuple(p + f * L * .55), tuple(p + e * L), tuple(p - f * L * .55)], tuple(nn), tuple(v * g_ for v in k), dens=.45)
+    zz = g1(x, y); c = tuple(v * .38 for v in kol[1]); tube('grass', [(x, y, zz - .1), (x, y, zz + h * .45), (x, y, zz + h * .85)], [r * .62, r * .66, r * .2], c, 6, .4)
+    for i_ in range(max(6, n // 4)):
+        a, t = i_ * 2.4 + R.uniform(-.3, .3), (i_ + .5) / max(6, n // 4); u = math.sqrt(1 - (t * .97) ** 2); kepa((x + r * .78 * u * math.cos(a), y + r * .78 * u * math.sin(a), zz + .08 + h * .8 * t), max(.17, r * .62) * R.uniform(.85, 1.15), (u * math.cos(a), u * math.sin(a), t + .3), tuple(v * .125 for v in R.choice(kol)), 1)
 def rabata(pol, kol, d=1.05, r=(.36, .5), h=(.38, .6)):
     """krzewy w rzędach na korze; kol(x, y) wybiera barwę albo None"""
     x0, y0, x1, y1 = pol.bounds; pol = pol.buffer(-.4); n = 0
@@ -121,7 +120,7 @@ x, y = 263.6, 98.4; zz = g1(x, y); tube('metal', [(x, y, zz - .2), (x, y, zz + 3
 with ramka(x, y, zz + 2.6, -.5): tube('metal', [(.05, 0, 0), (.09, 0, 0), (.13, 0, 0)], [.42, .42, .3], (.75, .78, .8), 16, .5)
 def zakazwj(x, y, a, h=2.4):
     with ramka(x, y, g1(x, y), a):
-        tube('metal', [(-.04, 0, -.2), (-.04, 0, h + .3)], .03, STAL, 7, .4); tube('metal', [(-.005, 0, h), (.012, 0, h)], [.31, .31], (.5, .5, .52), 16, .4)
+        tube('metal', [(-.04, 0, -.2), (-.04, 0, h + .3)], .03, STAL, 7, .4); tube('metal', [(-.02, 0, h), (-.005, 0, h), (.012, 0, h)], [.005, .31, .31], (.5, .5, .52), 16, .4)
         for k in range(16): t0, t1 = k * math.pi / 8, (k + 1) * math.pi / 8; q('plaster', [(.014, 0, h), (.014, .3 * math.cos(t0), h + .3 * math.sin(t0)), (.014, .3 * math.cos(t1), h + .3 * math.sin(t1)), (.014, 0, h)], (1, 0, 0), (1.5, .08, .05), dens=2)
         q('plaster', [(.018, -.23, h - .055), (.018, .23, h - .055), (.018, .23, h + .055), (.018, -.23, h + .055)], (1, 0, 0), (1.7, 1.7, 1.65), dens=2)
 zakazwj(264.6, 99.0, .9); zakazwj(281.7, 154.8, math.pi)
@@ -147,7 +146,7 @@ def brzoza(x, y, h):
     zz = g1(x, y); s = R.uniform(-.5, .5), R.uniform(-.5, .5); f = lambda t: (x + s[0] * t * t, y + s[1] * t * t, zz + h * t); tube('plaster', [f(t) for t in (-.03, .05, .25, .5, .75)], [.17, .13, .11, .08, .04], (1.25, 1.22, 1.12), 8, .7)
     for _ in range(26): t = R.uniform(.02, .55); a = R.uniform(0, 6.28); r = .128 - .1 * t; p = f(t); w = R.uniform(.25, .6); tube('metal', [(p[0] + r * math.cos(a + u), p[1] + r * math.sin(a + u), p[2]) for u in (-w, 0, w)], R.uniform(.012, .03), (.05, .045, .04), 4, .2)
     for k in range(34):
-        t = R.uniform(.38, .98); p = f(min(t, .8)); a = k * 2.4; r = h * R.uniform(.1, .2) * (1.25 - t); z_ = zz + h * t; tube('metal', [p, (p[0] + r * math.cos(a), p[1] + r * math.sin(a), z_ + r * .5), (p[0] + r * 1.5 * math.cos(a), p[1] + r * 1.5 * math.sin(a), z_ - .4), (p[0] + r * 1.6 * math.cos(a), p[1] + r * 1.6 * math.sin(a), z_ - R.uniform(1.2, 2.4))], [.028, .016, .009, .004], (.24, .15, .12), 3, .15)
+        t = R.uniform(.38, .98); p = f(min(t, .8)); a = k * 2.4; r = h * R.uniform(.1, .2) * (1.25 - t); z_ = zz + h * t; [kepa((p[0] + r * f_ * math.cos(a), p[1] + r * f_ * math.sin(a), z_ - dz_), h * .062, (math.cos(a), math.sin(a), .2), R.choice([(.13, .19, .05), (.22, .20, .045), (.16, .20, .05)]), 1) for f_, dz_ in ((1.0, -.3), (1.5, .5), (1.58, 1.3))]; tube('metal', [p, (p[0] + r * math.cos(a), p[1] + r * math.sin(a), z_ + r * .5), (p[0] + r * 1.5 * math.cos(a), p[1] + r * 1.5 * math.sin(a), z_ - .4), (p[0] + r * 1.6 * math.cos(a), p[1] + r * 1.6 * math.sin(a), z_ - R.uniform(1.2, 2.4))], [.028, .016, .009, .004], (.24, .15, .12), 3, .15)
 for x, y, h in ((286.6, 123.2, 9), (287.6, 120.6, 8), (294.6, 121.4, 9), (295.6, 118.6, 8), (292.6, 145.2, 10), (293.2, 147.2, 9)): brzoza(x, y, h)
 wierzba(293.4, 164.5, 12)
 # --- plac z czerwonej kostki przy bulwarze: stoły, ławki, kosze, zimozielone krzewy przy barierce ---

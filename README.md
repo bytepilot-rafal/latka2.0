@@ -3,7 +3,7 @@ Druga część przygód Łatki.
 
 ## Próbka: Nocny Serock
 
-Przejazd trójkołowcem przez prawdziwy Serock nocą i w deszczu: spod kościoła, przez rynek i Brukową, na molo nad Narwią (780 m). Hotel Narvil stoi na razie na drugim brzegu, na wprost molo; naprawdę jest 1,8 km na południe. Działa w przeglądarce na telefonie i komputerze.
+Przejazd trójkołowcem przez prawdziwy Serock nocą i w deszczu: spod kościoła, przez rynek i Brukową, przez bulwar i plażę na molo nad Narwią (1,48 km). Hotel Narvil stoi na razie na drugim brzegu, na wprost molo; naprawdę jest 1,8 km na południe. Działa w przeglądarce na telefonie i komputerze.
 
 - **Silnik:** [PlayCanvas](https://playcanvas.com) (WebGL2), dołączony w `web/lib/`. Porównanie z Unrealem 5.9 (grudzień 2026) wypadło na korzyść PlayCanvas: gra ma działać z linku na telefonie.
 - **Grafika:** ulica, światło i postać powstają skryptami w Blenderze (`tools/`). Światło jest policzone wcześniej w Cycles i zapisane w lightmapie, a na żywo liczą się odbicia, deszcz i reflektor.
@@ -32,6 +32,9 @@ Potrzebny Python 3.13 z pakietami `bpy==5.3.1 pillow scipy scikit-image pyoidn t
 | Miasto i wypalanie światła | `python tools/serock.py ROBOCZY web/assets --spp 32` |
 | Kodowanie światła | `python tools/finish_bake.py ROBOCZY web/assets` |
 | Motor i Łatka | `python tools/rider.py FONTY web/assets ROBOCZY` |
+| Pływający na e-foilu | `python tools/foil.py FONTY web/assets ROBOCZY` |
+| Liście | `python tools/liscie.py web/assets` |
+| Mapka w rogu | `python tools/mapka.py FONTY web/assets` (po wypaleniu) |
 
 ### Pliki
 
@@ -41,6 +44,7 @@ Potrzebny Python 3.13 z pakietami `bpy==5.3.1 pillow scipy scikit-image pyoidn t
 | `tools/trasa.py` | przebieg trasy: kościół, rynek, Brukowa, Niska, Bulwar Nadnarwiański, plaża, molo |
 | `tools/klocki.py` | elementy: ściany, dachy, okna, szyldy, latarnie, auta, drzewa |
 | `tools/serock.py` | układ miasta: teren, rynek z ratuszem, kościół, domy, plaża, molo, Narvil |
+| `tools/plaza.py`, `bulwar.py`, `farna.py`, `molo.py` | dojazd do plaży, wjazd na bulwar, okolice kościoła, molo z kładką |
 | `tools/wypal.py` | eksport siatek i wypalanie światła |
 | `tools/wnetrza.py` | wnętrza widoczne za szybami |
 | `tools/miasto.py` | wieżowce w tle, w trzech planach |

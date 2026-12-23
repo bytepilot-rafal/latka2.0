@@ -50,7 +50,7 @@ void main(void){ vR = aR; vec4 p = matrix_model*vec4(aPosition,1.); vP = p.xyz; 
 const VARY = `varying vec3 vP; varying vec3 vN; varying vec2 vUv; varying vec2 vLm; varying vec4 vC; varying vec3 vR;\n`;
 const SURF = /* glsl */`
 uniform sampler2D uTex; uniform sampler2D uNrm; uniform sampler2D uLm; uniform float uLmR; uniform float uBump;
-vec3 lm(){ vec3 c = texture2D(uLm,vLm).rgb; return c*c*uLmR; }
+vec3 lm(){ vec3 c = texture2D(uLm,vLm).rgb; return c*c*uLmR+vec3(.075,.080,.105); }
 vec3 nmap(vec3 n, vec3 t){ vec3 q1=dFdx(vP),q2=dFdy(vP); vec2 a=dFdx(vUv),b=dFdy(vUv); float s = sign(a.x*b.y-b.x*a.y);
   vec3 T = (q1*b.y-q2*a.y)*s, B = (q2*a.x-q1*b.x)*s; T = normalize(T+1e-9-n*dot(n,T)); B = normalize(B+1e-9-n*dot(n,B)); vec2 m=(t.xy*2.-1.)*uBump; return normalize(n+T*m.x+B*m.y); }
 `;
@@ -65,6 +65,16 @@ void main(void){
   float lum = dot(L,vec3(.3,.6,.1));
   c += env(vP,reflect(-v,n),r)*F*(1.-r*.75)*clamp(lum*2.+.25,0.,1.);
   c += head(vP,n,v,24.,alb,.25*(1.-r))+trikeGlow(vP,n,alb);
+  outC(fog(c,vP)); }`;
+// kępy liści: alfa z atlasu, światło (pierwiastek) w kolorze wierzchołka, lekkie kołysanie na wietrze
+export const LEAFV = VS.replace('vP = p.xyz;', 'float fz = dot(p.xyz,vec3(.7,.9,.5)); p.xyz += vec3(sin(uTime*1.5+fz),.4*sin(uTime*2.3+fz*1.7),cos(uTime*1.2+fz*1.3))*.022; vP = p.xyz;').replace('uniform mat4 matrix_model;', 'uniform float uTime; uniform mat4 matrix_model;');
+export const LEAF = COMMON + VARY + /* glsl */`
+uniform sampler2D uTex;
+void main(void){ vec4 t = texture2D(uTex,vUv); vec2 dx = dFdx(vUv)*vec2(1536.,512.), dy = dFdy(vUv)*vec2(1536.,512.); float lod = max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy)))); if (t.a*(1.+.28*lod) < .46) discard;
+  gS = vR.x; vec3 n = normalize(vN), v = normalize(view_position-vP); vec3 a = pow(t.rgb,vec3(2.2)); vec3 lc = vC.rgb*vC.rgb; lc = mix(vec3(dot(lc,vec3(.3,.6,.1))),lc,.84); lc /= 1.+1.9*max(lc.r,max(lc.g,lc.b)); float jas = dot(a,vec3(.33)); vec3 c = lc*a*4.6;
+  vec3 alb = lc/(max(lc.r,max(lc.g,lc.b))+1e-4)*a*.32; float fr = pow(1.-abs(dot(n,v)),3.);
+  float L = max(lc.r,max(lc.g,lc.b)); c += env(vP,reflect(-v,normalize(n+(a-.4)*.5)),.7)*(.02+.10*fr)*smoothstep(.25,.7,jas)*clamp(L*20.+.25,0.,1.); // mokry połysk
+  c += head(vP,n*sign(dot(n,uHeadPos-vP)+1e-5),v,18.,alb,.12)+trikeGlow(vP,n,alb);
   outC(fog(c,vP)); }`;
 export const ROAD = COMMON + VARY + SURF + /* glsl */`
 uniform sampler2D uPud; uniform sampler2D uRefl; uniform mat4 uReflVP; uniform float uPave; uniform vec4 uMir; uniform float uZeb[5];
@@ -183,6 +193,9 @@ void main(void){ gS = uS+dot(vP.xz-uTrike.xz,uTrikeDir); vec3 n = normalize(vN);
     float hh = vP.y-uTrike.y; vec3 cy = vec3(.16,.72,.85)*smoothstep(1.0,.05,hh); vec3 sd = normalize(vec3(-uTrikeDir.y,.45,uTrikeDir.x)); float b1 = smoothstep(.55,.98,dot(rf,sd)), b2 = smoothstep(.55,.98,dot(rf,vec3(-sd.x,sd.y,-sd.z)));
     c += F*so*(vec3(.34,.40,.62)*smoothstep(-.1,.8,rf.y)*.34+vec3(1.,.72,.45)*b1*.7+vec3(.62,.66,1.)*b2*.7+cy*smoothstep(.35,-.7,rf.y)*.6)+alb*(1.-uM.y)*ao*(cy*max(.25-n.y,0.)*.5+vec3(.05,.055,.08)*(.6+.4*n.y)); }
   outC(fog(c,vP)); }`;
+// ślad na wodzie za masztem e-foila
+export const SLADV = `attribute vec3 aPosition; attribute vec2 aUv0; uniform mat4 matrix_model; uniform mat4 matrix_viewProjection; varying vec3 vP; varying vec2 vUv; varying vec3 vO; void main(void){ vec4 p = matrix_model*vec4(aPosition,1.); vP = p.xyz; vO = aPosition; vUv = aUv0; gl_Position = matrix_viewProjection*p; }`;
+export const SLAD = COMMON + `varying vec3 vP; varying vec2 vUv; varying vec3 vO; void main(void){ float x = abs(vUv.x-.5)*2.; float n = vn(vP.xz*7.)*.6+vn(vP.xz*17.)*.4; float b = smoothstep(.55,.9,x)*(1.-smoothstep(.93,1.,x))+.8*(1.-smoothstep(.0,.35,x)); float a = b*smoothstep(.30,.75,n)*pow(1.-vUv.y,1.6)*.55+.7*exp(-vUv.y*28.)*(1.-x); vec3 l = envDiff(vP,vec3(0.,1.,0.))*2.+vec3(.05,.06,.085); outC(fog(l,vP)); gl_FragColor.a = a; }`;
 export const RGLOW = COMMON + `varying vec3 vP; varying vec3 vN; varying vec4 vC; varying vec3 vO; void main(void){ vec3 c = vC.rgb; float red = step(c.g,.2)*step(.5,c.r); outC(c*mix(5.,2.6+7.*uBrake,red)); }`;
 // ---- deszcz i rozbryzgi ----
 export const RAINV = /* glsl */`

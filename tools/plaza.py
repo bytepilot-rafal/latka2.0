@@ -57,7 +57,7 @@ def zywoplot(p, w, h, kol, n=30):
         for k in range(m):
             t0, t1 = k / m, (k + 1) / m; u, v = [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for t in (t0, t1)]; zz = min(g1(*u), g1(*v)); hh = h * R.uniform(.92, 1.08)
             if not wolne_pl((u[0] + v[0]) / 2, (u[1] + v[1]) / 2, w / 2 + .2): continue
-            with ramka(*u, zz, math.atan2(v[1] - u[1], v[0] - u[0])): L = math.dist(u, v); box('grass', -.1, L + .1, -w / 2 + .06, w / 2 - .06, -.5, hh - .05, tuple(c * .6 for c in kol[0]), 'd', dens=.4); listki(-.1, L + .1, -w / 2, w / 2, .05, hh, kol, int(L * n * (h + .3)), .11)
+            with ramka(*u, zz, math.atan2(v[1] - u[1], v[0] - u[0])): L = math.dist(u, v); box('grass', -.1, L + .1, -w / 2 + .06, w / 2 - .06, -.5, hh - .05, tuple(c * .6 for c in kol[0]), 'd', dens=.4); listki(-.1, L + .1, -w / 2, w / 2, .05, hh, kol, int(L * n * (h + .3)), .115)
 kr = [rowno(RET, s, 6.1)[:2] for s in (21, 26, 31, 36)]; zywoplot([(204.6, 217.6), (199, 217.3), (195.2, 217.9)] + kr[1:], 1.6, .55, ZOLT); zywoplot([(206.5, 218.6), (213.5, 217.0)], 1.2, .95, CIEM); zywoplot([(208, 214.4), (214.5, 213.2)], 1.1, .95, CIEM)
 zywoplot([(196.5, 206.6), (201, 206.4), (206.5, 206)], 1.5, 1.15, CIEM, 34); zywoplot([(195.4, 205.4), (195.0, 201.2), (192.3, 197.6)], 1.5, 1.1, CIEM, 34); zywoplot([(196.2, 207.4), (198, 207.2)], 1.5, 1.35, BORD, 44); zywoplot([(198, 203.6), (204, 203.2)], 1.8, .8, CIEM, 30)
 for w_ in ((216, 218, 213.4, 214.6), (221, 236, 212.9, 214.3), (239, 244, 212.6, 214)): zywoplot([(w_[0], (w_[2] + w_[3]) / 2), (w_[1], (w_[2] + w_[3]) / 2)], 1.2, .5, ZOLT)
@@ -66,7 +66,7 @@ for k, x in enumerate((217.5, 220.4, 223.2, 226.1, 231.0)): farba([(x - 1.42, 20
 zz = g1(210, 199.5); [box('metal', a, a + .12, b, b + .12, zz - .4, zz + 2.2, (.2, .1, .07), dens=.4) for a in (206.6, 210, 213.3) for b in (197.4, 201.2)]; box('metal', 206.6, 213.4, 197.4, 197.5, zz, zz + 2.1, (.24, .13, .09), dens=.5); q('metal', [(206.2, 196.9, zz + 2.2), (213.9, 196.9, zz + 2.2), (213.9, 201.9, zz + 2.5), (206.2, 201.9, zz + 2.5)], (0, 0, 1), (.5, .07, .05), dens=.6); box('metal', 206.2, 213.9, 201.8, 201.95, zz + 2.32, zz + 2.52, (.42, .06, .05), dens=.4)
 def tuja(x, y, h):
     zz = g1(x, y); pr = [(.0, .10), (.12, .125), (.4, .13), (.7, .10), (.9, .05), (1, .008)]; tube('grass', [(x, y, zz - .2 + h * a) for a, _ in pr], [h * b * .85 for _, b in pr], (.3, .46, .26), 9, .4)
-    for _ in range(int(h * 60)): a, t = R.uniform(0, 6.28), R.uniform(.02, .97); r = np.interp(t, [k[0] for k in pr], [k[1] for k in pr]) * h; c, s = math.cos(a), math.sin(a); L = R.uniform(.12, .24); g_ = R.uniform(.7, 1.3); q('grass', [(x + c * r + s * .07, y + s * r - c * .07, zz + h * t - L), (x + c * r * 1.05, y + s * r * 1.05, zz + h * t - L * .4), (x + c * r * 1.02, y + s * r * 1.02, zz + h * t + L), (x + c * r - s * .07, y + s * r + c * .07, zz + h * t - L * .3)], (c, s, .3), (.42 * g_, .62 * g_, .34 * g_), dens=.5)
+    for _ in range(int(h * 15 + 8)): a, t = R.uniform(0, 6.28), R.uniform(0, .93); r = np.interp(t, [k[0] for k in pr], [k[1] for k in pr]) * h; c, s = math.cos(a), math.sin(a); g_ = R.uniform(.7, 1.3); kepa((x + c * r * .72, y + s * r * .72, zz + h * t - .1), .16 + .028 * h, (c, s, .2), (.075 * g_, .125 * g_, .04 * g_), 2, (c * .95, s * .95, .3), (c * .35, s * .35, 1))
 tuja(214.8, 199.0, 8.5); tuja(227.5, 199.6, 4.6); tuja(229, 199.8, 5.2)
 # --- plac zabaw: piasek, niski płotek, czerwona rama z natryskiem, zjeżdżalnia ---
 def plotek(p, h=.75, c=(.16, .09, .07)):
@@ -119,11 +119,11 @@ def tablica(x, y, a):
             pl_(-.06, .06, 2.56, 2.68, (.2, .6, 1.5), 1)
         napis3d('Miasto i Gmina Serock', .06, 2.44, .165, (1.7, 1.7, 1.65))
     light((x + math.cos(a) * .8, y + math.sin(a) * .8, g1(x, y) + 2.9), (-math.cos(a) * .7, -math.sin(a) * .7, -1), .8, .1, (1, .9, .75), 28)
-def napis3d(t, x, z_, h, col, dwa=True):
+def napis3d(t, x, z_, h, col, dwa=True, sw=None):
     """płaski napis z krzywych, w układzie lokalnym: na płaszczyźnie x, wzdłuż y"""
     c_ = bpy.data.curves.new('n', 'FONT'); c_.body = t; c_.size = h; c_.align_x = 'CENTER'; c_.align_y = 'CENTER'; c_.resolution_u = 1; o_ = bpy.data.objects.new('n', c_); bpy.context.scene.collection.objects.link(o_); m_ = bpy.data.meshes.new_from_object(o_.evaluated_get(bpy.context.evaluated_depsgraph_get())); m_.calc_loop_triangles()
     for s in ((-1, 1) if dwa else (1,)):
-        for tr_ in m_.loop_triangles: p = [m_.vertices[k].co for k in tr_.vertices]; q('plaster', [(s * x, s * p[k].x, z_ + p[k].y) for k in (0, 1, 2, 2)], (s, 0, 0), col, dens=.6)
+        for tr_ in m_.loop_triangles: p = [m_.vertices[k].co for k in tr_.vertices]; q('glow' if sw else 'plaster', [(s * x, s * p[k].x, z_ + p[k].y) for k in (0, 1, 2, 2)], (s, 0, 0), (*col, sw) if sw else col, dens=0 if sw else 9)
     bpy.data.objects.remove(o_)
 x, y, a = rowno(RET, 9.2, 5.3); tablica(x, y, a + math.pi / 2)
 def znak(x, y, a, rodz, h=2.5):
