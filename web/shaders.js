@@ -287,7 +287,8 @@ void main(void){ gS = uGS; gW = .62; vec3 n = normalize(vN), v = normalize(view_
   if (vO.y>1.7&&id<.5&&uAuto<-.5) c += alb*uK*max(-kd,0.)*.55; // światło prześwieca przez parasol
   vec3 rf = reflect(-v,n); float so = mix(ao,1.,.3), sw = clamp(dot(uE+uK,vec3(.5))*2.2+.25,.3,1.25); vec3 F = mix(vec3(.04),alb,me); F += (1.-F)*pow(1.-nv,5.)*(1.-r*.8); c += env(vP,rf,r)*F*so*sw; if (lak>0.||szk>.5) c += env(vP,rf,.03)*(.04+.85*pow(1.-nv,4.6))*so*sw*max(lak,szk);
   float sp = pow(max(dot(n,normalize(uD+v)),0.),mix(12.,260.,1.-r))*(1.-r)*(lak>0.||szk>.5||me>.5?1.6:.25); c += uK*sp*so;
-  c += head(vP,n,v,mix(18.,160.,1.-r),alb,.5*(1.-r))+trikeGlow(vP,n,alb+.01)+em; outC(fog(c,vP)); }`;
+  vec3 hl = head(vP,n,v,mix(18.,160.,1.-r),alb,.5*(1.-r)); hl /= 1.+1.5*dot(hl,vec3(.333)); // jasny lakier nie przepala się w reflektorze
+  c += hl+trikeGlow(vP,n,alb+.01)+em; outC(fog(c,vP)); }`;
 export const CIEN = COMMON + `varying vec3 vP; varying vec2 vUv; varying vec3 vO; uniform float uMoc; void main(void){ vec2 q = abs(vUv-.5)*2.; float d = pow(pow(q.x,3.)+pow(q.y,3.),.3333); gl_FragColor = vec4(0.,0.,0.,uMoc*smoothstep(1.,.45,d)); }`;
 export const PARAV = `attribute vec3 aPosition; attribute vec2 aUv0; attribute vec3 aNormal; uniform mat4 matrix_viewProjection; uniform vec3 view_position; uniform float uTime; uniform float uIle; varying vec2 vUv; varying vec3 vP; varying vec4 vK; varying float vS;
 void main(void){ float k = floor(aUv0.x), s = fract(k*.618+aPosition.x*.13); float f = fract(uTime*.16+k/uIle); vec2 q = vec2(fract(aUv0.x)*2.,aUv0.y); vec3 p = vec3(aPosition.x,aPosition.y-k/uIle+.05,aPosition.z); p += vec3(f*f*1.5+sin(uTime*.7+k)*.14*f,f*2.9*(.8+.4*s),sin(k*2.4)*.35*f+cos(uTime*.5+k)*.12*f);
