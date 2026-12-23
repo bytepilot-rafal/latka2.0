@@ -1,0 +1,580 @@
+"""Prawdziwy Serock: Kościelna, rynek z ratuszem, Brukowa, Niska, Piaskowa, bulwar i molo. Układ ulic i obrysy domów z OpenStreetMap, wysokości z Copernicus DEM,
+wygląd ratusza, kościoła, kamienic i molo odtworzony ze zdjęć. Użycie: python serock.py <roboczy> <web/assets> [--geom] [--spp 48]"""
+import sys, time, zlib, base64
+from pathlib import Path
+from klocki import *
+import klocki as kl, trasa as tr
+from trasa import D, P, T, K, S, H, HW, CH, LEN, SB, SN, SP, SBU, SM, N
+from miasto import miasto
+import shapely
+from shapely.geometry import Polygon, LineString, Point, box as sbox
+from shapely.ops import unary_union
+WORK, A = Path(sys.argv[1]), Path(sys.argv[2]); WORK.mkdir(parents=True, exist_ok=True); SPP = int(sys.argv[sys.argv.index('--spp') + 1]) if '--spp' in sys.argv else 48
+SIGNS.extend(json.load(open(A / 'signs.json')))
+# ================= teren =================
+LW_ = tr.LAD
+def g(x, y):
+    """wysokość gruntu: przy trasie jak jezdnia, dalej łagodnie przechodzi w model terenu"""
+    x, y = np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(y, float)); d2 = (x[:, None] - P[None, ::3, 0]) ** 2 + (y[:, None] - P[None, ::3, 1]) ** 2
+    w = (d2 + .3) ** -3; hr = (w * H[None, ::3]).sum(1) / w.sum(1); d = np.sqrt(d2.min(1)); hw = HW[::3][d2.argmin(1)] + CH[::3][d2.argmin(1)]
+    z = tr.dem(x, y); pt_ = shapely.points(x, y); dw = shapely.distance(tr.WODA, pt_); wd = shapely.distance(LW_, pt_); z = np.where(dw > 0, np.minimum(np.maximum(z, .7), -.1 + dw * .16), -.1 - wd * .25)
+    ry = np.array([(56, -33), (-41, -50), (-56, 32), (39, 49)]); inr = shapely.contains(Polygon(ry), pt_)
+    t = np.clip((d - hw - 1.5) / np.where(inr, 200, 16), 0, 1); t = t * t * (3 - 2 * t); return hr * (1 - t) + z * t
+g1 = lambda x, y: float(g(x, y)[0])
+def odsun(t, od=0, do=None):
+    """linia równoległa do osi, t metrów w prawo (t może zależeć od indeksu)"""
+    I = range(od, N if do is None else do); return [(P[i][0] + T[i][1] * b, P[i][1] - T[i][0] * b) for i in I for b in [tr.bok(i, t(i) if callable(t) else t)]]
+def tasma(a, b, od=0, do=N, k=4):
+    A_, B_ = odsun(a, od, do), odsun(b, od, do); I = list(range(0, len(A_) - 1, k)) + [len(A_) - 1]; return unary_union([Polygon([A_[i], B_[i], B_[j], A_[j]]).buffer(.01) for i, j in zip(I, I[1:])])
+KOR = tasma(lambda i: -(HW[i] + CH[i] + .15), lambda i: HW[i] + CH[i] + .15); OS = LineString(P)
+BUD = [shapely.geometry.polygon.orient(Polygon(b['p'])) for b in D['budynki']]
+idx = lambda s: int(np.searchsorted(S, s))
+# --- ulice boczne ---
+UL, CHO = [], []
+for r in D['drogi']:
+    l = LineString(r['p'])
+    if l.distance(OS) > 70: continue
+    k = r['k']
+    if k in ('residential', 'tertiary', 'secondary', 'primary', 'unclassified', 'living_street'): UL.append(l.buffer(3.0, cap_style='flat'))
+    elif k == 'service': UL.append(l.buffer(1.9, cap_style='flat')) if not Polygon([(56, -33), (-41, -50), (-56, 32), (39, 49)]).intersects(l) else None
+    elif k in ('footway', 'path', 'pedestrian'): CHO.append(l.buffer(1.0, cap_style='flat'))
+UL, CHO = unary_union(UL), unary_union(CHO)
+# --- rynek: układ osi ratusza (u na wschód od fontanny, w na północ) ---
+RA = math.radians(10.4); FO = (5, 0); ur = lambda u, w: (FO[0] + u * math.cos(RA) - w * math.sin(RA), FO[1] + u * math.sin(RA) + w * math.cos(RA))
+RP = lambda *p: Polygon([ur(*k) for k in p]); RB = lambda u0, u1, w0, w1: RP((u0, w0), (u1, w0), (u1, w1), (u0, w1))
+RYN = Polygon([(56, -33), (50, -31), (-41, -50), (-56, 32), (39, 49)]).difference(KOR).difference(UL)
+kolo = lambda r: Point(FO).buffer(r, 16)
+SZ, CZ, KO, CI = (1.25, 1.25, 1.22), (1.15, .52, .42), (1, .92, .8), (.62, .6, .6)
+STREFY = [(kolo(3.4), 'paving', (.9, .36, .3)), (kolo(6.2).difference(kolo(5)), 'paving', CZ), (kolo(9), 'paving', SZ),
+          (RB(-41, -10, 5, 27), 'cobble', KO), (RB(-41, -10, -27, -5), 'cobble', KO), (RB(-60, -46, -45, 45), 'paving', CZ), (RB(-46, 9, 29.5, 45), 'paving', CZ), (RB(-46, 9, -45, -29.5), 'paving', CZ),
+          (RB(8, 11, -45, 45), 'cobble', (.8, .8, .8)), (RB(11, 13, -45, 45), 'paving', CZ), (RB(33, 34.5, -45, 45), 'paving', CZ)]
+for s in (-1, 1):
+    for k in range(5): STREFY.append((RB(13, 34, *sorted((s * (13.6 + k * 4), s * (14.3 + k * 4)))), 'paving', CZ))
+    for k in range(1, 5): STREFY.append((RB(13 + k * 4.2, 13.7 + k * 4.2, *sorted((s * 13.5, s * 34))), 'paving', CZ))
+    STREFY.append((RB(13, 34, *sorted((s * 13.5, s * 34))), 'paving', CI))
+STREFY.append((RB(34.5, 60, -45, 45), 'paving', CZ)); STREFY.append((RB(-70, 70, -60, 60), 'paving', SZ)); STREFY = [(a.intersection(RYN), m, c) for a, m, c in STREFY]
+# --- kościół: dziedziniec z czerwonej kostki; plaża i plaza miejska ---
+STREFY.append((Polygon([(66, -92), (86, -90), (90, -110), (72, -112)]), 'paving', CZ))
+PL = lambda *p: Polygon(p); PIA = (1.55, 1.12, .66)
+STREFY += [(PL((246, 217), (268, 217), (268, 232), (246, 232)), 'paving', CZ), (PL((246, 203), (279, 203), (279, 210), (246, 212)), 'paving', CZ), (PL((268, 210), (283, 210), (283, 232), (268, 232)), 'paving', (1.4, 1.1, .7)),
+           (PL((246, 232), (285, 230), (285, 236), (246, 238)), 'paving', (1.4, 1.1, .7)), (PL((215, 200), (246, 200), (246, 212), (215, 214)), 'paving', CI),
+           (PL((248, 236), (330, 236), (330, 330), (244, 300)), 'plaster', PIA), (PL((281, 196), (300, 190), (300, 236), (283.5, 236)), 'plaster', PIA)]
+STREFY += [(UL, 'asphalt', (1, 1, 1)), (CHO, 'paving', CZ)]
+laczne = KOR; wyn = []
+for a, m, c in STREFY:
+    b = a.difference(laczne); laczne = laczne.union(a); wyn.append((b, m, c))
+OBSZ = OS.buffer(75).union(sbox(-90, -120, 130, 90)); wyn.append((OBSZ.difference(laczne), 'grass', (1, 1, 1)))
+def ukladaj(pol, mat, col, d, dn):
+    x0, y0, x1, y1 = pol.bounds
+    for gx in np.arange(math.floor(x0 / d) * d, x1, d):
+        for gy in np.arange(math.floor(y0 / d) * d, y1, d):
+            c = pol.intersection(sbox(gx, gy, gx + d, gy + d))
+            if c.area < .02: continue
+            for h in getattr(c, 'geoms', [c]):
+                if h.geom_type != 'Polygon' or h.area < .02: continue
+                h = shapely.geometry.polygon.orient(h.simplify(.02)); e = list(h.exterior.coords)[:-1]
+                if len(e) == 4 and not h.interiors and h.convex_hull.area - h.area < .01: TER.append((e, mat, col, dn))
+                else:
+                    for t in shapely.constrained_delaunay_triangles(h).geoms: e = list(t.exterior.coords)[:3]; TER.append((e + [e[2]], mat, col, dn))
+TER = []; shapely.prepare(OS)
+for pol, mat, col in wyn:
+    if pol.is_empty: continue
+    if mat == 'grass': b = OS.buffer(24); ukladaj(pol.intersection(b), mat, col, 4, .5); ukladaj(pol.difference(b), mat, col, 9, .3)
+    else: ukladaj(pol, mat, col, 2.5 if col == PIA else 5, .8)
+xy = np.array([e for e, *_ in TER]); zz = g(xy[..., 0].ravel(), xy[..., 1].ravel()).reshape(-1, 4); gx, gy = [(g(xy[..., 0].ravel() + a, xy[..., 1].ravel() + b) - g(xy[..., 0].ravel() - a, xy[..., 1].ravel() - b)).reshape(-1, 4) / 1.6 for a, b in ((.8, 0), (0, .8))]; nn = np.stack([-gx, -gy, np.ones_like(gx)], -1); nn /= np.linalg.norm(nn, axis=-1, keepdims=True)
+for (e, mat, col, dn), z, n_ in zip(TER, zz, nn):
+    if z.max() < -1.5: continue
+    q(mat, [(p[0], p[1], float(h)) for p, h in zip(e, z)], (0, 0, 1), col, dens=dn, ns=[tuple(map(float, k)) for k in n_])
+print('teren', len(Q), flush=True)
+# ================= jezdnia, krawężniki, chodniki =================
+def rog(i, t, dz=0): b = tr.bok(i, t); return (P[i][0] + T[i][1] * b, P[i][1] - T[i][0] * b, H[i] + dz)
+shapely.prepare(UL); I = list(range(0, N - 1, 4)); I = [i for i in I if N - 1 - i > 2] + [N - 1]; wjazd = {-1: [], 1: []}
+for i, j in zip(I, I[1:]):
+    s0, s1 = S[i], S[j]; m = (i + j) // 2; sm = S[m]; wh = HW[i]; wj = HW[j]
+    mat, col = ('asphalt', (1, 1, 1)) if sm < SBU - 8 else ('paving', CZ) if sm < SM + 2 else ('deck', (1, 1, 1)); n = 3 if mat == 'asphalt' else 2
+    for k in range(n):
+        a, b = -1 + 2 * k / n, -1 + 2 * (k + 1) / n; p = [rog(i, a * wh), rog(i, b * wh), rog(j, b * wj), rog(j, a * wj)]
+        uv = [(a * wh / 2, s0 / 2), (b * wh / 2, s0 / 2), (b * wj / 2, s1 / 2), (a * wj / 2, s1 / 2)] if mat != 'asphalt' else None
+        q(mat, p, (0, 0, 1), col, uv=uv, sr=[(s0, a * 4.5), (s0, b * 4.5), (s1, b * 4.5), (s1, a * 4.5)])
+    for s in (-1, 1):
+        cw = CH[m]; x, y, _ = rog(m, s * (HW[m] + .7)); W0, W1 = s * wh, s * wj
+        if mat == 'asphalt' and cw > .9 and UL.contains(Point(x, y)):
+            wjazd[s].append(m); q('asphalt', [rog(i, W0), rog(i, s * (wh + CH[i] + .15)), rog(j, s * (wj + CH[j] + .15)), rog(j, W1)], (0, 0, 1)); continue
+        if sm > SM + 2: continue
+        dz = .13 if mat == 'asphalt' else .06; k0, k1 = s * (wh + .16), s * (wj + .16); o0, o1 = s * (wh + CH[i] + .15), s * (wj + CH[j] + .15); gr = (.82, .82, .8)
+        q('plaster', [rog(i, W0, -.03), rog(j, W1, -.03), rog(j, W1, dz), rog(i, W0, dz)], (-s * T[m][1], s * T[m][0], 0), gr, dens=.8); q('plaster', [rog(i, W0, dz), rog(j, W1, dz), rog(j, k1, dz), rog(i, k0, dz)], (0, 0, 1), gr, dens=.8)
+        if cw > .3: q('paving', [rog(i, k0, dz), rog(j, k1, dz), rog(j, o1, dz), rog(i, o0, dz)], (0, 0, 1), (.98, .86, .68) if sm < SB + 30 else CZ if sm < SN else (1, 1, 1), uv=[(k0 / 2, s0 / 2), (k1 / 2, s1 / 2), (o1 / 2, s1 / 2), (o0 / 2, s0 / 2)])
+        q('paving', [rog(i, o0, dz), rog(j, o1, dz), rog(j, o1, -.5), rog(i, o0, -.5)], (s * T[m][1], -s * T[m][0], 0), (.6, .6, .6), dens=.3)
+for s0, t in ((22, 1.1), (96, -1.2), (170, .8), (250, 1.3), (330, -.9), (420, 1), (505, -1.1)):
+    i = idx(s0); x, y, z = rog(i, t, .006); n = 16; p = [(x + .36 * math.cos(2 * math.pi * k / n), y + .36 * math.sin(2 * math.pi * k / n), z) for k in range(n)]
+    for k in range(n // 2 - 1): q('metal', [p[k], p[k + 1], p[n - 2 - k], p[n - 1 - k]], (0, 0, 1), (.28, .27, .26))
+# ================= budynki =================
+def prostokat(i, cel=None, pol=None):
+    """obrys jako prostokąt; pierwsza krawędź patrzy na cel (domyślnie na trasę)"""
+    b = shapely.geometry.polygon.orient((pol or BUD[i]).minimum_rotated_rectangle); c = list(b.exterior.coords)[:-1]; m = b.centroid
+    if cel is None: j = int(np.argmin((P[:, 0] - m.x) ** 2 + (P[:, 1] - m.y) ** 2)); cel = P[j]
+    d = np.array(cel) - (m.x, m.y); f = []
+    for k in range(4): a, e = c[k], c[(k + 1) % 4]; L = math.dist(a, e); f.append(((e[1] - a[1]) / L * d[0] - (e[0] - a[0]) / L * d[1]) / (abs(d[0]) + abs(d[1])))
+    k = int(np.argmax(f)); return c[k:] + c[:k]
+def szczyty(W, D_, top, mat, tint, boki=(1, 1), tyl=True, dol=-2.5):
+    """boczne i tylna ściana bryły o froncie W i głębokości D_"""
+    for y, n, b in ((0, -1, boki[0]), (W, 1, boki[1])):
+        if b:
+            x = SW
+            while x < SW + D_ - .01: x2 = min(x + 6, SW + D_); q(mat, [(x, y, dol), (x2, y, dol), (x2, y, top), (x, y, top)], (0, n, 0), tint, dens=.35); x = x2
+    if tyl: q(mat, [(SW + D_, 0, dol), (SW + D_, W, dol), (SW + D_, W, top), (SW + D_, 0, top)], (1, 0, 0), tint, dens=.2)
+def ryzalit(y, z, k, w, mat, tint, dk):
+    """szczyt w licu ściany, z drzwiami balkonowymi"""
+    a, b = y - w / 2, y + w / 2; h = 2.3; g = w / 2 * .85; window(1, a, b, z, z + h, y - .6, y + .6, z + .15, z + h - .1, mat, tint, False, .7, 5); q(mat, [(SW, a, z + h), (SW, b, z + h), (SW, y, z + h + g), (SW, y, z + h + g)], (-1, 0, 0), tint); xb = SW + (h + g) / k
+    for yy, n in ((a, -1), (b, 1)): q(mat, [(SW, yy, z), (SW + h / k, yy, z + h), (SW + h / k, yy, z + h), (SW, yy, z + h)], (0, n, 0), tint); e = yy + n * .25; polac((SW - .3, e, z + h - .22), (xb, e, z + h - .22), (xb, y, z + h + g), (SW - .3, y, z + h + g), dk)
+    balkon(y - 1.1, y + 1.1, z - .1)
+def rzad(c, dz, jedn, cofka=0):
+    """pierzeja: jednostki od lewej do prawej patrząc od ulicy: (udział, piętra, materiał, tynk, dach, łukarny, szyld, pion)"""
+    L = math.dist(c[0], c[1]); jedn = [j if len(j) > 8 else (*j, {}) for j in jedn]; suma = sum(j[0] for j in jedn); y = 0; D_ = min(dz, math.dist(c[1], c[2]))
+    zg = [g1(c[0][0] + (c[1][0] - c[0][0]) * t, c[0][1] + (c[1][1] - c[0][1]) * t) for t in (0, .5, 1)]; z = float(np.mean(zg)) + .13
+    for n, (u, fl, mat, tint, dk, lu, sz, pi, op) in enumerate(reversed(jedn)):
+        W = L * u / suma
+        with na_krawedzi(c[0], c[1], z), ramka(0, y, 0, 0):
+            top = SHOPH + fl * FH; kamienica(W, fl, mat, tint, sz, pi, R.random() < .5, op.get('br'), op.get('balk')); szczyty(W, D_, top, mat, tint); h = 3.6 if dk != 'papa' else 1.6; k = h / (D_ / 2)
+            dach(W, D_, top, h, mat, tint, (.26, .27, .29, 1) if dk == 'papa' else dk, True, .4, .02, kominy=2)
+            for t in range(lu): lukarna(W * (t + .5) / lu, top, k, min(1.6, W / lu * .6), dk, R.choice([.02, .4, .6, .8]), daszek=op.get('luk', 'd' if n % 2 == 0 else 'p') == 'd')
+            if 'szczyt' in op: ryzalit(W * (1 - op['szczyt']), top, k, 3.6, mat, tint, dk)
+            for u_ in op.get('okd', ()): okno_dachowe(W * (1 - u_), 2.2, top, k)
+        y += W
+CR, PO, WI = (1, 1, 1), (1.05, .8, .7), (.95, .42, .5)      # dachówka: naturalna, pomarańczowa, wiśniowa
+KREM, ZOL, ROZ, BIA, MIE, SZA, NIE, LOS = (1.5, 1.32, 1.0), (1.6, 1.25, .62), (1.5, .85, .72), (1.55, 1.5, 1.4), (1.05, 1.35, .95), (.95, .95, .98), (.65, 1.05, 1.45), (1.6, .95, .65)
+ZG, CZR, LOSO, GRA, FIO = (1.15, 1.3, 1.02), (1.5, .72, .56), (1.6, .98, .78), (.2, .205, .22, 1), (.33, .27, .29, 1); SR = (0, 0); zrob = set(); RAMA[0] = None
+# północna pierzeja (za trasą): kremowa, biała, zielona, ceglana z czarnym dachem
+rzad(prostokat(327, SR), 12, [(1.1, 1, 'plaster', KREM, PO, 4, 21, (), dict(br='L', balk=[(.45, 2.2), (.8, 2.2)], luk='p')), (1, 1, 'plaster', BIA, WI, 3, 11, (1,), dict(balk=[(.28, 2), (.72, 2)], luk='d'))]); rzad(prostokat(325, SR), 12, [(1, 1, 'plaster', MIE, PO, 4, 12, (3,), dict(br='P', balk=[(.45, 5.5)], luk='d'))]); rzad(prostokat(324, SR), 12, [(1, 1, 'brick', (1.05, 1, .95), 'papa', 0, 9, (), dict(balk=[(.25, 2.2), (.6, 2.2)]))])
+rzad(prostokat(0, SR, Polygon([(-62, 40.4), (-44.6, 42.6), (-46, 53.5), (-63, 51)])), 11, [(1, 1, 'plaster', KREM, PO, 3, 20, (2,), dict(luk='d'))])
+# zachodnia pierzeja: żółta, szara, kremowa, grafitowa, niebieska, żółta
+rzad([(-54, -46), (-59.3, -9)][::1], 12, [(.8, 1, 'plaster', ZOL, PO, 3, 19, ()), (.8, 1, 'plaster', SZA, PO, 3, 15, (6,)), (1.6, 1, 'plaster', KREM, WI, 6, 8, (5,))]) if False else rzad([(-53.6, -46.5), (-59.4, -9.6), (-71, -11.5), (-65, -48.5)], 12, [(.8, 1, 'plaster', ZOL, PO, 3, 19, ()), (.8, 1, 'plaster', SZA, PO, 3, 15, (6,)), (1.6, 1, 'plaster', KREM, WI, 6, 8, (5,))])
+rzad(prostokat(97, SR), 12, [(1, 2, 'plaster', (.42, .43, .46), 'papa', 0, 10, (7,))]); rzad([(-61.2, 2.2), (-65, 26.8), (-77, 25), (-73, .5)], 12, [(1, 1, 'plaster', NIE, PO, 4, 14, (4,)), (1.1, 1, 'plaster', ZOL, PO, 4, 13, ())])
+# wschodnia pierzeja: żółta z pomarańczową bramą, drewniana z blachą, pomarańczowa
+rzad(prostokat(317, SR), 11, [(1, 1, 'plaster', KREM, CR, 4, None, (), dict(balk=[(.6, 2.4)], luk='p'))]); rzad(prostokat(149, SR), 11, [(.45, 1, 'plaster', (1.7, .75, .4), CR, 1, None, (), dict(br='L', balk=[(.5, 2.2)], luk='p')), (1, 1, 'plaster', KREM, CR, 3, 12, (), dict(balk=[], luk='p'))]); rzad(prostokat(151, SR), 14, [(1, 2, 'plaster', LOSO, CR, 5, 10, (3,), dict(balk=[(.55, 2.2)], luk='p'))])
+# południowa pierzeja: zielona, dwie żółte, różowa, łososiowa; dalej parterowa Żabka
+rzad([(48.3, -42.6), (39.4, -44), (41.2, -56.5), (50.1, -55)], 12, [(1, 1, 'plaster', ZG, WI, 3, 14, (), dict(balk=[], luk='d'))]); rzad([(56.7, -72.2), (52.6, -47.1), (42.6, -48.7), (46.7, -73.8)], 10, [(1, 1, 'plaster', ZG, WI, 3, None, (), dict(balk=[], luk='d')), (1, 1, 'plaster', ZG, WI, 3, 20, (), dict(balk=[], luk='d'))]); rzad(prostokat(153, SR), 12, [(1, 1, 'plaster', MIE, WI, 4, 18, (4,), dict(balk=[], luk='d')), (1.4, 1, 'plaster', ZOL, WI, 6, 11, (), dict(br='L', balk=[], luk='d'))]); rzad(prostokat(145, SR), 12, [(1, 1, 'plaster', CZR, CR, 4, 8, (2,), dict(balk=[(.14, 2), (.86, 2)], luk='p'))]); rzad(prostokat(146, SR), 12, [(1, 1, 'plaster', ROZ, CR, 0, 9, (), dict(br='L', balk=[], szczyt=.62, okd=(.15, .35, .88)))])
+rzad(prostokat(143, (-30, 0)), 13, [(1, 0, 'plaster', KREM, PO, 0, 17, ())])
+zrob |= {327, 325, 324, 354, 98, 97, 96, 317, 149, 151, 153, 145, 146, 143, 154, 147, 179, 323, 326, 155, 279, 129}
+DR, CZD, BL = ('deck', (1.5, .9, .6)), ('deck', (.55, .42, .36)), 'blacha'
+PL = lambda c: ('plaster', c)
+# wygląd domów odczytany ze zdjęć z powietrza: ściany, dach, piętra, lukarny
+ZE_ZDJEC = {156: (*PL(ZG), WI, 2, 4), 131: (*PL(ZOL), WI, 2, 2), 133: (*PL(ZG), WI, 2, 2), 132: (*PL(ZOL), WI, 1, 0), 158: (*PL((1.5, 1.22, 1.08)), CR, 1, 0), 159: (*PL(BIA), 'papa', 1, 0), 152: (*PL(KREM), WI, 1, 0), 157: (*CZD, (.95, .6, .6), 1, 0), 148: (*DR, BL, 1, 0),
+    318: (*PL(BIA), GRA, 1, 2), 316: (*PL(BIA), CR, 1, 1), 319: (*DR, GRA, 1, 0), 320: (*DR, GRA, 1, 0), 322: ('brick', (1, 1, 1), PO, 1, 0), 326: ('brick', (1, 1, 1), (.6, .55, .55), 1, 0), 329: (*PL(BIA), (.55, .5, .52), 1, 0), 104: (*PL(KREM), BL, 2, 0), 106: (*PL(BIA), 'papa', 1, 0), 103: (*PL(KREM), PO, 1, 2), 102: (*PL(ROZ), PO, 1, 0), 101: (*PL(BIA), WI, 1, 0),
+    137: (*PL(BIA), PO, 1, 2), 138: (*PL((1.1, 1.05, 1.05)), FIO, 1, 0), 139: (*DR, (.6, .56, .5, 1), 1, 0), 142: (*PL(BIA), GRA, 2, 0), 134: (*PL(KREM), PO, 1, 0), 144: (*PL(KREM), 'papa', 1, 0), 135: (*PL(KREM), FIO, 1, 0), 136: (*PL(KREM), FIO, 1, 0), 163: (*PL(KREM), PO, 1, 0), 166: (*PL(BIA), (.42, .5, .6, 1), 1, 0), 150: (*PL(BIA), 'papa', 1, 0),
+    280: (*PL(KREM), FIO, 1, 1), 282: (*DR, (.95, .6, .62), 1, 0), 212: (*PL((1.05, 1.35, 1.6)), WI, 1, 0), 213: (*CZD, GRA, 1, 0), 214: (*PL(KREM), 'papa', 1, 0), 215: (*PL(ZOL), GRA, 1, 0), 216: (*PL(KREM), FIO, 2, 0), 218: (*PL(BIA), 'papa', 1, 0), 211: (*PL((.75, .9, 1.05)), 'papa', 1, 0), 209: (*DR, GRA, 1, 0), 203: (*PL(BIA), GRA, 1, 0), 220: (*PL(KREM), 'papa', 1, 0), 274: (*PL(BIA), 'papa', 1, 0), 277: (*PL((.75, 1.45, 1.1)), GRA, 1, 0)}
+def zwykly(i):
+    b = BUD[i]; m = b.centroid; j = int(np.argmin((P[:, 0] - m.x) ** 2 + (P[:, 1] - m.y) ** 2)); d = OS.distance(b); c = prostokat(i); W, D_ = math.dist(c[0], c[1]), math.dist(c[1], c[2]); ar = b.area
+    zs = [g1(*p) for p in c]; z = float(np.mean(zs[:2])); z = max(z, max(zs) - 1.2); los = random.Random(i); DET[0] = d < 32
+    if ar < 45 and i not in ZE_ZDJEC:            # szopa lub garaż
+        mat, tint = los.choice([('metal', (.35, .36, .38)), ('plaster', (1.1, 1.05, .95)), ('metal', (.3, .17, .1)), ('brick', (1, 1, 1))]); h = 2.5
+        with na_krawedzi(c[0], c[1], z): sciana(W, h, mat, tint); szczyty(W, D_, h, mat, tint); dach(W, D_, h, .7, mat, tint, los.choice([CR, GRA]), los.random() < .5, .25, .2, 0); box('metal', SW - .05, SW, W * .2, W * .8, 0, 2.1, (.24, .2, .17), 'r', dens=.5)
+        return
+    mat, tint, dk, fl = los.choice([('plaster', KREM), ('plaster', BIA), ('plaster', ZOL), ('plaster', MIE), ('plaster', BIA), ('brick', (1, 1, 1)), ('plaster', LOS)]) + (los.choice([CR, CR, PO, WI, GRA, (.33, .3, .29, 1)]), 1 if ar < 95 or los.random() < .3 else 2)
+    nl = 2 if d < 32 else 0
+    if i in ZE_ZDJEC: mat, tint, dk, fl, nl = ZE_ZDJEC[i]
+    if dk == BL: dk = (.78, .82, .86, 1)
+    top = 2.9 * fl + (.7 if fl == 1 else .3); zk = W >= D_ * .9
+    for k in range(4):
+        a, e = c[k], c[(k + 1) % 4]; w = math.dist(a, e); mm = ((a[0] + e[0]) / 2, (a[1] + e[1]) / 2); n = ((e[1] - a[1]) / w, -(e[0] - a[0]) / w); jj = int(np.argmin((P[:, 0] - mm[0]) ** 2 + (P[:, 1] - mm[1]) ** 2)); widac = max(n[0] * (P[jq][0] - mm[0]) + n[1] * (P[jq][1] - mm[1]) for jq in range(max(0, jj - 80), min(N, jj + 80), 16)) > 1.5
+        with na_krawedzi(a, e, z):
+            if widac and d < 48: dom(w, fl, mat, tint, .5, k == 0); sciana(w, top, mat, tint, 2.9 * fl)
+            else: sciana(w, top, mat, tint)
+    with na_krawedzi(c[0], c[1], z):
+        if dk == 'papa': box('plaster', SW - .2, SW + D_ + .2, -.2, W + .2, top, top + .3, (.35, .35, .36), dens=.3)
+        else:
+            h = min(D_ if zk else W, 11) * .42; dach(W, D_, top, h, mat, tint, dk, zk, .5, .4, 1)
+            if zk and W > 6 and nl:
+                for t in range(nl): lukarna(W * (t + .7) / (nl + .4), top, h / (D_ / 2), 1.5, dk, los.choice([.02, .5, .8]))
+    DET[0] = True
+for i, b in enumerate(BUD):
+    if i not in zrob and b.distance(OS) < 62 and b.area > 14: zwykly(i)
+print('domy', len(Q), flush=True)
+# ================= ratusz =================
+def ratusz():
+    c = prostokat(147, (-60, -10)); z = max(g1(*p) for p in c) + .05; W, D_ = math.dist(c[0], c[1]), math.dist(c[1], c[2]); B = (1.62, 1.6, 1.52); G = (1.7, 1.62, 1.45); f1, top = 3.75, 7.7; RAMA[0] = (.13, .06, .04)
+    def elew(w, osie, wejscie):
+        cokol(w, 'plaster', B, 2); bw = w / osie
+        for fl in (0, 1):
+            z0, z1 = fl * f1, f1 if not fl else top - .9
+            for i in range(osie):
+                a, e = i * bw, (i + 1) * bw; mid = (a + e) / 2; ww = 1.5; lo, hi = (z0 + .75, z0 + 2.95) if not fl else (z0 + .75, z0 + 2.45)
+                if wejscie and i == osie // 2: ww, lo, hi = (2.2, .1, 2.9) if not fl else (2.0, z0 + .5, z0 + 2.45)
+                window(1, a, e, z0, z1, mid - ww / 2, mid + ww / 2, lo, hi, 'plaster', B, False, R.uniform(.5, .9) if R.random() < .6 else .05, 5 + R.randrange(3), R.choice([.9, .75, .6]), moc=1)
+                for s in (-1, 1): box('plaster', SW - .05, SW, mid + s * (ww / 2 + .16) - .11, mid + s * (ww / 2 + .16) + .11, lo - .1, hi + .12, G, 'r', dens=.6)
+                box('plaster', SW - .09, SW, mid - ww / 2 - .34, mid + ww / 2 + .34, hi + .16, hi + .3, G, 'r', dens=.6)
+                if fl: box('plaster', SW - .16, SW, mid - ww / 2 - .4, mid + ww / 2 + .4, hi + .3, hi + .38, G, 'r', dens=.6)
+        box('plaster', SW - .05, SW, 0, w, -.1, .62, (1.35, 1.2, .95), 'r', dens=.7)
+        for za, o, h in ((top - .9, .06, .9), (top - .75, .12, .12), (top - .28, .22, .12), (top - .14, .32, .14)): box('plaster', SW - o, SW, -.0, w, za, za + h, G, 'r', dens=.6)
+        strip((SW - .36, .3, top - .5), (SW - .36, w - .3, top - .5), (.1, .8, 1), .55, .02, d=(-1, 0, -.7))
+        for y in np.arange(bw, w - 1, bw): light((SW - 1.0, float(y), .15), (.55, 0, 1), .5, .15, (1, .84, .62), 130)
+    for k in range(4):
+        with na_krawedzi(c[k], c[(k + 1) % 4], z): elew(math.dist(c[k], c[(k + 1) % 4]), 7 if k % 2 == 0 else 5, k % 2 == 0)
+    with na_krawedzi(c[0], c[1], z):
+        o, ins, h = .55, 5.4, 3.3; x0, x1, y0, y1 = SW - o, SW + D_ + o, -o, W + o; zt = top + h; e = [(x0, y0, top), (x0, y1, top), (x1, y1, top), (x1, y0, top)]; t = [(x0 + ins, y0 + ins, zt), (x0 + ins, y1 - ins, zt), (x1 - ins, y1 - ins, zt), (x1 - ins, y0 + ins, zt)]
+        for k in range(4): polac(e[k], e[(k + 1) % 4], t[(k + 1) % 4], t[k], CR, .5)
+        box('metal', x0, x1, y0, y1, top - .14, top - .01, (.14, .09, .07), dens=.4); box('plaster', x0 + ins, x1 - ins, y0 + ins, y1 - ins, zt - .5, zt, (.3, .3, .3), dens=.3); k_ = h / ins
+        for y in (3.2, 6.6, 10, W - 10, W - 6.6, W - 3.2): okno_dachowe(y, 1.6, top + .5, k_)
+        for y in (6, W * .36, W * .64, W - 6): box('brick', x0 + ins - .2, x0 + ins + .5, y - .5, y + .5, zt - .3, zt + .75, (1.5, 1.4, 1.3), dens=.4); box('plaster', x0 + ins - .3, x0 + ins + .6, y - .6, y + .6, zt + .75, zt + .87, (.9, .9, .9), dens=.3)
+        # trójkątne przeszklenie nad wejściem
+        m = W / 2; w = 3.3; hh = 2.3; xf = SW - .34; q('glow', [(xf - .02, m - w * .74, top + .12), (xf - .02, m + w * .74, top + .12), (xf - .02, m, top + hh * .8), (xf - .02, m, top + hh * .8)], (-1, 0, 0), (1, .62, .3, .035), dens=0)
+        q('plaster', [(xf, m - w, top - .1), (xf, m + w, top - .1), (xf, m, top + hh), (xf, m, top + hh)], (-1, 0, 0), G, dens=.6)
+        for s in (-1, 1): tube('plaster', [(xf - .06, m + s * (w + .15), top - .02), (xf - .06, m, top + hh + .1)], .13, G, 5, .5); tube('metal', [(xf - .05, m + s * .9, top + .12), (xf - .05, m + s * .02, top + hh * .8)], .04, (.1, .05, .04), 4, .3); polac((xf - .2, m + s * (w + .35), top - .05), (xf + 4.2, m + s * (w + .35), top - .05), (xf + 4.2, m, top + hh + .25), (xf - .2, m, top + hh + .25))
+        tube('metal', [(xf - .05, m, top + .1), (xf - .05, m, top + hh * .8)], .04, (.1, .05, .04), 4, .3)
+        # półkolisty balkon, tablice, flagi
+        n = 12; pk = [(SW - 1.25 * math.sin(math.pi * k / n), m - 1.7 * math.cos(math.pi * k / n)) for k in range(n + 1)]; zb = f1 - .35
+        for a, e_ in zip(pk, pk[1:]): q('plaster', [a + (zb,), e_ + (zb,), e_ + (zb + 1.15,), a + (zb + 1.15,)], (a[0] - SW - .01, a[1] - m, 0), B, dens=.8); q('plaster', [a + (zb,), e_ + (zb,), (SW, m, zb), (SW, m, zb)], (0, 0, -1), B, dens=.4); q('plaster', [a + (zb + .3,), e_ + (zb + .3,), (SW, m, zb + .3), (SW, m, zb + .3)], (0, 0, 1), B, dens=.4)
+        light((SW - .7, m, zb - .1), (0, 0, -1), .9, .5, (1, .85, .6), 60)
+        for k in range(4): box('metal', SW - .04, SW, m - 2.35, m - 1.45, 1.0 + k * .42, 1.36 + k * .42, (.7, .03, .03), 'r', dens=.6)
+        for s, cc in ((1, ((.9, .9, .9), (.8, .04, .08))), (-1, ((.05, .3, .8), (.9, .75, .1)))):
+            tube('metal', [(SW - 1.1, m + s * .6, zb + 1.0), (SW - 2.1, m + s * 1.1, zb + 2.5)], .02, (.8, .8, .8), 4, .2)
+            for k in (0, 1): q('metal', [(SW - 1.75 - .0, m + s * .95, zb + 1.95 - k * .32), (SW - 2.05, m + s * 1.08, zb + 2.4 - k * .32), (SW - 2.45, m + s * 1.0, zb + 1.8 - k * .32), (SW - 2.15, m + s * .9, zb + 1.4 - k * .32)], (0, s, 0), cc[k], dens=.4)
+        # ośmioboczna wieża z zegarem
+        cx, cy = SW + 7.6, m; r = 2.75; zw = zt - .1; zg = zw + 5.0; a8 = [math.pi * (2 * k + 1) / 8 for k in range(9)]; p8 = [(cx + r * math.cos(a), cy + r * math.sin(a)) for a in a8]
+        for k in range(8):
+            a, e_ = p8[k], p8[(k + 1) % 8]; nn = (math.cos(a8[k] + math.pi / 8), math.sin(a8[k] + math.pi / 8), 0); pelna = k % 2 == 1
+            if pelna: q('plaster', [a + (zw,), e_ + (zw,), e_ + (zg,), a + (zg,)], nn, B, dens=.9)
+            else:
+                q('plaster', [a + (zw,), e_ + (zw,), e_ + (zw + .8,), a + (zw + .8,)], nn, B, dens=.7); L = math.dist(a, e_); q('glass', [a + (zw + .8,), e_ + (zw + .8,), e_ + (zg,), a + (zg,)], nn, (.55, 5.5 / 8, .75, 0), [(0, 0), (L, 0), (L, 4.2), (0, 4.2)], (L, 4.2), 0)
+                for zz in (zw + 2.1, zw + 3.5): tube('metal', [a + (zz,), e_ + (zz,)], .05, (.12, .07, .05), 4, .3)
+            tube('metal', [a + (zw + .8,), a + (zg,)], .07, (.12, .07, .05), 5, .3)
+        o8 = [(cx + (r + .5) * math.cos(a), cy + (r + .5) * math.sin(a)) for a in a8]
+        for k in range(8): polac(o8[k] + (zg - .05,), o8[(k + 1) % 8] + (zg - .05,), (cx, cy, zg + 2.0), (cx, cy, zg + 2.0), CR, .6); tube('metal', [o8[k] + (zg - .1,), o8[(k + 1) % 8] + (zg - .1,)], .09, (.14, .09, .07), 5, .3)
+        tube('metal', [(cx, cy, zg + 1.9), (cx, cy, zg + 2.15), (cx, cy, zg + 2.35), (cx, cy, zg + 2.5), (cx, cy, zg + 6)], [.1, .22, .22, .06, .03], (.1, .1, .1), 7, .3); tube('glow', [(cx, cy, zg + 6), (cx, cy, zg + 6.2)], .07, (1, .05, .03, .8), 6, 0)
+        ap = r * math.cos(math.pi / 8)
+        for a in (0, math.pi / 2, math.pi, -math.pi / 2):
+            with ramka(cx, cy, 0, a), ramka(-ap - SW, 0, 0, 0):
+                box('plaster', SW - .25, SW, -1.3, 1.3, zw, zg - 1.25, B, 'r', dens=.8); zegar(0, zg - .95, .78, SW - .27, .085)
+                if a in (0, math.pi):
+                    h_ = [(-.62, 1.2), (.62, 1.2), (.62, .1), (0, -.42), (-.62, .1)]; zc = zg - 3.5; q('metal', [(SW - .28, y, zc + zz) for y, zz in (h_[0], h_[1], h_[2], h_[4])], (-1, 0, 0), (.04, .32, .85), dens=.9); q('metal', [(SW - .28, y, zc + zz) for y, zz in (h_[4], h_[2], h_[3], h_[3])], (-1, 0, 0), (.04, .32, .85), dens=.9)
+                    box('metal', SW - .31, SW - .28, -.16, .16, zc - .15, zc + .62, (1, .72, .08), 'r', dens=.8); box('metal', SW - .31, SW - .28, -.1, .1, zc + .62, zc + .95, (1, .8, .3), 'r', dens=.8); box('metal', SW - .31, SW - .28, .26, .3, zc - .1, zc + 1.05, (1, .8, .2), 'r', dens=.8)
+                light((SW - 1.5, 0, zw + .3), (.5, 0, 1), 1.5, .2, (1, .86, .66), 300)
+    RAMA[0] = None
+ratusz()
+# fontanna, ławy z granitu, maszty, klony, latarnie, auta
+fz = g1(*FO)
+def pierscien(r0, r1, z0, z1, col, mat='paving', od=0, do=2 * math.pi, n=32):
+    a = [od + (do - od) * k / n for k in range(n + 1)]; p = lambda r, t, z: ur(r * math.cos(t), r * math.sin(t)) + (z,)
+    for s, t in zip(a, a[1:]):
+        m = (s + t) / 2 + RA; q(mat, [p(r0, s, z1), p(r1, s, z1), p(r1, t, z1), p(r0, t, z1)], (0, 0, 1), col, dens=.8); q(mat, [p(r1, s, z0), p(r1, t, z0), p(r1, t, z1), p(r1, s, z1)], (math.cos(m), math.sin(m), 0), col, dens=.8); q(mat, [p(r0, s, z0), p(r0, t, z0), p(r0, t, z1), p(r0, s, z1)], (-math.cos(m), -math.sin(m), 0), col, dens=.8)
+GR = (.95, .30, .24); pierscien(2.7, 3.1, fz - .2, fz + .3, GR)
+for k in range(8): pierscien(.75, 2.2, fz - .1, fz + .5, GR, od=k * math.pi / 4 + .07, do=(k + 1) * math.pi / 4 - .07, n=3); pierscien(.7, 1.5, fz, fz + .72, GR, od=k * math.pi / 4 + .1, do=(k + 1) * math.pi / 4 - .1, n=3)
+for s in (0, math.pi): pierscien(7.0, 7.9, fz - .2, fz + .5, GR, od=math.pi / 2 + s - .62, do=math.pi / 2 + s + .62, n=14)
+for k in range(9):
+    a = k * math.pi / 4; x, y = ur(1.9 * math.cos(a), 1.9 * math.sin(a)) if k < 8 else FO; h = 1.1 if k < 8 else 3.0
+    for d in range(4 if k < 8 else 9): b = d * 2.4; e = .05 + .03 * d; tube('glow', [(x + e * math.cos(b) * t * 1.6, y + e * math.sin(b) * t * 1.6, fz + .4 + h * (1 - .06 * d) * (1 - (1 - t) ** 2)) for t in (0, .3, .6, .85, 1)], [.035, .03, .035, .05, .01], (.45, .8, 1, .07), 4, 0)
+light((*FO, fz + 1.2), None, .5, .5, (.35, .75, 1), 160)
+FLAGI = [((.05, .3, .8), (.9, .8, .1)), ((.9, .9, .9), (.8, .04, .08)), ((.85, .75, .1), (.05, .5, .15)), ((.05, .55, .2), (.8, .05, .08)), ((.05, .12, .5), (.05, .12, .5))]
+def maszt(x, y, z, h, fl, a=.5):
+    tube('metal', [(x, y, z), (x, y, z + h * .5), (x, y, z + h)], [.07, .06, .04], (.85, .85, .85), 7, .4); tube('metal', [(x, y, z + h), (x, y, z + h + .12)], .07, (.8, .7, .3), 6, .3)
+    for k in range(4):
+        u = lambda t: (x + t * 1.4 * math.cos(a + .25 * math.sin(t * 5)), y + t * 1.4 * math.sin(a + .25 * math.sin(t * 5))); t0, t1 = k / 4, (k + 1) / 4
+        for j in (0, 1): zz = z + h - .1 - j * .5; q('metal', [u(t0) + (zz - .5 - t0 * .35,), u(t1) + (zz - .5 - t1 * .35,), u(t1) + (zz - t1 * .35,), u(t0) + (zz - t0 * .35,)], (-math.sin(a), math.cos(a), 0), fl[j], dens=.5); q('metal', [u(t0) + (zz - .5 - t0 * .35,), u(t1) + (zz - .5 - t1 * .35,), u(t1) + (zz - t1 * .35,), u(t0) + (zz - t0 * .35,)], (math.sin(a), -math.cos(a), 0), fl[j], dens=.5)
+for k in range(5): x, y = ur(12, 16.5 + 2.6 * k); maszt(x, y, g1(x, y), 8, FLAGI[k])
+x, y = ur(12, -20); maszt(x, y, g1(x, y), 8, FLAGI[1])
+def na_rynku(f, u, w, *a, **k): x, y = ur(u, w); return f(x, y, g1(x, y), *a, **k)
+for s in (-1, 1):
+    for u in (-12.5, -20, -27.5, -35): na_rynku(klon, u, s * 4.6)
+    for w in (9, 13.5, 18, 22.5): na_rynku(klon, -9.6, s * w)
+    for u in (-16, -24, -31): na_rynku(lawka, u, s * 3.6, RA + (-math.pi / 2 if s > 0 else math.pi / 2))
+    for w in (11, 16, 21): na_rynku(lawka, -8.3, s * w, RA)
+for u in (-15, -23, -31):      # kwietniki na osi
+    x, y = ur(u, 0); z = g1(x, y)
+    with ramka(x, y, z, RA):
+        for a, b, c, d in ((-2, 2, -1, -.8), (-2, 2, .8, 1), (-2, -1.8, -.8, .8), (1.8, 2, -.8, .8)): box('paving', a, b, c, d, -.1, .2, (1.5, 1.5, 1.5), dens=.7)
+        box('grass', -1.75, 1.75, -.75, .75, .05, .2, (.4, .5, .3), 'd', dens=.5); [listki(a - .3, a + .3, b - .3, b + .3, .15, R.uniform(.4, .6), kk, 60, .1) for a in (-1.4, -.7, 0, .7, 1.4) for b, kk in ((-.4, [(.45, .8, .4), (.35, .65, .3), (2.6, .18, .2)]), (.4, [(.45, .8, .4), (.35, .65, .3), (2.6, .5, .1)]))]
+for u in (-11.2, -19.2, -27.2, -38): na_rynku(latarnia, u, 0, RA + math.pi / 2, 5, 2, (1, .8, .52), 200, True)
+for s in (-1, 1):
+    for u in (9.4, -11): na_rynku(latarnia, u, s * 28, RA, 5, 2, (1, .8, .52), 220, True)
+    na_rynku(latarnia, 9.6, s * 15, RA, 5, 2, (1, .8, .52), 220, True)
+    for w in (11, 14, 17, 20, 23):      # donice i żywopłot przed ratuszem
+        x, y = ur(4.5, s * w); z = g1(x, y)
+        with ramka(x, y, z, RA): box('brick', -.7, .7, -1.5, 1.5, -.1, .42, (1.1, .8, .75), dens=.6); box('grass', -.62, .62, -1.42, 1.42, .4, .55, (.4, .5, .3), 'd', dens=.4); [listki(a - .3, a + .3, b - .3, b + .3, .45, R.uniform(.75, 1.15), [R.choice([(.6, .8, .4), (1.3, 1.1, .6)])], 55, .12) for a, b in ((-.3, -1.0), (.3, -.4), (-.25, .3), (.3, .95))]
+for s in (-1, 1):
+    w = s * 32.5
+    for u in np.arange(-44, 6, 2.7):
+        if R.random() < .55: na_rynku(auto, float(u), w, RA + s * math.pi / 2 + R.uniform(-.04, .04))
+    for u in np.arange(-44, 7, 3.4): na_rynku(slupek, float(u), s * 29.3)
+for w in np.arange(-26, 27, 2.7):
+    if R.random() < .5 and abs(w) > 4: na_rynku(auto, -45.5 + 1.8, float(w), RA + R.uniform(-.04, .04))
+for w in np.arange(-24, 25, 2.7):
+    if R.random() < .7: na_rynku(auto, 37, float(w), RA + math.pi + R.uniform(-.04, .04))
+# nocny targ przy fontannie
+def stragan(u, w, a, c, i):
+    x, y = ur(u, w); z = g1(x, y)
+    with ramka(x, y, z, RA + a):
+        for px in (0, 1.9):
+            for py in (0, 2.8): tube('metal', [(px, py, 0), (px, py, 2.6)], .03, (.4, .4, .4), 5, .4)
+        for k in range(6): cc = c if k % 2 else (.85, .82, .74); p = lambda x_, y_, z_: (x_, y_, z_); [q('metal', [(2.1, -.1 + k * .5, 2.95 - e), (2.1, .4 + k * .5, 2.95 - e), (-.6, .4 + k * .5, 2.4 - e), (-.6, -.1 + k * .5, 2.4 - e)], (0, 0, n), cc, dens=.8) for e, n in ((0, 1), (.02, -1))]
+        box('deck', -.1, 1, 0, 2.8, .86, .94, (2.4, 1.7, 1.2), dens=.8); box('deck', 0, .06, .05, 2.75, 0, .86, (1.8, 1.2, .9), dens=.7)
+        for a_ in range(6):
+            for b_ in range(2):
+                cc = R.choice([(.8, .3, .05), (.75, .08, .06), (.2, .5, .1), (.85, .65, .1), (.4, .12, .35)]); bx, by = b_ * .5, .1 + a_ * .45; box('metal', bx, bx + .42, by, by + .38, .94, 1.04, (.42, .28, .15), 'd', dens=.5)
+                for _ in range(6): px, py = bx + R.uniform(.07, .35), by + R.uniform(.07, .31); tube('metal', [(px, py, 1.02), (px, py, 1.06), (px, py, 1.105), (px, py, 1.12)], [.05, .062, .045, .01], cc, 6, .35)
+        for yy in (.7, 2.1): lantern(.1, yy, 2.2, .17, False); light((.3, yy, 1.95), None, .12, .12, (1, .55, .22), 48)
+        sg = SIGNS[i]; h = 2.2 / sg['asp']; u0, v0, u1, v1 = sg['uv']; q('sign', [(-.62, 2.5, 2.42), (-.62, .3, 2.42), (-.62, .3, 2.42 + h), (-.62, 2.5, 2.42 + h)], (-1, 0, 0), (1, .3, 0), [(u0, v1), (u1, v1), (u1, v0), (u0, v0)], dens=0)
+for k, (u, w) in enumerate(((-36, 12), (-36, 17), (-36, 22), (-36, -14), (-36, -19), (-36, -24))): stragan(u, w, 0, R.choice([(.6, .1, .08), (.08, .3, .4), (.65, .45, .1)]), (10, 11, 9, 14, 12, 15)[k])
+print('rynek', len(Q), flush=True)
+# ================= kościół =================
+def kosciol():
+    br = (1.12, 1, .95); bi = (1.7, 1.68, 1.6); z = g1(84, -99) + .02
+    with ramka(85.6, -99.3, z, 0):
+        def mur(x0, x1, y0, y1, h, skip='', cz=''): 
+            zz = -1.5
+            while zz < h - .01: z2 = min(zz + 4.5, h); box('brick', x0, x1, y0, y1, zz, z2, br, 'ud' + skip, dens=.6); zz = z2
+        def pas(x0, x1, y0, y1, zz, h=.32, o=.07): box('plaster', x0 - o, x1 + o, y0 - o, y1 + o, zz, zz + h, bi, dens=.5)
+        def fryz(x0, x1, y0, y1, zz):
+            for k in range(3): box('brick', x0 - .07 * (k + 1), x1 + .07 * (k + 1), y0 - .07 * (k + 1), y1 + .07 * (k + 1), zz + k * .3, zz + k * .3 + .16, (.95, .85, .8), dens=.5)
+        def baszta(x, y, r, h, ost=True, pasy=()):
+            rura('brick', x, y, -1.5, h * .33, r * 1.1, br); rura('brick', x, y, h * .33, h, r, br); tube('brick', [(x, y, -.5), (x, y, .5), (x, y, .75)], [r * 1.25, r * 1.25, r * 1.1], br, 12, .4)
+            for zz in (h * .33, h * .62): tube('brick', [(x, y, zz - .12), (x, y, zz), (x, y, zz + .12)], [r * 1.02, r * 1.16, r * 1.02], (.9, .8, .75), 14, .4)
+            for zz in pasy: tube('plaster', [(x, y, zz), (x, y, zz + .32)], r + .05, bi, 14, .5)
+            for k in range(3): tube('brick', [(x, y, h + k * .28), (x, y, h + k * .28 + .28)], r * (1.12 - .1 * k), (.95, .85, .8), 14, .4)
+            tube('metal', [(x, y, h + .84), (x, y, h + .9), (x, y, h + 2.0)], [r * 1.05, r * 1.0, .03], (.16, .18, .17), 12, .4)
+            if ost: krzyz(x, y, h + 1.9, 1.5)
+        def krzyz(x, y, zz, s): tube('metal', [(x, y, zz), (x, y, zz + s)], .045, (.05, .05, .05), 5, .2); tube('metal', [(x, y - s * .28, zz + s * .62), (x, y + s * .28, zz + s * .62)], .04, (.05, .05, .05), 5, .2)
+        Hw = 15.0; w = 4.2       # wieża frontowa
+        mur(0, 7, -w, w, Hw); [pas(0, 7, -w, w, zz) for zz in (9.2, 13.6)]; fryz(0, 7, -w, w, 14.1); baszta(-.1, -w, 1.15, 17.2, True, (9.2, 13.6)); baszta(-.1, w, 1.15, 17.2, True, (9.2, 13.6))
+        q('brick', [(-.05, -w, Hw), (-.05, w, Hw), (-.05, 0, Hw + 4), (-.05, 0, Hw + 4)], (-1, 0, 0), br, dens=.6)
+        for s in (-1, 1): polac((-.4, s * (w + .4), Hw - .1), (7, s * (w + .4), Hw - .1), (7, 0, Hw + 4.2), (-.4, 0, Hw + 4.2)); tube('metal', [(-.35, s * (w + .3), Hw - .02), (-.35, 0, Hw + 4.2)], .14, (.12, .08, .07), 5, .3)
+        box('brick', .1, .9, -.4, .4, Hw + 3.8, Hw + 5, br, dens=.4); tube('metal', [(.5, 0, Hw + 5), (.5, 0, Hw + 5.4), (.5, 0, Hw + 5.8), (.5, 0, Hw + 6.0)], [.4, .15, .28, .05], (.14, .2, .18), 9, .3); krzyz(.5, 0, Hw + 5.9, 2.0)
+        def tarcza(x, yy, zz, r, a):        # okrągłe okno w białej oprawie
+            with ramka(x, yy, 0, a), ramka(-SW, 0, 0, 0): n = 20; pp = [(SW - .05, r * math.cos(2 * math.pi * k / n), zz + r * math.sin(2 * math.pi * k / n)) for k in range(n + 1)]; [q('plaster', [pp[k], pp[k + 1], (SW - .05, pp[k + 1][1] * .62, zz + (pp[k + 1][2] - zz) * .62), (SW - .05, pp[k][1] * .62, zz + (pp[k][2] - zz) * .62)], (-1, 0, 0), bi, dens=.6) for k in range(n)]; [q('glow', [(SW - .04, .62 * p_[1], zz + .62 * (p_[2] - zz)) for p_ in (pp[k], pp[k + 1], pp[n - 1 - k], pp[n - k])], (-1, 0, 0), (1, .6, .25, .06), dens=0) for k in range(n // 2)]
+        tarcza(-.02, 0, 5.6, 1.0, 0); tarcza(3.5, w + .02, 11.3, 1.05, -math.pi / 2); tarcza(3.5, -w - .02, 11.3, 1.05, math.pi / 2)
+        with ramka(-SW, 0, 0, 0): zegar(0, 11.5, 1.1, SW - .1, .075)
+        # portal
+        box('brick', -.35, 0, -2.0, 2.0, -.2, 4.3, (.55, .5, .5), 'r', dens=.8); box('brick', -.42, 0, -1.55, 1.55, 4.1, 4.4, (.9, .8, .75), 'r', dens=.6); box('plaster', -.4, -.3, -1.25, 1.25, 3.0, 3.8, (1.5, 1.35, 1.1), 'r', dens=.9); q('glow', [(-.37, -1.05, 0), (-.37, 1.05, 0), (-.37, 1.05, 2.9), (-.37, -1.05, 2.9)], (-1, 0, 0), (1, .55, .22, .05), dens=0); light((-.8, 0, 2.6), (-1, 0, -.6), 1.6, .8, (1, .62, .3), 120)
+        for s in (-1, 1): box('metal', -.6, -.36, s * 1.05 - .04, s * 1.05 + .04, 0, 2.9, (.09, .06, .05), dens=.5); box('plaster', -.12, 0, s * 2.6 - .5, s * 2.6 + .5, 3.3, 4.7, (1.2, 1.15, 1.05), 'r', dens=.8)
+        # nawa i prezbiterium ze schodkowymi szczytami
+        def schodki(x, w_, z0, h, t=.55, st=6):
+            for k in range(st): ww = w_ * (1 - k / st); box('brick', x, x + t, -ww, ww, z0 + h * k / st, z0 + h * (k + 1) / st + .5, br, 'd', dens=.5); [box('plaster', x - .06, x + t + .06, *sorted((s * ww, s * (ww - w_ / st))), z0 + h * (k + 1) / st + .5, z0 + h * (k + 1) / st + .62, bi, dens=.3) for s in (-1, 1)]
+        def korpus(x0, x1, w_, h, hd, okien):
+            mur(x0, x1, -w_, w_, h); pas(x0, x1, -w_, w_, h - .9)
+            for s in (-1, 1): polac((x0, s * (w_ + .45), h - .15), (x1, s * (w_ + .45), h - .15), (x1, 0, h + hd), (x0, 0, h + hd))
+            schodki(x0, w_, h, hd); schodki(x1 - .5, w_, h, hd)
+            for k in range(okien):
+                xx = x0 + (x1 - x0) * (k + .5) / okien; r = .62; b, t_ = 2.6, h - 2.6
+                for s in (-1, 1):
+                    y = s * (w_ + .04); n = 8; ar = [(xx + r * math.cos(math.pi * j / n), t_ + r * 1.2 * math.sin(math.pi * j / n)) for j in range(n + 1)]; AR = [(xx + (r + .3) * math.cos(math.pi * j / n), t_ + (r + .3) * 1.2 * math.sin(math.pi * j / n)) for j in range(n + 1)]
+                    q('glow', [(xx - r, y, b), (xx + r, y, b), (xx + r, y, t_), (xx - r, y, t_)], (0, s, 0), (1, .55, .2, .07), dens=0); [q('glow', [(xx, y, t_), (ar[j][0], y, ar[j][1]), (ar[j + 1][0], y, ar[j + 1][1]), (xx, y, t_)], (0, s, 0), (1, .55, .2, .07), dens=0) for j in range(n)]
+                    for sx in (-1, 1): box('plaster', *sorted((xx + sx * r, xx + sx * (r + .3))), *sorted((s * w_, y + s * .02)), b - .2, t_, bi, dens=.5)
+                    for j in range(n): q('plaster', [(ar[j][0], y + s * .02, ar[j][1]), (AR[j][0], y + s * .02, AR[j][1]), (AR[j + 1][0], y + s * .02, AR[j + 1][1]), (ar[j + 1][0], y + s * .02, ar[j + 1][1])], (0, s, 0), bi, dens=.5)
+                    light((xx, s * (w_ + 1.8), .9), (0, -s * .5, 1), 1, .3, (1, .68, .4), 380)
+                    if k: xb = x0 + (x1 - x0) * k / okien; box('brick', xb - .4, xb + .4, *sorted((s * w_, s * (w_ + .9))), -1, h * .55, br, dens=.4); q('roof', [(xb - .45, s * (w_ + 1), h * .55 - .1), (xb + .45, s * (w_ + 1), h * .55 - .1), (xb + .45, s * w_, h * .72), (xb - .45, s * w_, h * .72)], (0, s, 1), dens=.4)
+        korpus(7, 22.5, 6.6, 9.6, 6.4, 4); korpus(22.5, 34.5, 6.6, 8.4, 5.2, 3)
+        for s in (-1, 1): baszta(6.6, s * 6.9, 1.0, 11.6, False, (8.7,)); baszta(34.4, s * 6.8, .9, 11, False, (7.5,))
+        mur(23, 34, 6.6, 9.6, 3.2); polac((23, 9.9, 3.1), (34, 9.9, 3.1), (34, 6.6, 5.6), (23, 6.6, 5.6)); box('brick', 33.6, 34.4, -.6, .6, 13.4, 15.4, br, dens=.4)
+        for yy, c, pw in ((-6, (1, .6, .28), 1300), (0, (1, .66, .36), 900), (6, (1, .6, .28), 1300)): light((-7, yy, 1.6), (1, -yy * .04, 1.05), 1, .4, c, pw * 5)
+        for s in (-1, 1): light((3.5, s * 9, 1.2), (0, -s * .5, 1), 1, .4, (1, .72, .45), 1100)
+        # ogrodzenie z ceglanymi słupkami i dzwonnica-kapliczka
+    g_ = [(74.5, -118), (73.5, -112), (71.8, -103.5), (70.6, -97), (69.4, -90), (68.2, -83)]
+    l = LineString(g_); n = int(l.length / 3.4)
+    for k in range(n + 1):
+        p = l.interpolate(k * l.length / n); d = OS.distance(p); zz = g1(p.x, p.y)
+        if d < 6: v = np.array(p.coords[0]) - P[int(np.argmin(np.hypot(P[:, 0] - p.x, P[:, 1] - p.y)))]; v = v / np.hypot(*v) * (6 - d); p = Point(p.x + v[0], p.y + v[1])
+        box('brick', p.x - .3, p.x + .3, p.y - .3, p.y + .3, zz - .4, zz + 1.6, (1.15, 1, .95), dens=.6); tube('plaster', [(p.x, p.y, zz + 1.6), (p.x, p.y, zz + 1.68), (p.x, p.y, zz + 1.95)], [.5, .5, .02], (1.1, 1.1, 1.15), 4, .4)
+        if k and k not in (n // 2 + 1, n // 2 + 2):
+            L = math.dist(o.coords[0], p.coords[0])
+            with na_krawedzi(o.coords[0], p.coords[0], zz): box('plaster', SW - .12, SW + .12, .3, L - .3, -.4, 1.1, (1.6, 1.58, 1.5), dens=.5); box('plaster', SW - .2, SW + .2, .3, L - .3, 1.1, 1.18, (1, 1, 1.05), dens=.4)
+        o = p
+    x, y = 76.5, -87.5; zz = g1(x, y); c = [(x - 1.7, y - 1.7), (x + 1.7, y - 1.7), (x + 1.7, y + 1.7), (x - 1.7, y + 1.7)]; box('brick', x - 1.2, x + 1.2, y - 1.2, y + 1.2, zz - .5, zz + 2.3, (1, .95, .9), dens=.6)
+    for k in range(4): a, b = c[k], c[(k + 1) % 4]; m1, m2 = [(x + (t[0] - x) * .5, y + (t[1] - y) * .5, zz + 3.1) for t in (a, b)]; polac(a + (zz + 2.2,), b + (zz + 2.2,), m2, m1); polac(m1, m2, (x, y, zz + 4.9), (x, y, zz + 4.9))
+kosciol(); print('kościół', len(Q), flush=True)
+# ================= przy trasie: latarnie, słupki, ogrodzenia, lampiony =================
+wolne = unary_union([BUD[i] for i in range(len(BUD)) if BUD[i].distance(OS) < 30]).buffer(.5); shapely.prepare(wolne)
+def lampa_b(x, y, z, kat, c):
+    """szara latarnia z bulwaru: wygięty trzon i klosz jak dzwon"""
+    with ramka(x, y, z, kat): tube('metal', [(0, 0, -.2), (0, 0, 4.6)] + [(.6 - .6 * math.cos(t), 0, 4.6 + .6 * math.sin(t)) for t in (.5, 1, 1.6, 2.2, 2.8, 3.14)], .045, (.5, .52, .54), 7, .3); tube('metal', [(1.2, 0, 4.62), (1.2, 0, 4.45), (1.2, 0, 4.2)], [.06, .1, .3], (.6, .62, .64), 10, .3); tube('glow', [(1.2, 0, 4.2), (1.2, 0, 4.1), (1.2, 0, 4.02)], [.2, .17, .02], c + (1.3,), 8, 0); light((1.2, 0, 3.95), None, .16, .16, c, 1500)
+LAMP = np.arange(7, LEN - 30, 14); bl = lambda i, t: rog(i, t)
+for k, s in enumerate(LAMP):
+    i = idx(s); sd = 1 if k % 2 else -1; w = HW[i] + .45 if CH[i] > .9 else HW[i] + CH[i] + .35; x, y, z = rog(i, sd * w, .1); c = (1, .78, .5) if k % 3 else (.6, .82, 1); kat = math.atan2(-sd * -T[i][0], -sd * T[i][1])
+    if s < SBU - 8: latarnia(x, y, z, kat, 5.4, 1, c, 330, s < SB)
+    elif s < SM - 4:
+        lampa_b(x, y, z, kat, c)
+for i in range(idx(6), idx(SN), 5):
+    for s in (-1, 1):
+        if CH[i] > 1.4 and i % 4 == 0 and not UL.contains(Point(bl(i, s * (HW[i] + .7))[:2])): x, y, z = rog(i, s * (HW[i] + .35), .13); slupek(x, y, z)
+def plot(od, do, s, w, rodz):
+    """ogrodzenie wzdłuż trasy"""
+    I = list(range(od, do, 5))
+    for i, j in zip(I, I[1:]):
+        a, b = rog(i, s * (HW[i] + w(i))), rog(j, s * (HW[j] + w(j))); p = Point((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+        if wolne.contains(p) or UL.contains(p) or CHO.contains(p) or KOR.contains(p) or RYN.contains(p): continue
+        z = min(a[2], b[2]); L = math.dist(a[:2], b[:2])
+        if abs(K[i]) > .05 and s * K[i] < 0: continue
+        with na_krawedzi(a[:2], b[:2], z):
+            if rodz == 'zywoplot':
+                KZ = [(.42, .62, .36), (.34, .52, .3), (.55, .68, .36)]; h = R.uniform(1.25, 1.4); box('grass', SW - .3, SW + .3, 0, L, -.4, h, (.26, .38, .22), 'd', dens=.3); listki(SW - .33, SW + .33, 0, L, .05, h + .04, KZ, int(L * 34), .11)
+            elif rodz == 'mur': box('plaster', SW - .1, SW + .1, 0, L, -.5, 1.0, (1.45, 1.4, 1.25), dens=.5); box('roof', SW - .2, SW + .2, 0, L, 1.0, 1.08, dens=.4); box('brick', SW - .2, SW + .2, -.2, .2, -.5, 1.4, dens=.5)
+            elif rodz == 'siatka':
+                box('plaster', SW - .08, SW + .08, 0, L, -.5, .3, (1, 1, 1), dens=.4); tube('metal', [(SW, 0, .2), (SW, 0, 1.5)], .035, (.08, .1, .09), 5, .3)
+                for h in (.45, 1.4): tube('metal', [(SW, 0, h), (SW, L, h)], .02, (.08, .1, .09), 4, .2)
+                for y in np.arange(.15, L, .16): box('metal', SW - .008, SW + .008, float(y) - .008, float(y) + .008, .45, 1.45, (.08, .1, .09), 'udrb', dens=.12)
+            elif rodz == 'krzewy':
+                for _ in range(3): y, x, h, wk = R.uniform(.3, L - .3), R.uniform(-.6, .8), R.uniform(.45, .85), R.uniform(.3, .5); c = R.choice([(1.5, .75, .42), (1.2, .55, .35), (1.3, 1.0, .5), (.7, .75, .4)]); listki(SW + x - wk, SW + x + wk, y - wk, y + wk, 0, h, [c], 40, .15); tube('grass', [(SW + x, y, -.3), (SW + x, y, h * .6), (SW + x, y, h * .95)], [wk * .8, wk * .8, .1], tuple(v * .5 for v in c), 7, .3)
+RODZ = ['zywoplot', 'siatka', 'mur', 'zywoplot', 'siatka']; i = idx(SB + 12); k = 0
+while i < idx(SBU - 12):
+    d = R.randrange(28, 56)
+    for s in (-1, 1): plot(i, min(i + d, idx(SBU - 12)), s, lambda j: CH[j] + .55, RODZ[(k + (s > 0) * 2) % 5])
+    i += d; k += 1
+plot(idx(SBU + 2), idx(SM - 26), -1, lambda j: 1.3, 'krzewy')
+# barierka bulwaru: niebiesko-żółta
+I = list(range(idx(SBU - 2), idx(SM - 12), 4))
+for n, (i, j) in enumerate(zip(I, I[1:])):
+    a, b = [rog(k, HW[k] + .55) for k in (i, j)]; c = ((.02, .42, .85), (.95, .68, .08))[(n // 2) % 2]
+    for h in (.5, 1.0): tube('metal', [(a[0], a[1], a[2] + h), (b[0], b[1], b[2] + h)], .032, c, 6, .4)
+    tube('metal', [(a[0], a[1], a[2] - .3), (a[0], a[1], a[2] + 1.0)], .032, c, 6, .4)
+for s, z in ((SB - 60, 5.9), (SB - 25, 6.1), (SB + 30, 6), (SB + 75, 6), (SB + 120, 6), (SB + 165, 6), (112, 6), (150, 6), (205, 6), (250, 6)):       # lampiony nad ulicą
+    i = idx(s); w = HW[i] + .5; a, b = np.array(rog(i, -w, z)), np.array(rog(i, w, z)); p = [tuple(a + (b - a) * t - (0, 0, .9 * 4 * t * (1 - t))) for t in np.linspace(0, 1, 13)]; tube('metal', p, .012, (.05, .05, .05), 4, .2)
+    for sd in (-w, w): x, y, zz = rog(i, sd); tube('metal', [(x, y, zz), (x, y, zz + z + .1)], .05, (.06, .06, .065), 7, .35)
+    for k in (2, 4, 6, 8, 10): lantern(p[k][0], p[k][1], p[k][2] - .32, l=k in (2, 6, 10))
+# ================= plaża: pawilon, plac wodny, wierzba; molo =================
+c = prostokat(0, (260, 225), Polygon([(195.5, 223), (205, 222.5), (205, 232), (195.5, 232.5)])); z = g1(204, 227)
+for k in range(4):
+    with na_krawedzi(c[k], c[(k + 1) % 4], z): w = math.dist(c[k], c[(k + 1) % 4]); dom(w, 1, 'plaster', ZOL, .7, k == 0)
+m = np.mean(c, 0); e = [tuple(m + (np.array(p) - m) * 1.3) for p in c]
+for k in range(4): polac(e[k] + (z + 2.75,), e[(k + 1) % 4] + (z + 2.75,), (*m, z + 5.6), (*m, z + 5.6), WI, .5)
+with na_krawedzi(c[0], c[1], z): sign_h(1, math.dist(c[0], c[1]) / 2, 2.0, 3.2, 9)
+px, py = 257, 224; z = g1(px, py) + .03; KW = ((1.75, 1.05, .12), (1.7, 1.6, 1.35), (1.7, .55, .12))      # mozaika placu wodnego: żółto-biało-pomarańczowe zygzaki
+for k in range(12):
+    for j in range(-2, 7):
+        e = lambda i_, j_: (px - 6 + i_, min(max(py - 4 + j_ * 1.4 + 2 * abs((i_ / 2) % 2 - 1), py - 4), py + 4)); p = [e(k, j), e(k + 1, j), e(k + 1, j + 1), e(k, j + 1)]
+        if p[2][1] - p[1][1] + p[3][1] - p[0][1] > .02: q('plaster', [k_ + (g1(*k_) + .035,) for k_ in p], (0, 0, 1), KW[j % 3], dens=.7)
+for x, y, k_ in ((249, 218, .8), (266, 219, 2.4), (249.5, 229.5, -.8), (266, 230, -2.4), (277, 214, 2), (280, 240, -2), (262, 206, 1.5)):
+    if not KOR.buffer(.6).contains(Point(x, y)): lampa_b(x, y, g1(x, y), k_, (1, .78, .5))
+def klomb(x0, x1, y0, y1):
+    """niski, zielono-żółty żywopłot w prostokącie, jak na placu przy plaży"""
+    zz = g1((x0 + x1) / 2, (y0 + y1) / 2); [box('paving', *w_, zz - .3, zz + .12, (1.3, 1.3, 1.3), dens=.5) for w_ in ((x0, x1, y0 - .1, y0), (x0, x1, y1, y1 + .1), (x0 - .1, x0, y0, y1), (x1, x1 + .1, y0, y1))]
+    box('grass', x0 + .1, x1 - .1, y0 + .1, y1 - .1, zz, zz + .34, (.42, .5, .25), 'd', dens=.4)
+    for a in np.arange(x0 + .4, x1, .8):
+        for b in np.arange(y0 + .4, y1, .8): listki(a - .4, a + .4, b - .4, b + .4, zz + .1, zz + R.uniform(.38, .55), [R.choice([(1.5, 1.25, .5), (1.2, 1.1, .45), (.55, .8, .4), (.5, .72, .38)])], 26, .13)
+for w_ in ((266, 279, 211.2, 215), (252, 263, 212.5, 215.5), (266, 279, 232.5, 235)):
+    if not KOR.intersects(sbox(w_[0], w_[2], w_[1], w_[3])): klomb(*w_)
+    else: print('klomb na trasie', w_)
+def grazele(x, y, rx, ry, n):
+    """liście grążeli na wodzie"""
+    for _ in range(n):
+        t, r_ = R.uniform(0, 6.28), math.sqrt(R.random()); a, b, r = x + rx * r_ * math.cos(t), y + ry * r_ * math.sin(t), R.uniform(.12, .26)
+        if tr.WODA.contains(Point(a, b)): o = R.uniform(0, 6); p = [(a + r * math.cos(o + k * 1.05), b + r * math.sin(o + k * 1.05), .025) for k in range(6)]; [q('grass', [p[0], p[k], p[k + 1], p[k + 2]] if k == 1 else [p[0], p[3], p[4], p[5]], (0, 0, 1), (.8, 1.3, .55), dens=.35) for k in (1, 3)]
+grazele(294, 213, 7, 6, 420); grazele(291, 252, 10, 9, 420)
+for x0, y0, a in ((px - 1.5, py, .4), (px + 1.8, py + .4, .1)):       # białe łuki z natryskiem
+    with ramka(x0, y0, z, a): tube('metal', [(1.5 * math.cos(t), 0, .9 + 1.6 * math.sin(t)) for t in np.linspace(0, math.pi, 13)], .16, (.95, .95, .95), 8, .5); [tube('metal', [(s * 1.5, 0, 0), (s * 1.5, 0, .25), (s * 1.5, 0, .3), (s * 1.5, 0, .95)], [.42, .22, .19, .19], cc, 9, .5) for s, cc in ((-1, (.95, .35, .03)), (1, (.9, .75, .05)))]; strip((-1.0, -.0, 2.05), (1.0, 0, 2.05), (.2, .7, 1), .8)
+for x, y in ((284.2, 218), (284.4, 213.5), (284.6, 209)): maszt(x, y, g1(x, y), 7.5, FLAGI[int(y) % 5], .2)
+def wierzba(x, y, h=11):
+    z = g1(x, y); drzewo(x, y, z, h, 40)
+    with ramka(x, y, z, 0):
+        for k in range(70): a = k * 2.4; r = R.uniform(.12, .5) * h; t = h * R.uniform(.6, 1.0) - r * .35; tube('metal', [(r * .8 * math.cos(a), r * .8 * math.sin(a), t), (r * math.cos(a), r * math.sin(a), t - .6), (r * 1.04 * math.cos(a), r * 1.04 * math.sin(a), t - R.uniform(1.6, 3.6))], [.014, .01, .005], (.42, .3, .14), 3, .12)
+        light((1.5, 0, .3), (-.1, 0, 1), .5, .5, (1, .62, .25), 420)
+wierzba(262, 242); wierzba(272, 262, 9)
+for x, y, a in ((271, 236.8, math.pi / 2), (276, 236.8, math.pi / 2), (270, 205, 0), (282.5, 206, math.pi)): lawka(x, y, g1(x, y), a)
+MZ = float(H[-1]); BIEL = (1.6, 1.6, 1.62)
+def porecz(p, z=None):
+    """biała barierka molo: słupki i trzy deski"""
+    L = 0
+    for a, b in zip(p, p[1:]):
+        d = math.dist(a[:2], b[:2]); n = max(1, round(d / 1.5)); za, zb = (a[2], b[2]) if len(a) > 2 else (z, z)
+        with na_krawedzi(a[:2], b[:2], 0):
+            y = lambda t: d * (1 - t); zt = lambda t: za + (zb - za) * t
+            for k in range(n + 1): t = k / n; box('plaster', SW - .05, SW + .05, y(t) - .05, y(t) + .05, zt(t) - .25, zt(t) + 1.05, BIEL, dens=.5)
+            for h, w in ((.3, .13), (.65, .13), (1.05, .06)):
+                for sx, n_ in ((-.07, -1), (-.03, 1)): q('plaster', [(SW + sx, 0, zb + h), (SW + sx, d, za + h), (SW + sx, d, za + h + w), (SW + sx, 0, zb + h + w)], (n_, 0, 0), BIEL, dens=.6)
+                q('plaster', [(SW - (.09 if h > 1 else .07), 0, zb + h + w), (SW - (.09 if h > 1 else .07), d, za + h + w), (SW + (.09 if h > 1 else -.03), d, za + h + w), (SW + (.09 if h > 1 else -.03), 0, zb + h + w)], (0, 0, 1), BIEL, dens=.6)
+def pomost(x0, x1, y0, y1, z, gr=.35, pale=True):
+    for a in np.arange(x0, x1, 3):
+        for b in np.arange(y0, y1, 3): a2, b2 = min(a + 3, x1), min(b + 3, y1); q('deck', [(a, b, z), (a2, b, z), (a2, b2, z), (a, b2, z)], (0, 0, 1), uv=[(b / 2, a / 2), (b / 2, a2 / 2), (b2 / 2, a2 / 2), (b2 / 2, a / 2)])
+    box('plaster', x0, x1, y0, y1, z - gr, z - .02, (.55, .55, .55), 'u', dens=.4)
+    if pale: [tube('plaster', [(a, b, -1.5), (a, b, z - gr)], .28, (.75, .75, .75), 8, .4) for a in np.arange(x0 + 1, x1, 4) for b in (y0 + .8, y1 - .8)]
+i0 = idx(SM + 5); L_, R_ = [[rog(k, s * (HW[k] + .1)) for k in list(range(i0, idx(LEN - 6.2), 6)) + [idx(LEN - 6.2)]] for s in (-1, 1)]; porecz(L_); porecz(R_)
+for a, b in zip(range(i0, N - 1, 6), list(range(i0 + 6, N - 1, 6)) + [N - 1]):
+    for s in (-1, 1): q('plaster', [rog(a, s * (HW[a] + .0), -.01), rog(b, s * (HW[b] + .0), -.01), rog(b, s * HW[b], -.4), rog(a, s * HW[a], -.4)], (0, -s if False else (1 if s < 0 else -1), 0), (.5, .5, .5), dens=.4)
+    if a % 12 == 0: x, y, zz = rog(a, 0); [tube('plaster', [(x, y + s * 2, -1.5), (x, y + s * 2, zz - .3)], .3, (.75, .75, .75), 8, .4) for s in (-1, 1)]
+ye = rog(N - 1, HW[-1])[1]; yf = rog(N - 1, -HW[-1])[1]; ye, yf = min(ye, yf), max(ye, yf); xk = P[-1][0]; xp = P[idx(LEN - 6.2)][0]
+pomost(xp, xk + 2, 224, ye, MZ); pomost(xp, xk + 2, yf, 242, MZ); pomost(xk, xk + 2, ye, yf, MZ, pale=False); porecz([(xp, ye - .05), (xp, 224), (xk + 2, 224), (xk + 2, 242), (xp, 242), (xp, yf + .05)], MZ)
+pomost(xk - .8, xk + 1.2, 193, 219, .45, .25); pomost(290, 314, 190.8, 193, .6, .25)
+def biala_lampa(x, y, z, c=(.85, .92, 1)): tube('metal', [(x, y, z), (x, y, z + .06), (x, y, z + .08), (x, y, z + 4.8)], [.16, .16, .06, .05], (.95, .95, .95), 8, .4); tube('metal', [(x, y, z + 4.95), (x, y, z + 5.0), (x, y, z + 5.06)], [.38, .4, .05], (.95, .95, .95), 12, .4); tube('glow', [(x, y, z + 4.94), (x, y, z + 4.86), (x, y, z + 4.8)], [.3, .28, .06], c + (1.2,), 10, 0); light((x, y, z + 4.7), None, .2, .2, c, 900)
+for s in (SM + 6, SM + 17):
+    for sd in (-1, 1): biala_lampa(*rog(idx(s), sd * (HW[idx(s)] + .28)))
+for x, y in ((xk + 2.2, 224.3), (xk + 2.2, 241.7), (xk + 2.25, 233)): biala_lampa(x, y, MZ)
+# neon SEROCK i łapa na głowicy molo
+with ramka(xk - 1.5, 240.2, MZ, -math.pi / 2):
+    w = 1.5; h = w / SIGNS[0]['asp']; u0, v0, u1, v1 = SIGNS[0]['uv']
+for x, y, i_s, w, zz in ((xk + 1.6, 238.6, 0, 1.35, .5), (xk + 1.6, 227.4, 16, 3.2, 1.9)):
+    m_ = SIGNS[i_s]; h = w / m_['asp']; u0, v0, u1, v1 = m_['uv']
+    for n_ in (-1, 1): a, b = (y + w / 2, y - w / 2) if n_ < 0 else (y - w / 2, y + w / 2); q('sign', [(x + n_ * .1, a, MZ + zz), (x + n_ * .1, b, MZ + zz), (x + n_ * .1, b, MZ + zz + h), (x + n_ * .1, a, MZ + zz + h)], (n_, 0, 0), (1, .2, 0), [(u0, v1), (u1, v1), (u1, v0), (u0, v0)], dens=0)
+    light((x - .3, y, MZ + zz + h / 2), (-1, 0, -.2), w, h, SRGB(m_['avg']), w * h * 110)
+    if i_s == 0: box('metal', x - .09, x + .09, y - w / 2 - .05, y + w / 2 + .05, MZ + zz - .05, MZ + zz + h + .05, (.1, .1, .11), 'lr', dens=.4)
+    for s in (-.4, .4): box('metal', x - .05, x + .05, y + s * w - .05, y + s * w + .05, MZ, MZ + zz + .1, (.1, .1, .11), dens=.4)
+def lodz(x, y, a, c):
+    with ramka(x, y, .02, a):
+        pr = lambda t: (t, 1.15 * math.sqrt(max(0, 1 - max(0, (t - .2) / 2.9) ** 2)))
+        ts = [-2.8, -1.5, -.2, 1, 2, 2.7, 3.08]
+        for t0, t1 in zip(ts, ts[1:]):
+            for s in (-1, 1): (a0, w0), (a1, w1) = pr(t0), pr(t1); q('metal', [(a0, s * w0 * .7, -.1), (a1, s * w1 * .7, -.1), (a1, s * w1, .45), (a0, s * w0, .45)], (0, s, 0), c, dens=.5); q('metal', [(a0, s * w0, .45), (a1, s * w1, .45), (a1, s * w1 * 1.02, .85), (a0, s * w0 * 1.02, .8)], (0, s, 0), (.92, .92, .92), dens=.5); q('metal', [(a0, 0, .78), (a1, 0, .85), (a1, s * w1, .85), (a0, s * w0, .8)], (0, 0, 1), (.85, .85, .85), dens=.4)
+        box('metal', -2.82, -2.78, -1.1, 1.1, -.1, .8, (.92, .92, .92), dens=.4); box('metal', -.9, .7, -.75, .75, .8, 1.35, (.03, .04, .06), dens=.4); box('metal', -1.1, .5, -.85, .85, 1.35, 1.42, c, dens=.4); q('glow', [(3.0, -.05, .9), (3.0, .05, .9), (3.0, .05, 1), (3.0, -.05, 1)], (1, 0, 0), (.3, 1, .5, 1), dens=0)
+for x, y, a, c in ((310.5, 215, 1.5, (.03, .06, .25)), (310.5, 206, 1.6, (.4, .03, .03)), (303, 199, -1.5, (.03, .06, .25)), (298, 171, .3, (.5, .5, .52)), (301, 157, 0, (.03, .06, .25))): lodz(x, y, a, c)
+pomost(291, 303, 173.2, 174.6, .4, .2); pomost(293, 305, 154, 155.2, .4, .2)
+for _ in range(90):     # trzciny
+    s = R.uniform(SBU, SM - 25); i = idx(s); x, y, _z = rog(i, HW[i] + R.uniform(3, 9)); 
+    if tr.WODA.distance(Point(x, y)) < 2.5: z = g1(x, y); [tube('metal', [(x + dx, y + dy, z - .2), (x + dx * 1.3 + .1, y + dy * 1.3, z + h)], [.012, .004], (.62, .48, .25), 3, .12) for dx, dy, h in [(R.uniform(-.5, .5), R.uniform(-.5, .5), R.uniform(1.2, 2.2)) for _ in range(9)]]
+# ================= drzewa =================
+KOLID = unary_union([b.buffer(2.2) for b in BUD if b.distance(OS) < 80] + [KOR.buffer(1.4), UL.buffer(1), tr.WODA.buffer(1), RYN, Polygon([(66, -85), (90, -85), (125, -88), (125, -112), (66, -115)]), sbox(244, 200, 300, 260)]); shapely.prepare(KOLID)
+LAS = unary_union([Polygon(t['p']).buffer(0) for t in D['teren'] if t['k'] in ('forest', 'wood', 'scrub', 'park')]); shapely.prepare(LAS); dr = []
+los = random.Random(5)
+for _ in range(9000):
+    i = los.randrange(N); t = los.choice((-1, 1)) * los.uniform(5, 46); x, y = P[i][0] + T[i][1] * t, P[i][1] - T[i][0] * t; pp = Point(x, y); las = LAS.contains(pp)
+    if KOLID.contains(pp) or S[i] < 40 and x < 62 or not las and los.random() < .93 or any((x - a) ** 2 + (y - b) ** 2 < (16 if las else 60) for a, b in dr): continue
+    dr.append((x, y)); d = OS.distance(pp); z = g1(x, y)
+    if len(dr) > 210: break
+    if los.random() < (.35 if las else .3): swierk(x, y, z, los.uniform(5, 10))
+    else: drzewo(x, y, z, los.uniform(7, 13) if las else los.uniform(5, 8), 24 if d < 14 else 13 if d < 28 else 8)
+for x, y, h in ((78, -83, 14), (79.5, -113, 15), (90, -116, 13), (100, -116, 13), (110, -116, 12), (98, -83, 12)): drzewo(x, y, g1(x, y), h, 44)
+print('drzewa', len(dr), len(Q), flush=True)
+# ================= woda, drugi brzeg, Narvil, wieżowce =================
+WO = tr.WODA.buffer(3).union(sbox(330, -400, 470, 900)).intersection(sbox(230, -400, 470, 900))
+nT = len(TER); ukladaj(WO, 'water', (1, 1, 1), 40, 0)
+for e, *_ in TER[nT:]: q('water', [(p[0], p[1], 0) for p in e], (0, 0, 1), uv=[(0, 0)] * 4, dens=0)
+zas = OBSZ.buffer(-3); cz = (.05, .055, .05, 0)      # ciemny teren dookoła, poza obszarem ze światłem
+for a in range(-500, 330, 30):
+    for b in range(-520, 620, 30):
+        c = sbox(a, b, a + 30, b + 30)
+        if zas.contains(c) or tr.WODA.contains(c): continue
+        e = [(a, b), (a + 30, b), (a + 30, b + 30), (a, b + 30)]; h = g([k[0] for k in e], [k[1] for k in e]); q('tower', [k + (float(z) - .6,) for k, z in zip(e, h)], (0, 0, 1), cz, size=(1, 1), uv=[(0, 0)] * 4, dens=0)
+brz = (.10, .09, .10, 0)
+q('tower', [(470, -400, 0), (470, 900, 0), (482, 900, 1.8), (482, -400, 1.8)], (-1, 0, 1), brz, size=(1, 1), uv=[(0, 0)] * 4, dens=0); q('tower', [(482, -400, 1.8), (482, 900, 1.8), (900, 900, 2.5), (900, -400, 2.5)], (0, 0, 1), brz, size=(1, 1), uv=[(0, 0)] * 4, dens=0)
+def narvil():
+    """hotel Narvil: skośna siatka na szkle, zaokrąglony koniec, zielony dach, rdzawa ściana pokoi"""
+    B = (1, .98, .94, .15); zl = 1.9; los = random.Random(3)
+    with ramka(486, 236, zl, -math.pi / 2):       # x wzdłuż frontu, przodem (-y) do molo
+        L = 74; hl, hr = 9.4, 5.6; r = 11; n = 9; front = [(-L / 2, 0), (L / 2, 0)] + [(L / 2 + r * math.sin(math.pi * k / n), r - r * math.cos(math.pi * k / n)) for k in range(1, n + 1)]; dl = [0]
+        for a, b in zip(front, front[1:]): dl.append(dl[-1] + math.dist(a, b))
+        def pf(d, o=0):
+            k = min(max(np.searchsorted(dl, d) - 1, 0), len(front) - 2); a, b = front[k], front[k + 1]; t = (d - dl[k]) / (dl[k + 1] - dl[k]); nn = ((b[1] - a[1]) / math.dist(a, b), -(b[0] - a[0]) / math.dist(a, b)); return (a[0] + (b[0] - a[0]) * t + nn[0] * o, a[1] + (b[1] - a[1]) * t + nn[1] * o), nn
+        hh = lambda d: hl + (hr - hl) * min(1, d / L); st = [L * k / 14 for k in range(15)] + dl[2:]
+        for a, b in zip(st, st[1:]):
+            (p, nn), (p2, _) = pf(a + .01), pf(b - .01); w = R.uniform(.5, 1.1); q('glow', [p + (.3,), p2 + (.3,), p2 + (hh(b) - .8,), p + (hh(a) - .8,)], nn + (0,), (1, .66 + .1 * w, .36, .085 * w), dens=0)
+            (o1, _), (o2, _) = pf(a + .01, .3), pf(b - .01, .3); q('glow', [o1 + (hh(a) - .9,), o2 + (hh(b) - .9,), o2 + (hh(b),), o1 + (hh(a),)], nn + (0,), B, dens=0); q('glow', [o1 + (-.2,), o2 + (-.2,), o2 + (.35,), o1 + (.35,)], nn + (0,), B, dens=0)
+            q('tower', [p + (hh(a),), p2 + (hh(b),), p2 + (hh(b) + 2.6 * b / L,), p + (hh(a) + 2.6 * a / L,)], nn + (0,), (.16, .30, .10, 0), size=(1, 1), dens=0)
+        d = 0
+        while d < dl[-1] - 3:
+            for _ in (0, 1): e = min(max(d + los.choice((-1, 1)) * los.uniform(1.2, 5.5), .2), dl[-1] - .2); nk = 3 if max(d, e) > L else 1; [tube('glow', [pf(d + (e - d) * k / nk, .3)[0] + (.3 + (hh(d) - 1.1) * k / nk,), pf(d + (e - d) * (k + 1) / nk, .3)[0] + (.3 + (hh(d) - 1.1) * (k + 1) / nk,)], .2, B, 4, 0) for k in range(nk)]
+            d += los.uniform(1.7, 2.9)
+        (p, nn) = pf(.01); q('tower', [(-L / 2, 26, 0), (-L / 2, 0, 0), (-L / 2, 0, hl), (-L / 2, 26, hl)], (-1, 0, 0), (.5, .5, .5, 0), size=(1, 1), dens=0)
+        # daszek wejścia i rdzawe skrzydło hotelowe
+        for k in range(8): a, b = math.pi * k / 8, math.pi * (k + 1) / 8; q('glow', [(-L / 2 - 9 - 5 * math.sin(a), 3 - 5 * math.cos(a), 4.2), (-L / 2 - 9 - 5 * math.sin(b), 3 - 5 * math.cos(b), 4.2), (-L / 2 - 9 - 5 * math.sin(b), 3 - 5 * math.cos(b), 5.6), (-L / 2 - 9 - 5 * math.sin(a), 3 - 5 * math.cos(a), 5.6)], (-math.sin((a + b) / 2), -math.cos((a + b) / 2), 0), B, dens=0)
+        q('glow', [(-L / 2 - 9, -2, 4.2), (-L / 2, -2, 4.2), (-L / 2, -2, 5.6), (-L / 2 - 9, -2, 5.6)], (0, -1, 0), B, dens=0); q('glow', [(-L / 2 - 12, 2, .1), (-L / 2, 2, .1), (-L / 2, 2, 4.2), (-L / 2 - 12, 2, 4.2)], (0, -1, 0), (1, .62, .3, .05), dens=0)
+        x0, x1 = -L / 2 - 30, L / 2 - 4; q('tower', [(x0, 30, 0), (x1, 24, 0), (x1, 24, 14.5), (x0, 30, 15.5)], (0, -1, 0), (.95, .26, .10, 0), size=(1, 1), dens=0)
+        for fl in (0, 1, 2):
+            x = x0 + 2
+            while x < x1 - 2:
+                if los.random() < .75: y = 30 - 6 * (x - x0) / (x1 - x0) - .06; zz = 4.2 + fl * 3.6; q('glow', [(x, y, zz), (x + .8, y, zz), (x + .8, y, zz + 1.9), (x, y, zz + 1.9)], (0, -1, 0), los.choice([(1, .62, .28, .12), (1, .7, .4, .06), (.6, .8, 1, .08), (.2, .2, .3, .01)]), dens=0)
+                x += los.choice((1.6, 2.4, 3.4))
+        m_ = SIGNS[22]; w = 22; h = w / m_['asp']; u0, v0, u1, v1 = m_['uv']; q('sign', [(-w / 2 - 6, 23, 14.8), (w / 2 - 6, 23, 14.8), (w / 2 - 6, 23, 14.8 + h), (-w / 2 - 6, 23, 14.8 + h)], (0, -1, 0), (1, .1, 0), [(u0, v1), (u1, v1), (u1, v0), (u0, v0)], dens=0)
+        for x in np.arange(-120, 130, 4.5):       # las za hotelem
+            if not -70 < x < 50: 
+                hx = los.uniform(7, 14); y = los.uniform(6, 22); q('tower', [(x - 2.2, y, 0), (x + 2.2, y, 0), (x + .3, y, hx), (x - .3, y, hx)], (0, -1, 0), (.10, .16, .10, 0), size=(1, 1), dens=0)
+n0 = len(Q); narvil(); SK = 1.7      # na drugim brzegu, 180 m od molo: powiększony, żeby czytał się jak na zdjęciach
+for i in range(n0, len(Q)): k = list(Q[i]); k[1] = [(486 + (p[0] - 486) * SK, 236 + (p[1] - 236) * SK, 1.9 + (p[2] - 1.9) * SK) for p in k[1]]; Q[i] = tuple(k)
+miasto(q, SIGNS)
+ZEBRY = [SB - 12, SB + 8, SB - 105, 78, SN - 22]
+ILE = {m: sum(k[0] == m for k in Q) for m in MATS}; print('quady', len(Q), 'światła', len(LIGHTS), ILE, flush=True)
+exec(open(Path(__file__).parent / 'wypal.py').read())

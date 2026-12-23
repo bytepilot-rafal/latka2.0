@@ -3,11 +3,12 @@ Druga część przygód Łatki.
 
 ## Próbka: Nocny Serock
 
-Krótki przejazd trójkołowcem przez nocną, deszczową ulicę. Działa w przeglądarce na telefonie i komputerze.
+Przejazd trójkołowcem przez prawdziwy Serock nocą i w deszczu: spod kościoła, przez rynek i Brukową, na molo nad Narwią (780 m). Hotel Narvil stoi na razie na drugim brzegu, na wprost molo; naprawdę jest 1,8 km na południe. Działa w przeglądarce na telefonie i komputerze.
 
 - **Silnik:** [PlayCanvas](https://playcanvas.com) (WebGL2), dołączony w `web/lib/`. Porównanie z Unrealem 5.9 (grudzień 2026) wypadło na korzyść PlayCanvas: gra ma działać z linku na telefonie.
 - **Grafika:** ulica, światło i postać powstają skryptami w Blenderze (`tools/`). Światło jest policzone wcześniej w Cycles i zapisane w lightmapie, a na żywo liczą się odbicia, deszcz i reflektor.
-- Wszystkie tekstury są wygenerowane, bez cudzych zdjęć i modeli.
+- Tekstury i modele są wygenerowane, bez cudzych zdjęć i modeli. Wyjątek to logotypy sklepów w `tools/loga` (Żabka, Dino i Netto z Wikimedia Commons, Biedronka z pliku od autora gry). To znaki towarowe: przed publicznym udostępnieniem gry trzeba zgody albo własnych szyldów.
+- **Mapa:** układ ulic i obrysy domów © autorzy OpenStreetMap (ODbL), wysokości © Copernicus DEM.
 
 ### Uruchomienie
 
@@ -19,15 +20,16 @@ Potem otwórz <http://localhost:8000>.
 
 ### Przebudowa grafiki
 
-Zmiana samych wieżowców (`tools/miasto.py`) nie wymaga wypalania światła: wystarczy `python tools/scene.py web/assets ROBOCZY --geom`.
+Zmiana samych wieżowców (`tools/miasto.py`) nie wymaga wypalania światła: wystarczy `python tools/serock.py ROBOCZY web/assets --geom`.
 
-Potrzebny Python 3.13 z pakietami `bpy==5.3.1 pillow scipy scikit-image pyoidn tbb` oraz folder z fontami z Google Fonts (Noto Sans SC, ZCOOL KuaiLe, Tilt Neon, Bebas Neue, Saira Condensed Bold).
+Potrzebny Python 3.13 z pakietami `bpy==5.3.1 pillow scipy scikit-image pyoidn tbb shapely` oraz folder z fontami z Google Fonts (Noto Sans SC, ZCOOL KuaiLe, Tilt Neon, Bebas Neue, Saira Condensed Bold).
 
 | Krok | Polecenie |
 |---|---|
 | Materiały i neony | `python tools/textures.py FONTY web/assets` |
-| Podgląd ulicy | `python tools/scene.py web/assets ROBOCZY --preview` |
-| Ulica i wypalanie światła | `python tools/scene.py web/assets ROBOCZY --spp 48` |
+| Wnętrza sklepów i mieszkań | `python tools/wnetrza.py ROBOCZY web/assets` |
+| Szybka próba światła | `python tools/serock.py ROBOCZY web/assets --spp 8 --maly` |
+| Miasto i wypalanie światła | `python tools/serock.py ROBOCZY web/assets --spp 32` |
 | Kodowanie światła | `python tools/finish_bake.py ROBOCZY web/assets` |
 | Motor i Łatka | `python tools/rider.py FONTY web/assets ROBOCZY` |
 
@@ -35,7 +37,12 @@ Potrzebny Python 3.13 z pakietami `bpy==5.3.1 pillow scipy scikit-image pyoidn t
 
 | Plik | Zawartość |
 |---|---|
-| `tools/scene.py` | ulica, światła, kościół i wypalanie |
+| `tools/mapa.json`, `mapa_dane.py` | obrysy domów, ulice, woda i wysokości prawdziwego Serocka |
+| `tools/trasa.py` | przebieg trasy: kościół, rynek, Brukowa, Niska, Piaskowa, bulwar, molo |
+| `tools/klocki.py` | elementy: ściany, dachy, okna, szyldy, latarnie, auta, drzewa |
+| `tools/serock.py` | układ miasta: teren, rynek z ratuszem, kościół, domy, plaża, molo, Narvil |
+| `tools/wypal.py` | eksport siatek i wypalanie światła |
+| `tools/wnetrza.py` | wnętrza widoczne za szybami |
 | `tools/miasto.py` | wieżowce w tle, w trzech planach |
 | `tools/rider.py` | motor i Łatka, umaszczenie według jej zdjęć |
 | `web/game.js` | wczytywanie, jazda, kamera, dźwięk, dopasowanie jakości do telefonu |

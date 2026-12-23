@@ -1,11 +1,12 @@
 """Drugi plan: wieżowce za ulicą, w trzech planach (bliski, średni, daleki).
 Wszystko poza szyldami idzie jednym materiałem `tower`, bez lightmapy, więc zmiana miasta nie wymaga wypalania światła.
 Własny generator losowy: ulica i jej światło zostają takie same.
-Kamera patrzy zawsze w głąb ulicy (+Y) z wysokości oczu, dlatego powstają tylko ściany od frontu i od strony ulicy, bez dachów.
+Każda grupa ma własny układ i patrzy frontem (-Y) na miasteczko, dlatego powstają tylko ściany widoczne z dołu, bez dachów.
 
 Dane dla shadera TOWER: alfa koloru = rodzaj (RODZ), uv0 = metry na ścianie, uv1 = wymiary ściany,
   elewacja: r = ziarno, g = styl okien (STYL), b = ile okien świeci;  goła ściana: rgb = kolor;  neon: rgb = kolor;  lampa: r = faza migania."""
 import math, random
+from klocki import ramka
 RODZ = dict(gola=0, neon=.5, fasada=1, lampa=1.5)
 STYL = dict(blok=.1, biuro=.3, szklo=.5, klatka=.7, balkon=.9)      # shader: floor(g * 5)
 NEON = [(.05, .7, 1), (1, .06, .35), (.5, .1, 1), (1, .32, .05), (.1, .95, .5)]
@@ -146,29 +147,21 @@ def miasto(q, SIGNS):
         for z, r, dz in ((h * .5, 5.5, 1.5), (h * .5 + 1.5, 7, 3.2), (h * .5 + 4.7, 5, 1.5), (h * .74, 3, 2.2)): bryla(x - r, x + r, y - r, y + r, z, z + dz, fasada('szklo', .95) if dz > 2 else c, 'fasada' if dz > 2 else 'gola', spod=True)
         bryla(x - 7.2, x + 7.2, y - 7.2, y, h * .5 + 1.2, h * .5 + 1.6, NEON[0], 'neon')
     # ---------- rozmieszczenie ----------
-    # dachy kamienic zasłaniają wszystko poniżej ok. 25 m przy x = 20 i ok. 55 m przy x = 45, stąd wysokości planów
     barwa = lambda p: R.choice(NEON) if R.random() < p else None
     HI = [k for k in range(16) if SIGNS[k]['asp'] > 1.5]; hs = 0
-    for s in (-1, 1):
-        # plan bliski: bloki i dobudówki, z przerwami na niebo
-        y = 2 if s < 0 else 12; k = 0 if s < 0 else 1
-        while y < 122:
-            w, d = U(10, 14), U(11, 15); h = [44, 62, 38, 70, 50, 56][k % 6] + U(-3, 4); x = s * (17.5 + w / 2 + U(0, 3))
-            [klatka, blok, blok, klatka, pagoda, klatka, blok][k % 7](x, y + d / 2, w, d, h)
-            if h < 60: szyld(x, y + .3, h + 1.2, U(7, 9), HI[(hs * 3 + 1) % len(HI)]); hs += 1
-            y += d + U(5, 13); k += 1
-        # plac przy kościele: niżej, żeby wieża kościoła rządziła
-        for i, y in enumerate((160, 186)): x = s * (31 + 5 * i); h = (40, 54)[i] + s * 5; (klatka if (s > 0) == (i > 0) else blok)(x, y, 13, 12, h); szyld(x, y - 6.2, h + 1.2, 10, HI[(5 + i * 2 + s) % len(HI)])
-        # plan średni: wieżowce
-        y = 20 if s < 0 else 4; k = 0 if s < 0 else 3
-        while y < 205:
-            w, d = U(14, 19), U(14, 19); h = U(80, 125) - max(0, y - 110) * .35; x = s * (33 + w / 2 + U(0, 9))
-            [schodki, osmiokat, budowa, skos, blizniaki, pagoda, skos, schodki][k % 8](x, y + d / 2, w, d, h, *(() if k % 8 == 2 else (barwa(.8),))); y += d + U(9, 18); k += 1
-    # plan daleki: sylwetki we mgle, niżej na osi kościoła
-    for i in range(22):
-        x = -150 + 300 * (i + U(.1, .9)) / 22; y = U(215, 330); h = min(U(55, 130), 30 + abs(x) * 1.6 + U(0, 14)); R.choice([schodki, skos, blizniaki, osmiokat, schodki])(x, y, U(13, 20), 14, h, barwa(.4))
-    wieza_tv(-24, 335, 165)
-    # wielkie neony na wieżach po bokach kościoła
-    for x, y, z, w, i in ((-27, 206, 20, 7.5, 2), (30, 208, 26, 9, 7), (-50, 208, 38, 9, 1), (49, 206, 16, 10, 4)):
-        h = w / SIGNS[i]['asp']; u0, v0, u1, v1 = SIGNS[i]['uv']; bryla(x - 7, x + 7, y, y + 12, 0, z + h + 7, fasada('biuro', .35), 'fasada'); dach((x - 7, x + 7, y, y + 12), z + h + 7)
-        q('sign', [(x - w / 2, y - .4, z), (x + w / 2, y - .4, z), (x + w / 2, y - .4, z + h), (x - w / 2, y - .4, z + h)], (0, -1, 0), (1, U(0, .8), 0), [(u0, v1), (u1, v1), (u1, v0), (u0, v0)], dens=0)
+    RODZAJE = [schodki, skos, blizniaki, osmiokat, pagoda, skos, budowa, schodki, klatka, blok]
+    def pas(x0, x1, y0, y1, h0, h1, krok, szyldy=.3):
+        """rząd wieżowców przodem do -y; wysokości między h0 a h1"""
+        nonlocal hs
+        x = x0; k = R.randrange(10)
+        while x < x1:
+            f = RODZAJE[k % 10]; w, d = U(14, 20), U(13, 17); h = U(h0, h1) * (.6 if f in (blok, klatka) else 1); y = U(y0, y1)
+            f(x + w / 2, y, w, d, h, *(() if f in (blok, klatka, budowa) else (barwa(.75),)))
+            if f in (blok, klatka) and R.random() < szyldy * 2: szyld(x + w / 2, y - d / 2 + .3, h + 1.2, U(9, 12), HI[(hs * 3 + 1) % len(HI)]); hs += 1
+            x += w + krok * U(.4, 1.6); k += R.choice((1, 3))
+    # drugi brzeg Narwi, przodem na zachód; szerzej otwarty na wprost molo
+    with ramka(600, 230, 0, -math.pi / 2): pas(-520, -170, 60, 100, 55, 115, 20); pas(170, 520, 60, 100, 55, 115, 20); pas(-480, -190, 135, 190, 80, 150, 32, 0); pas(200, 480, 135, 190, 80, 150, 32, 0); wieza_tv(-150, 210, 170)
+    # zachód i północ za rynkiem: daleko, żeby prawdziwe dachy i ratusz rządziły
+    with ramka(-60, 40, 28, 0): pas(-260, 60, 190, 240, 45, 100, 22); pas(-220, 40, 270, 320, 70, 130, 30, 0)
+    with ramka(-60, 0, 28, math.pi / 2): pas(-150, 190, 190, 240, 45, 95, 24); pas(-160, 160, 270, 320, 70, 130, 32, 0)
+    with ramka(0, -100, 26, math.pi): pas(-60, 260, 210, 270, 45, 100, 28)

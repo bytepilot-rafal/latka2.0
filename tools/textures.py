@@ -43,10 +43,8 @@ Image.fromarray((np.clip(pud * .2 + .5, 0, 1) * 255).astype('uint8')).save(OUT /
 # tynk / beton (kafel 4 m) z zaciekami
 big, mid, fine = fbm(1.8, 1, 16, 31), fbm(1.2, 8, 120, 32), fbm(.5, 60, 512, 33)
 streak = fbm(1.1, 2, 300, 34, ax=(1, 14)); _, ce, _ = voro(22, 35, 40); crack = (1 - ss(0, 2, ce)) * ss(.1, .9, fbm(1.5, 1, 8, 36))
-peel = ss(1.05, 1.2, big + .45 * mid)
-v = .46 + .035 * big + .03 * mid + .022 * fine - .06 * np.clip(streak, 0, 3); v *= 1 - .5 * crack; v = v * (1 - .38 * peel)
-c = tint(v, (1, .97, .92)); c[..., 0] += .02 * peel
-save('plaster', c, fine * .5 + mid * .8 - peel * 3 - crack * 3, .78 - .12 * np.clip(streak, 0, 2) + .06 * mid, .5)
+v = .50 + .012 * big + .012 * mid + .022 * fine - .022 * np.clip(streak - .4, 0, 3); v *= 1 - .22 * crack      # odnowiony tynk: ziarno, lekkie zacieki, włosowate pęknięcia
+save('plaster', tint(v, (1, .985, .96)), fine * .9 + mid * .35 - crack * 1.6, .80 - .06 * np.clip(streak, 0, 2) + .05 * mid, .5)
 
 # cegła (kafel 2 m, 8 x 28 rzędów)
 R, C = 28, 8; y, x = np.mgrid[0:N, 0:N].astype(float); wob = fbm(1.2, 4, 80, 41) * 1.3
@@ -54,23 +52,42 @@ yy = (y + wob) % N / N * R; row = np.floor(yy).astype(int) % R; xx = ((x + wob) 
 fx, fy = xx % 1, yy % 1; ex = np.minimum(fx, 1 - fx) * N / C; ey = np.minimum(fy, 1 - fy) * N / R
 b = ss(1.6, 4.2, np.minimum(ex, ey) + .6 * fbm(.8, 20, 300, 42)); r = np.random.default_rng(43).random((R, C, 3))[row, col]
 fine = fbm(.6, 30, 512, 44); soot = fbm(1.7, 1, 12, 45)
-br = np.stack([.33 + .15 * r[..., 0], .135 + .07 * r[..., 0] + .02 * r[..., 1], .09 + .045 * r[..., 1]], -1) * (1 + .11 * fine - .1 * soot)[..., None]
-br = np.where((r[..., 2] > .9)[..., None], br * .5, br); mo = tint(.30 + .03 * fine - .02 * soot, (1, .95, .88))
+br = np.stack([.52 + .14 * r[..., 0], .285 + .10 * r[..., 0] + .03 * r[..., 1], .21 + .07 * r[..., 0] + .03 * r[..., 1]], -1) * (1 + .07 * fine - .06 * soot)[..., None]
+br = np.where((r[..., 2] > .88)[..., None], br * .72, br); mo = tint(.56 + .03 * fine - .03 * soot, (1, .96, .88))
 save('brick', br * b[..., None] + mo * (1 - b[..., None]), b * (3.4 + r[..., 1] * 1.6) + fine * .5, .8 - .1 * b + .05 * fine, .5)
 
-# płyty chodnikowe (kafel 2 m, 4x4)
-wob = fbm(1.2, 3, 60, 51) * .8; xx, yy = (x + wob) % N / 256, (y + wob) % N / 256
-cx, cy = np.floor(xx).astype(int) % 4, np.floor(yy).astype(int) % 4; fx, fy = xx % 1, yy % 1
-b = ss(1.5, 5, np.minimum(np.minimum(fx, 1 - fx), np.minimum(fy, 1 - fy)) * 256); r = np.random.default_rng(53).random((4, 4, 3))[cy, cx]
-fine, mid = fbm(.4, 40, 512, 54), fbm(1.4, 2, 60, 55)
-v = (.27 + .07 * r[..., 0] + .022 * fine + .02 * mid) * (.3 + .7 * b)
-save('paving', tint(v, (1, .98, .94)), b * 5 + fine * .35 + ((fx - .5) * (r[..., 1] - .5) + (fy - .5) * (r[..., 2] - .5)) * 9 * b, .66 + .1 * mid - .1 * r[..., 2], .5)
+# kostka brukowa 10 x 20 cm (kafel 2 m), fazowane krawędzie, piasek w spoinach
+R, C = 20, 10; wob = fbm(1.2, 3, 60, 51) * .7; yy = (y + wob) % N / N * R; row = np.floor(yy).astype(int) % R; xx = ((x + wob) % N / N * C + .5 * (row % 2)) % C; col = np.floor(xx).astype(int) % C; fx, fy = xx % 1, yy % 1
+e = np.minimum(np.minimum(fx, 1 - fx) * N / C, np.minimum(fy, 1 - fy) * N / R); b, f = ss(.6, 2.4, e), ss(1.5, 7.5, e); r = np.random.default_rng(53).random((R, C, 3))[row, col]; fine, mid = fbm(.4, 40, 512, 54), fbm(1.4, 2, 60, 55)
+v = (.40 + .09 * r[..., 0] + .03 * fine + .02 * mid) * (.42 + .58 * b) * (.88 + .12 * f)
+save('paving', tint(v, (1, .985, .95)), f * 5 + b * 2 + fine * .4 + ((fx - .5) * (r[..., 1] - .5) * 2 + (fy - .5) * (r[..., 2] - .5)) * 5 * b, .64 + .08 * mid - .1 * r[..., 2], .5)
 
 # blacha malowana (kafel 2 m): delikatne pionowe przetłoczenia, rdza, zadrapania
 rib = ss(.0, .16, x % 128 / 128) * (1 - ss(.5, .66, x % 128 / 128)); big = fbm(1.7, 1, 24, 61); fine = fbm(.6, 30, 512, 62)
-run = fbm(1.0, 2, 260, 63, ax=(1, 10)); rust = ss(1.15, 1.7, big + .5 * run); v = .5 + .02 * big + .015 * fine - .04 * np.clip(run, 0, 3)
+run = fbm(1.0, 2, 260, 63, ax=(1, 10)); rust = .55 * ss(2.6, 3.2, big + .5 * run); v = .5 + .02 * big + .015 * fine - .04 * np.clip(run, 0, 3)
 c = tint(v, (1, 1, 1)); c = c * (1 - rust[..., None]) + np.stack([.27 + .05 * fine, .125 + .03 * fine, .06 + .01 * fine], -1) * rust[..., None]
 save('metal', c, rib * 9 + rust * fine * .9, .36 + .42 * rust + .05 * big, .5)
+
+# trawa (kafel 3 m): zimowa, zdeptana, z liśćmi
+fine, mid, big = fbm(.15, 90, 512, 71, ax=(1, .35)), fbm(1.0, 6, 120, 72), fbm(1.8, 1, 10, 73); lisc = ss(1.7, 2.0, fbm(.5, 25, 90, 74))
+v = np.clip(.30 + .07 * fine + .05 * mid, .08, .7); c = tint(v, (.62, .72, .34)) * (1 - .25 * ss(.3, 1.4, big))[..., None]; c = c * (1 - lisc[..., None]) + np.stack([.34 + .05 * fine, .20 + .03 * fine, .09 + 0 * fine], -1) * lisc[..., None]
+save('grass', c, fine * 2.2 + mid * 3 + lisc * 2, .72 + .05 * mid, .5)
+
+# dachówka (kafel 2 m, 9 fal x 6 rzędów): zakładka na dole każdego rzędu, każda sztuka w innym odcieniu
+R, C = 6, 9; xx, yy = x / N * C, y / N * R; cx, cy = np.floor(xx).astype(int) % C, np.floor(yy).astype(int) % R; fx, fy = xx % 1, yy % 1; r = np.random.default_rng(76).random((R, C, 3))[cy, cx]
+fala = np.sin(np.pi * np.clip(fx / .72, 0, 1)) ** .8 - .35 * np.sin(np.pi * np.clip((fx - .72) / .28, 0, 1)); fine, big = fbm(.6, 30, 512, 77), fbm(1.7, 1, 12, 78); mech = ss(1.0, 1.9, big + .6 * fbm(1.2, 8, 120, 79))
+c = np.stack([.40 + .15 * r[..., 0], .15 + .06 * r[..., 0] + .02 * r[..., 1], .085 + .035 * r[..., 1]], -1) * (1 + .09 * fine - .08 * big)[..., None] * (.35 + .65 * ss(0, .07, fy))[..., None] * (.7 + .3 * np.clip(fala, 0, 1))[..., None]
+save('roof', c * (1 - mech * .5)[..., None] + tint(mech * .10, (.9, 1, .6)), fala * 13 + fy * 13 + r[..., 2] * 3 + fine * .4, .62 + .12 * mech + .05 * fine, .42)
+
+# bruk z polnych kamieni (kafel 3 m)
+G = 24; pr = np.random.default_rng(81); q = np.stack(np.meshgrid(np.arange(G), np.arange(G)), -1).reshape(-1, 2) + .5; q[:, 0] += .5 * (q[:, 1].astype(int) % 2); q = (q + pr.uniform(-.23, .23, q.shape)) / G * N % N; wy, wx = np.mgrid[0:N, 0:N].astype(float); wx, wy = wx + fbm(1.6, 4, 60, 85) * 2.5, wy + fbm(1.6, 4, 60, 86) * 2.5
+d, i = cKDTree(q, boxsize=N).query(np.stack([wx % N, wy % N], -1).reshape(-1, 2), k=2); e = (d[:, 1] - d[:, 0]).reshape(N, N); d = d[:, 0].reshape(N, N); r = pr.random((len(q), 3))[i[:, 0].reshape(N, N)]; ro = 15 + 5 * r[..., 0]; kop = np.minimum(np.clip(e / 13, 0, 1), np.clip((ro + 7 - d) / 11, 0, 1)); b = ss(.06, .32, kop); fine, big = fbm(.6, 30, 512, 83), fbm(1.6, 1, 14, 84)
+v = .40 + .17 * r[..., 1] + .03 * fine; c = v[..., None] * (np.array((1, .93, .82)) * (1 - r[..., 2:3]) + np.array((.97, .95, .95)) * r[..., 2:3]); c = c * (.72 + .28 * kop)[..., None]; pi = tint(.24 + .03 * fine + .02 * big, (1, .88, .70))
+save('cobble', c * b[..., None] + pi * (1 - b[..., None]), np.sqrt(kop) * 15 * (.8 + .4 * r[..., 0]) + fine * .4, .7 - .15 * b, .42)
+
+# deski kompozytowe molo (kafel 2 m, 14 desek w poprzek)
+yy = y / N * 14; k = np.floor(yy).astype(int) % 14; fy = yy % 1; r = np.random.default_rng(86).random((14, 3))[k]; ry = .5 + .5 * np.cos(2 * np.pi * fy * 7); sz = ss(0, .05, np.minimum(fy, 1 - fy)); fine, sloj = fbm(.6, 30, 512, 87), fbm(1.1, 2, 300, 88, ax=(10, 1))
+v = (.20 + .05 * r[..., 0] + .018 * sloj + .01 * fine) * (.75 + .25 * ry) * (.12 + .88 * sz); save('deck', tint(v, (1, .76, .66)), ry * 2.2 + sz * 9 + fine * .3, .5 + .08 * sloj, .5)
 
 # ---- atlas neonów ----
 S = 2048; atlas = np.zeros((S, S, 3), np.float32); meta = []
@@ -114,7 +131,7 @@ def vertical(zh, pl, c, c2, style):
     if style == 'box': im = box(np.maximum(a, b_), c, c2, w, h)
     else: im = neon(a, c) + neon(b_, c2, (0, 0, 0))
     add('v', w, h, im)
-def horizontal(t, sub, c, c2, style, fn='Tilt', size=230):
+def horizontal(t, sub, c, c2, style, fn='Tilt', size=230, jasn=1):
     w, h = 640, 190
     def f(d):
         ft = font(fn, size)
@@ -124,7 +141,7 @@ def horizontal(t, sub, c, c2, style, fn='Tilt', size=230):
     a, b_ = mask(w, h, f), mask(w, h, p)
     if style == 'box': im = box(np.maximum(a, b_), c, c2, w, h)
     else: im = neon(a, c) + neon(b_, c2, (0, 0, 0))
-    add('h', w, h, im)
+    add('h', w, h, im * jasn)
 vertical('塞罗茨克', 'SEROCK', 'ff2a4d', '35e0ff', 'neon')
 vertical('饺子', 'PIEROGI', 'ffb03a', 'ff3a2a', 'neon')
 vertical('大酒店', 'HOTEL', '35d6ff', 'ff3ab0', 'neon')
@@ -153,28 +170,12 @@ def sklep(plik, tlo, wys=.62, jasn=.62):
     w, h = 640, 190; L = Image.open(Path(__file__).parent / 'loga' / plik).convert('RGBA'); L = L.crop(L.getbbox()); k = min(h * wys / L.height, (w - 80) / L.width); L = L.resize((round(L.width * k), round(L.height * k)), Image.LANCZOS)
     im = Image.new('RGBA', (w, h), '#' + tlo); im.alpha_composite(L, ((w - L.width) // 2, (h - L.height) // 2)); im = np.asarray(im, np.float32)[..., :3] / 255
     yy, xx = np.mgrid[0:h, 0:w]; e = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy)); add('h', w, h, im * ((.8 + .2 * ss(0, 40, e)) * ss(5, 7, e))[..., None] * jasn + .02)
-for plik, tlo, napis in (('zabka.png', 'ffffff', ('Żabka', '小青蛙 24H', '7dff3a', 'eaffd0', 'neon', 'Tilt', 205)), ('dino.png', 'ffffff', ('DINO', '恐龙 市场', 'd01818', 'fff2dc', 'box', 'Bebas', 280)),
-                         ('biedronka.png', 'ffffff', ('Biedronka', '瓢虫 超市', 'ffd21a', 'c01010', 'box', 'Tilt', 230)), ('netto.png', '1a1a1a', ('NETTO', '超市', 'ffd000', 'ffffff', 'neon', 'Bebas', 280))):
-    sklep(plik, tlo) if (Path(__file__).parent / 'loga' / plik).exists() else horizontal(*napis)
+for plik, tlo, napis in (('zabka.png', 'ffffff', ('Żabka', '小青蛙 24H', '7dff3a', 'eaffd0', 'neon', 'Tilt', 205)), ('dino.png', 'ffffff', ('DINO', '恐龙 市场', 'd01818', 'fff2dc', 'box', 'Bebas', 280, .7)),
+                         ('biedronka.png', 'ffffff', ('Biedronka', '瓢虫 超市', 'ffd21a', 'b00808', 'box', 'Tilt', 230, .62)), ('netto.png', '1a1a1a', ('NETTO', '超市', 'ffd000', 'ffffff', 'neon', 'Bebas', 280))):
+    sklep(plik, tlo, .9 if plik[0] == 'b' else .62) if (Path(__file__).parent / 'loga' / plik).exists() else horizontal(*napis)
 horizontal('U Włada', '弗瓦德 小店', 'ffa24a', '5affc0', 'neon', 'Tilt', 250)
+horizontal('NARVIL', '纳维尔 酒店', '5fd0ff', 'ffffff', 'neon')
 Image.fromarray((np.clip(atlas, 0, 1) * 255).astype('uint8')).save(OUT / 'signs.webp', quality=90)
 json.dump(meta, open(OUT / 'signs.json', 'w'))
 
-# ---- wnętrza za szybami (tylna ściana pokoju / sklepu), 4x2 ----
-W = 512; im = Image.new('RGB', (W * 4, W * 2)); r = np.random.default_rng(99)
-for k in range(8):
-    t = Image.new('RGB', (W, W), tuple(int(q) for q in (r.integers(120, 170), r.integers(105, 140), r.integers(85, 120)))); d = ImageDraw.Draw(t)
-    if k < 5:   # sklep: regały z towarem
-        for sh in range(5):
-            y1 = 120 + sh * 78; x0 = 8
-            while x0 < W - 14:
-                w = int(r.integers(9, 34)); hh = int(r.integers(26, 62)); base = np.array([[205, 60, 40], [230, 180, 60], [60, 120, 170], [70, 140, 80], [225, 215, 195], [150, 70, 130]][r.integers(6)]) * r.uniform(.55, 1)
-                d.rectangle((x0, y1 - hh, x0 + w, y1), fill=tuple(int(q) for q in base)); d.rectangle((x0 + 2, y1 - hh * .6, x0 + w - 2, y1 - hh * .3), fill=tuple(int(q * .5 + 110) for q in base)); x0 += w + int(r.integers(1, 7))
-            d.rectangle((0, y1, W, y1 + 7), fill=(60, 44, 34))
-        d.rectangle((60, 20, W - 60, 40), fill=(255, 250, 235))
-    else:       # mieszkanie: zasłony, szafa, lampa
-        d.rectangle((60, 210, 210, W), fill=(74, 52, 38)); d.rectangle((66, 216, 134, 420), fill=(92, 66, 48)); d.rectangle((138, 216, 204, 420), fill=(92, 66, 48))
-        d.rectangle((280, 130, 420, 230), fill=(48, 62, 80)); d.rectangle((290, 140, 410, 220), fill=(120, 138, 150)); d.rectangle((250, 370, 470, W), fill=(110, 48, 44)); d.ellipse((330, 60, 372, 100), fill=(255, 240, 200))
-    im.paste(t.filter(ImageFilter.GaussianBlur(1.6)), (W * (k % 4), W * (k // 4)))
-im.resize((1024, 512), Image.LANCZOS).save(OUT / 'rooms.webp', quality=84)
 print('ok', len(meta), sum(f.stat().st_size for f in OUT.iterdir()) // 1024, 'KB')

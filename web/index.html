@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Łatka: Nocny Serock</title>
-<meta name="claude:search" content="Próbka gry 3D w przeglądarce: dalmatynka Łatka jedzie trójkołowym motorem nocną, deszczową ulicą Serocka w stylu cyberpunk, z neonami i odbiciami w mokrym asfalcie. Krótki przejazd na czas, sterowanie dotykiem lub klawiaturą.">
+<meta name="claude:search" content="Próbka gry 3D w przeglądarce: dalmatynka Łatka jedzie trójkołowym motorem nocą przez prawdziwy Serock: spod kościoła, przez rynek i Brukową na molo nad Narwią, w deszczu, z neonami i odbiciami w mokrym asfalcie. Krótki przejazd na czas, sterowanie dotykiem lub klawiaturą.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700&family=Tilt+Neon&display=swap">
 <style>
@@ -20,7 +20,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:12px;padding:24px max(24px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 30px) max(24px,env(safe-area-inset-left));background:linear-gradient(0deg,#05050bdd,#05050b55 38%,#0000 62%);transition:opacity .5s}
 .ride #menu{opacity:0;pointer-events:none}
 h1{margin:0;font:400 clamp(44px,9vw,88px)/1 "Tilt Neon","Saira Condensed",sans-serif;color:#ffe3ea;text-shadow:0 0 14px #ff2a5c,0 0 44px #ff2a5caa}
-p{margin:0;max-width:34em}#go{align-self:flex-start;min-height:56px;padding:0 34px;border:0;border-radius:8px;background:#e8193f;color:#fff;font:700 24px "Saira Condensed",sans-serif;cursor:pointer}#go:disabled{background:#3a3640;color:#cfc9d2;cursor:default}#go:focus-visible{outline:3px solid #5fe3ff;outline-offset:3px}
+small{opacity:.65;font-size:14px}p{margin:0;max-width:34em}#go{align-self:flex-start;min-height:56px;padding:0 34px;border:0;border-radius:8px;background:#e8193f;color:#fff;font:700 24px "Saira Condensed",sans-serif;cursor:pointer}#go:disabled{background:#3a3640;color:#cfc9d2;cursor:default}#go:focus-visible{outline:3px solid #5fe3ff;outline-offset:3px}
 #bar{height:4px;width:min(320px,70vw);background:#fff3}#bar i{display:block;height:100%;width:0;background:#5fe3ff}
 #fade{position:fixed;inset:0;background:#05050b;opacity:1;pointer-events:none;transition:opacity .8s}
 </style>
@@ -30,7 +30,7 @@ p{margin:0;max-width:34em}#go{align-self:flex-start;min-height:56px;padding:0 34
 <canvas id="c"></canvas><div id="fade"></div>
 <div id="hud"><div id="time">0,00</div><div id="best"></div><div id="speed">0<small>km/h</small></div><div id="big"></div></div>
 <button id="brk">Hamuj</button>
-<div id="menu"><h1>Nocny Serock</h1><p id="msg">Łatka rusza trójkołowcem przez deszczowe miasto, prosto pod kościół.</p><p id="how"></p><div id="bar"><i></i></div><button id="go" disabled>Wczytuję…</button></div>
+<div id="menu"><h1>Nocny Serock</h1><p id="msg">Łatka rusza spod kościoła, przez rynek i Brukową, aż na molo nad Narwią.</p><p id="how"></p><div id="bar"><i></i></div><button id="go" disabled>Wczytuję…</button><small>Mapa © OpenStreetMap, wysokości © Copernicus</small></div>
 <script type="module" src="./game.js"></script>
 </body>
 </html>
