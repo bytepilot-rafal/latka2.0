@@ -46,6 +46,8 @@ if len(ile_l):
         E_[k] += (f * (.32 + .68 * np.clip((w * PNn[k]).sum(1), 0, 1)) * np.where(cieni, .12, 1) * np.clip(1.15 - np.sqrt(r2) / zas_, 0, 1))[:, None] * c
     col_e = col.copy(); col_e[ile_l, :3] = np.sqrt(np.clip(col[ile_l, :3] * E_, 0, 4)); print('liście', len(ile_l), 'światło p50/p95', np.percentile(E_.max(1), (50, 95)).round(2), flush=True)
 else: col_e = col
+if ZASLONY:      # bryły zastępcze aut i łódek: cień na ziemi i obecność w odbiciach
+    zm = bpy.data.meshes.new('zaslony'); zm.from_pydata([p for k in ZASLONY for p in k[1]], [], [tuple(range(i * 4, i * 4 + 4)) for i in range(len(ZASLONY))]); zc = zm.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER'); zc.data.foreach_set('color', np.repeat(np.array([(*[min(v, 1) for v in k[4][:3]], 1) if k[0] != 'glass' else (.02, .02, .03, 1) for k in ZASLONY], np.float32), 4, 0).reshape(-1)); zo = bpy.data.objects.new('zaslony', zm); sc.collection.objects.link(zo); zt = bpy.data.materials.new('zaslony'); zt.use_nodes = True; zb = zt.node_tree.nodes['Principled BSDF']; zv = zt.node_tree.nodes.new('ShaderNodeVertexColor'); zv.layer_name = 'Col'; zt.node_tree.links.new(zv.outputs[0], zb.inputs['Base Color']); zb.inputs['Roughness'].default_value = .25; zm.materials.append(zt)
 ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER'); ca.data.foreach_set('color', np.repeat(col, 4, 0).reshape(-1)); me.polygons.foreach_set('material_index', mi)
 ob = bpy.data.objects.new('ulica', me); sc.collection.objects.link(ob); me.uv_layers.active = me.uv_layers['lm']
 img = bpy.data.images.new('lm', LW, LH, float_buffer=True, alpha=False)
@@ -128,7 +130,13 @@ for d_, f_ in DECKI[::-1]: m_ = shapely.contains_xy(d_.buffer(.05), TX, TY); th 
 POK = unary_union([d_ for d_, _ in DECKI]); BOK = POK.buffer(1.2, join_style='mitre').difference(POK).difference(sbox(280, 180, 287.6, 200)).difference(sbox(280, 220, 286.3, 245)); hw_ = 2 * (th.shape[1] - 1), 2 * (th.shape[0] - 1); MX, MY = np.meshgrid(np.arange(hw_[0]) + tx0 + .5, np.arange(hw_[1]) + ty0 + .5)
 wj_ = lambda G_: shapely.contains_xy(G_, MX, MY); jez = unary_union([OS.buffer(1.2), KOR, POK]); ms_ = np.where(wj_(OBSZ.buffer(-4)), 0, 3); ms_ = np.where(wj_(tr.WODA.buffer(.5)) & ~wj_(jez), 2, ms_); ms_ = np.where(wj_(BOK), 2, ms_); ms_ = np.where(wj_(unary_union([b.buffer(.3) for b in BUD if b.distance(OS) < 80])) & ~wj_(OS.buffer(2)), 1, ms_).astype('u1')
 v_ = np.round((np.maximum(th, -3) + 5) * 200).astype('<u2'); v_ = np.diff(v_, axis=1, prepend=np.zeros((len(v_), 1), '<u2')).astype('<u2'); v_ = np.frombuffer(v_.tobytes(), 'u1').reshape(-1, 2).T
-json.dump([base64.b64encode(zlib.compress(v_.tobytes() + ms_.tobytes(), 9)).decode()], open(A / 'teren.json', 'w')); S_J = json.load(open(A / 'street.json')); S_J['teren'] = dict(x=tx0, y=ty0, nx=th.shape[1], ny=th.shape[0]); json.dump(S_J, open(A / 'street.json', 'w')); print('teren do jazdy', th.shape, (A / 'teren.json').stat().st_size // 1024, 'KB', np.bincount(ms_.ravel()))
+# rodzaj nawierzchni w górnych bitach maski (1 asfalt, 2 płyty, 3 bruk, 4 deski, 5 trawa, 6 piasek): z tego liczy się przyczepność i drgania
+from PIL import Image, ImageDraw
+GR = np.array([MATS.index(n) for n in ('asphalt', 'paving', 'cobble', 'deck', 'grass', 'plaster')]); wz_ = nrm.reshape(nq, -1, 3)[:, 0, 2] > .8; kn = np.where(wz_ & np.isin(mi, GR))[0]; cz_ = co[kn].mean(1); gg = g(cz_[:, 0].astype(float), cz_[:, 1].astype(float)); kn = kn[(cz_[:, 2] > gg - .3) & (cz_[:, 2] < np.maximum(gg, .2) + 1.3)]; im_ = Image.new('L', hw_, 5); dr = ImageDraw.Draw(im_)
+for k in kn[np.argsort(co[kn].mean(1)[:, 2])]:
+    n_ = MATS[mi[k]]; wart = {'asphalt': 1, 'paving': 2, 'cobble': 3, 'deck': 4, 'grass': 5, 'plaster': 6 if col[k, 0] > 1.3 * col[k, 2] else 2}[n_]; dr.polygon([(float(p[0]) - tx0 - .5, float(p[1]) - ty0 - .5) for p in co[k]], fill=wart)
+nw_ = np.array(im_); print('nawierzchnie', np.bincount(nw_.ravel())); ms_ = (ms_ | (nw_ << 4)).astype('u1')
+json.dump([base64.b64encode(zlib.compress(v_.tobytes() + ms_.tobytes(), 9)).decode()], open(A / 'teren.json', 'w')); S_J = json.load(open(A / 'street.json')); S_J['teren'] = dict(x=tx0, y=ty0, nx=th.shape[1], ny=th.shape[0]); exec(open(Path(__file__).parent / 'zycie.py').read()); json.dump(S_J, open(A / 'street.json', 'w')); print('teren do jazdy', th.shape, (A / 'teren.json').stat().st_size // 1024, 'KB', np.bincount(ms_.ravel()))
 if '--geom' in sys.argv: sys.exit()
 # ================= wypalanie =================
 for o in sc.objects: o.select_set(o == ob)

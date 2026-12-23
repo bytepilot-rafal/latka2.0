@@ -6,6 +6,10 @@ R = random.Random(11); RW, SW = 4.5, 7.5
 MATS = ['asphalt', 'paving', 'plaster', 'brick', 'metal', 'grass', 'glow', 'glass', 'sign', 'tower', 'water', 'deck', 'roof', 'cobble', 'lisc']
 TILE = dict(asphalt=4, paving=2, plaster=4, brick=2, metal=2, grass=3, deck=2, roof=2, cobble=3)
 LIT = MATS[:6] + MATS[11:14]; SIGNS = []; DET = [True]      # DET: czy rysować ramy okien i drobiazgi
+OBIEKTY, ZASLONY = [], []; R2 = random.Random(77)      # auta i łódki stawiane w grze jako osobne modele; w wypalaniu zastępują je proste bryły
+def zaslona(fn):
+    def w(*a, **k): o = len(Q); fn(*a, **k); ZASLONY.extend(Q[o:]); del Q[o:]
+    return w
 Q = []       # (mat, pts[4], n, uv[4], col, size, dens)
 LIGHTS = []  # (pos, dir, sx, sy, rgb, power)
 FR = [0, 0, 0, 1, 0]      # bieżący układ: przesunięcie i obrót
@@ -115,6 +119,7 @@ def window(s, y0, y1, z0, z1, wy0, wy1, wz0, wz1, mat, tint, shop=False, lit=1.0
     fc = (.1, .1, .11) if shop else RAMA[0] or R.choice([(.55, .52, .46), (.16, .12, .09), (.3, .32, .33)]); f = .05 if not shop else .06; xo = s * (SW + dep - .1)
     for a, b, c, d_ in ((wy0, wy0 + f, wz0, wz1), (wy1 - f, wy1, wz0, wz1), (wy0, wy1, wz1 - f, wz1), (wy0, wy1, wz0, wz0 + f), ((wy0 + wy1) / 2 - f / 2, (wy0 + wy1) / 2 + f / 2, wz0, wz1)): box('metal', xo, xg, a, b, c, d_, fc, 'r', dens=.45)
     if not shop:
+        box('metal', s * (SW - .14), s * (SW - .005), wy0 - .1, wy1 + .1, wz0, wz0 + .018, (.34, .33, .32), dens=.3)
         box(mat, s * (SW - .1), X, wy0 - .08, wy1 + .08, wz0 - .09, wz0, tuple(min(1, k * 1.15) for k in tint), dens=.6)
     elif lit > .25:
         c = (1, .62 + .2 * (1 - warm), .3 + .5 * (1 - warm)); light((s * (SW - .06), (wy0 + wy1) / 2, (wz0 + wz1) / 2), (-s, 0, -.35), W * .9, H * .85, c, W * H * 17 * lit * moc)
@@ -174,6 +179,8 @@ def kamienica(W, fl, mat, tint, szyld=None, pion=(), neon=True, br=None, balk=No
         if f: box(mat, SW - .07, SW, 0, W, z0 - .07, z0 + .07, tuple(k * .85 for k in tint), dens=.6)
     for u, w_ in balk or (): balkon(max(.1, W * (1 - u) - w_ / 2), min(W - .1, W * (1 - u) + w_ / 2), SHOPH + .15)
     box(mat, SW - .22, SW + .15, 0, W, top - .1, top + .16, tuple(k * .9 for k in tint))
+    for a_, b_, c_ in ((.10, -.42, -.30), (.17, -.30, -.18), (.27, -.18, -.06)): box(mat, SW - a_, SW, 0, W, top + b_, top + c_, tuple(k * .93 for k in tint), 'r', dens=.4)
+    if W > 5: tube('metal', [(SW - .09, .2, top - .5), (SW - .09, .2, .35), (SW - .2, .2, .14)], .05, R2.choice([(.30, .20, .14), (.36, .37, .38)]), 6, .2)
     if neon and R.random() < .7: strip((SW - .27, .2, top - .2), (SW - .27, W - .2, top - .2), R.choice(NEON), .8, d=(-1, 0, -.6))
     if neon and R.random() < .5: strip((SW - .06, .08, 5.2), (SW - .06, .08, top - .5), R.choice(NEON), .7, d=(-1, 0, 0))
     tube('metal', [(SW - .1, W - .25, .1), (SW - .1, W - .25, top)], .055, R.choice([(.3, .3, .3), (.45, .3, .2)]), 6, .5)
@@ -181,9 +188,25 @@ def kamienica(W, fl, mat, tint, szyld=None, pion=(), neon=True, br=None, balk=No
         w = R.uniform(.95, 1.15); z = 4.9; h = w / SIGNS[i]['asp']
         if z + h > top + 1.2: w *= (top + 1.2 - z) / h
         sign_v(1, .9 + k * (W / 2 - .4), z, w, i)
+def detale(W, top, mat, tint, okap=.5):
+    """drobiazgi na elewacji: rury spustowe z kolankiem, gzyms, cokół, skrzynki, kable, antena, numer domu"""
+    rk = R2.choice([(.30, .20, .14), (.36, .37, .38), (.42, .40, .36)]); t9 = tuple(k * .92 for k in tint)
+    if W > 4:
+        for y in ((.16, W - .16) if W > 9 else (R2.choice((.16, W - .16)),)):
+            tube('metal', [(SW - okap, y, top - .12), (SW - okap * .8, y, top - .28), (SW - .09, y, top - .62), (SW - .09, y, .35), (SW - .20, y, .14)], .048, rk, 6, .2)
+            for z in np.arange(1.0, top - .8, 1.9): box('metal', SW - .15, SW, y - .06, y + .06, float(z), float(z) + .035, tuple(k * .7 for k in rk), 'r', dens=.15)
+        box(mat, SW - .10, SW, 0, W, top - .34, top - .22, t9, 'r', dens=.35); box(mat, SW - .16, SW, 0, W, top - .22, top - .08, t9, 'r', dens=.35); box('plaster', SW - .045, SW, 0, W, -.6, .42, (.42, .41, .40), 'rd', dens=.35)
+    if not DET[0] or W < 5: return
+    y = R2.uniform(1, W - 1); box('metal', SW - .16, SW, y - .22, y + .22, .62, 1.22, R2.choice([(.62, .60, .52), (.55, .56, .57), (.75, .62, .10)]), 'r', dens=.3); tube('metal', [(SW - .05, y, -.2), (SW - .05, y, .64)], .02, (.5, .48, .4), 5, .15)
+    z = top - .45; tube('metal', [(SW - .03, W * k / 8, z - .05 * (k % 2)) for k in range(9)], .011, (.03, .03, .03), 4, .1); tube('metal', [(SW - .03, y, z), (SW - .03, y, 1.2)], .010, (.03, .03, .03), 4, .1)
+    if R2.random() < .4:
+        y = R2.choice((.7, W - .7)); z = top - .95; n = 12; c = (SW - .42, y, z); tube('metal', [(SW, y, z - .22), (SW - .3, y, z - .22), (SW - .36, y, z)], .018, (.5, .5, .5), 5, .2); p = [(SW - .42 - .10 * math.cos(2 * math.pi * k / n) * .6, y + .33 * math.cos(2 * math.pi * k / n), z + .33 * math.sin(2 * math.pi * k / n)) for k in range(n)]
+        for k in range(n // 2 - 1): q('metal', [p[k], p[k + 1], p[n - 2 - k], p[n - 1 - k]], (-1, 0, .2), (.72, .72, .70), dens=.4)
+        tube('metal', [(SW - .40, y, z - .32), (SW - .74, y, z - .06)], .010, (.4, .4, .4), 4, .1); box('metal', SW - .80, SW - .72, y - .03, y + .03, z - .09, z - .02, (.25, .25, .25), dens=.2)
+    y = W * .5 + .95; box('metal', SW - .02, SW, y - .15, y + .15, 1.72, 1.92, (.02, .07, .30), 'r', dens=.8); box('plaster', SW - .028, SW - .02, y - .05, y + .05, 1.76, 1.88, (1.5, 1.5, 1.5), 'r', dens=.8)
 def dom(W, fl, mat, tint, swieci=.45, drzwi=False):
     """zwykły dom: okna, cokół, drzwi z lampą"""
-    H = 2.9; cokol(W, mat, tint)
+    H = 2.9; cokol(W, mat, tint); detale(W, fl * H + (.7 if fl == 1 else .3), mat, tint)
     for f in range(fl): okna(W, f * H, (f + 1) * H, mat, tint, b=3.3, lo=.95, hi=2.35, swieci=swieci, detale=False, balkon=.12 if f else 0)
     if drzwi and W > 5:
         y = W * .5; box('metal', SW - .08, SW, y - .5, y + .5, 0, 2.1, R.choice([(.25, .12, .07), (.1, .14, .2), (.3, .3, .3)]), 'r', dens=.6); box('plaster', SW - .9, SW, y - .7, y + .7, -.4, 0, (.6, .6, .6), dens=.5)
@@ -228,7 +251,7 @@ def kepa(p, r, n, kol, typ=0, ns=None, e=None):
 def listki(x0, x1, y0, y1, z0, z1, kol, n, r=.13):
     """liście na powierzchni krzewu: kępy z atlasu, zwrócone na zewnątrz"""
     k = r * 2.7; s_ = [max(.05, (y1 - y0) * (z1 - z0)), max(.05, (y1 - y0) * (z1 - z0)), max(.05, (x1 - x0) * (z1 - z0)), max(.05, (x1 - x0) * (z1 - z0)), max(.05, (x1 - x0) * (y1 - y0)) * 1.3]
-    for _ in range(max(4, round(min(n / 4, sum(s_) / (k * k) * .62)))):
+    for _ in range(max(4, round(min(n / 1.7, sum(s_) / (k * k) * 1.75)))):
         s = R.choices(range(5), s_)[0]; u, v = R.random(), R.random(); d = R.uniform(-.10, .02) - k * .12; p, m = [((x0 - d, y0 + (y1 - y0) * u, z0 + (z1 - z0) * v), (-1, 0, 0)), ((x1 + d, y0 + (y1 - y0) * u, z0 + (z1 - z0) * v), (1, 0, 0)), ((x0 + (x1 - x0) * u, y0 - d, z0 + (z1 - z0) * v), (0, -1, 0)), ((x0 + (x1 - x0) * u, y1 + d, z0 + (z1 - z0) * v), (0, 1, 0)), ((x0 + (x1 - x0) * u, y0 + (y1 - y0) * v, z1 + d), (0, 0, 1))][s]
         kepa(p, k * R.uniform(.8, 1.15), (m[0], m[1], m[2] + .25), tuple(min(.5, c * .125) for c in R.choice(kol)), 1)
 def polac(a, b, c, d, col=(1, 1, 1), dens=.4):
@@ -243,6 +266,7 @@ def dach(W, D, z, h, mat, tint, col=(1, 1, 1), wzdluz=True, o=.45, og=.3, kominy
         e = -o if s == 0 else B + o; g = (lambda u, v, zz: P(u, v, zz))
         polac(P(-og, e, z - o * k), P(L + og, e, z - o * k), P(L + og, m, z + h), P(-og, m, z + h), col)
         q('metal', [P(-og, e, z - o * k), P(L + og, e, z - o * k), P(L + og, e, z - o * k - .16), P(-og, e, z - o * k - .16)], sub(P(0, e, 0), P(0, m, 0)), (.16, .1, .08), dens=.3)
+        tube('metal', [P(-og, e + (-.06 if s == 0 else .06), z - o * k - .02), P(L + og, e + (-.06 if s == 0 else .06), z - o * k - .02)], .062, (.30, .20, .14) if col[0] > col[2] * 1.3 else (.36, .37, .38), 6, .22)
         q('plaster', [P(-og, e, z - o * k - .1), P(L + og, e, z - o * k - .1), P(L + og, 0 if s == 0 else B, z - .1), P(-og, 0 if s == 0 else B, z - .1)], (0, 0, -1), (.6, .55, .5), dens=.2)
     for u, n in ((0, -1), (L, 1)):
         q(mat, [P(u, 0, z), P(u, B, z), P(u, m, z + h), P(u, m, z + h)], sub(P(n, 0, 0), P(0, 0, 0)), tint, dens=.4)
@@ -264,6 +288,9 @@ def okno_dachowe(y, x, z, k):
     a = lambda dx, dy: (SW + x + dx, y + dy, z + (x + dx) * k + .07); q('metal', [a(-.5, -.5), a(-.5, .5), a(.6, .5), a(.6, -.5)], (-k, 0, 1), (.1, .1, .11), dens=.3); b = lambda dx, dy: (SW + x + dx, y + dy, z + (x + dx) * k + .085); q('glow', [b(-.4, -.4), b(-.4, .4), b(.5, .4), b(.5, -.4)], (-k, 0, 1), (.7, .8, 1, .012), dens=0)
 LAKIERY = [(.03, .03, .035), (.55, .56, .58), (.75, .76, .78), (.35, .02, .02), (.03, .05, .12), (.12, .13, .14), (.05, .08, .05), (.45, .36, .2)]
 def auto(x, y, z, a, col=None, kombi=None, swiatla=False):
+    p = fp((x, y, z)); OBIEKTY.append(dict(t='kombi' if kombi and R2.random() < .7 else R2.choice(['hatch', 'suv', 'hatch', 'kombi']), p=[round(v, 3) for v in p], a=round(a + math.atan2(FR[4], FR[3]), 4), c=[round(v, 4) for v in (col or R2.choice(LAKIERY))], sw=int(swiatla))); auto_bryla(x, y, z, a, col, kombi, swiatla)
+@zaslona
+def auto_bryla(x, y, z, a, col=None, kombi=None, swiatla=False):
     """samochód osobowy z przekroju; przodem do +x układu"""
     col = tuple(1.6 * k for k in (col or R.choice(LAKIERY))); kombi = R.random() < .4 if kombi is None else kombi
     U1 = [(.62, .62)] * 4; ma = lambda p, n, c, ns=None, d=.35: q('metal', p, n, c, uv=U1, dens=d, ns=ns); hd = R.uniform(-.03, .06); LG = R.uniform(.94, 1.06)

@@ -57,7 +57,7 @@ def zywoplot(p, w, h, kol, n=30):
         for k in range(m):
             t0, t1 = k / m, (k + 1) / m; u, v = [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for t in (t0, t1)]; zz = min(g1(*u), g1(*v)); hh = h * R.uniform(.92, 1.08)
             if not wolne_pl((u[0] + v[0]) / 2, (u[1] + v[1]) / 2, w / 2 + .2): continue
-            with ramka(*u, zz, math.atan2(v[1] - u[1], v[0] - u[0])): L = math.dist(u, v); box('grass', -.1, L + .1, -w / 2 + .06, w / 2 - .06, -.5, hh - .05, tuple(c * .6 for c in kol[0]), 'd', dens=.4); listki(-.1, L + .1, -w / 2, w / 2, .05, hh, kol, int(L * n * (h + .3)), .115)
+            with ramka(*u, zz, math.atan2(v[1] - u[1], v[0] - u[0])): L = math.dist(u, v); box('grass', -.1, L + .1, -w / 2 + .12, w / 2 - .12, -.5, hh - .11, tuple(c * .4 for c in kol[0]), 'd', dens=.4); listki(-.1, L + .1, -w / 2, w / 2, .05, hh, kol, 9999, .115)
 kr = [rowno(RET, s, 6.1)[:2] for s in (21, 26, 31, 36)]; zywoplot([(204.6, 217.6), (199, 217.3), (195.2, 217.9)] + kr[1:], 1.6, .55, ZOLT); zywoplot([(206.5, 218.6), (213.5, 217.0)], 1.2, .95, CIEM); zywoplot([(208, 214.4), (214.5, 213.2)], 1.1, .95, CIEM)
 zywoplot([(196.5, 206.6), (201, 206.4), (206.5, 206)], 1.5, 1.15, CIEM, 34); zywoplot([(195.4, 205.4), (195.0, 201.2), (192.3, 197.6)], 1.5, 1.1, CIEM, 34); zywoplot([(196.2, 207.4), (198, 207.2)], 1.5, 1.35, BORD, 44); zywoplot([(198, 203.6), (204, 203.2)], 1.8, .8, CIEM, 30)
 for w_ in ((216, 218, 213.4, 214.6), (221, 236, 212.9, 214.3), (239, 244, 212.6, 214)): zywoplot([(w_[0], (w_[2] + w_[3]) / 2), (w_[1], (w_[2] + w_[3]) / 2)], 1.2, .5, ZOLT)

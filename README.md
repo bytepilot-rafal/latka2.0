@@ -34,6 +34,7 @@ Potrzebny Python 3.13 z pakietami `bpy==5.3.1 pillow scipy scikit-image pyoidn t
 | Motor i Łatka | `python tools/rider.py FONTY web/assets ROBOCZY` |
 | Pływający na e-foilu | `python tools/foil.py FONTY web/assets ROBOCZY` |
 | Liście | `python tools/liscie.py web/assets` |
+| Auta, łódki, przechodnie, przedmioty | `python tools/modele.py FONTY web/assets ROBOCZY` |
 | Mapka w rogu | `python tools/mapka.py FONTY web/assets` (po wypaleniu) |
 
 ### Pliki
@@ -49,5 +50,9 @@ Potrzebny Python 3.13 z pakietami `bpy==5.3.1 pillow scipy scikit-image pyoidn t
 | `tools/wnetrza.py` | wnętrza widoczne za szybami |
 | `tools/miasto.py` | wieżowce w tle, w trzech planach |
 | `tools/rider.py` | motor i Łatka, umaszczenie według jej zdjęć |
+| `tools/modele.py` | auta (maski szyb, lamp i szczelin w `auta.webp`), łódki, przechodnie, pachołki; węzły z tyldą to lżejsze wersje z daleka |
+| `tools/zycie.py` | dane dla ruchomej części miasta: lampy, trasy przechodniów, włazy z parą |
+| `web/fizyka.js` | nawierzchnie, zawieszenie, poślizg, biegi, przewracane przedmioty |
+| `web/zycie.js` | auta, łódki, przechodnie, para, rozbryzgi spod kół |
 | `web/game.js` | wczytywanie, jazda, kamera, dźwięk, dopasowanie jakości do telefonu |
 | `web/shaders.js` | mokra jezdnia, ściany, wnętrza za szybami, neony, deszcz, futro i lakier |

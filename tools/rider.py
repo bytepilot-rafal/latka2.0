@@ -98,6 +98,7 @@ for s in (-1, 1):
     path('body', 'paint', RED, [tuple(A_.lerp(B_, .08 + .72 * k / n_) + (u * math.cos(k * .7) + w_ * math.sin(k * .7)) * .034) for k in range(n_ + 1)], .0062, 2)
     for t_ in (.07, .81): p_ = A_.lerp(B_, t_); cyl('body', 'chrome', CHR, tuple(p_), tuple(p_ + d * .012), .042, .003)
     cyl('body', 'chrome', GUN, (s * .3, -.6, .34), (s * .425, -.6, .34), .05, .006); cube('body', 'chrome', (.55, .06, .04), (s * .405, -.475, .40), (.05, .07, .10), .012, (.5, 0, 0)); path('body', 'rubber', BLK, [(s * .40, -.46, .44), (s * .33, -.38, .52), (s * .16, -.3, .56)], .006)
+    cube('body', 'chrome', CHR, (s * .245, -.945, .742), (.098, .016, .042), .006, (0, 0, -s * .10)); cube('body', 'glow', (.62, .66, .68), (s * .245, -.954, .742), (.084, .008, .030), .004, (0, 0, -s * .10))      # światło wsteczne
     path('body', 'chrome', CHR, [(s * .36, -.93, .64), (s * .40, -.90, .70), (s * .45, -.83, .73)], .009); cube('body', 'glow', (.75, .05, .02), (s * .50, -.862, .705), (.055, .008, .022), .003, (0, 0, -s * .45)); cube('body', 'chrome', CHR, (s * .50, -.857, .705), (.066, .008, .032), .003, (0, 0, -s * .45))
     torus('body', 'chrome', CHR, (s * .247, -1.018, .367), .046, .006, 'Z', 24, 8) if 0 else cyl('body', 'chrome', CHR, (s * .2485, -1.005, .365), (s * .247, -1.022, .369), .055, .003, 28)
     cyl('body', 'rubber', (.004,) * 3, (s * .247, -1.0225, .369), (s * .2469, -1.0235, .3692), .043, 0, 24)
@@ -208,9 +209,11 @@ def psia_lapa(s, c, przod, nad, opad):
     mesh_sdf('dog', 'fur', d, lo, h, kolor, .6)
     for a, b in paz: cyl('dog', 'leather', (.24, .15, .11), a, b, .0060, .001, 8, .0036)
 for s in (-1, 1): psia_lapa(s, (.366, .482, 1.166), (.55, .84, 0), (.335, .455, 1.158), .020); psia_lapa(s, (.302, .222, .409), (.10, 1, 0), (.299, .185, .435), 0)
-lo, h = (-.12, -.95, .84), .008; P = grid(lo, (.12, -.33, 1.42), h); f = cone(P, (0, -.37, .97), (0, -.53, 1.0), .036, .028)
-for a, b_, r1, r2 in (((0, -.53, 1.0), (0, -.68, 1.12), .028, .021), ((0, -.68, 1.12), (0, -.74, 1.26), .021, .014), ((0, -.74, 1.26), (0, -.71, 1.36), .014, .008)): f = smin(f, cone(P, a, b_, r1, r2), .02)
-mesh_sdf('tail', 'fur', f, lo, h, spots(lambda p: .03, lambda p: .013 if p[2] < 1.10 else 0, 3), .5)
+# ogon: jedna gładka krzywa o płynnie malejącej grubości, bez zgrubień na łączeniach
+_t = np.linspace(0, 1, 49)[:, None]; _k = [np.array(k_, float) for k_ in ((0, -.33, .955), (0, -.62, .93), (0, -.80, 1.10), (0, -.785, 1.40))]; OGON = (1 - _t) ** 3 * _k[0] + 3 * (1 - _t) ** 2 * _t * _k[1] + 3 * (1 - _t) * _t ** 2 * _k[2] + _t ** 3 * _k[3]; RO = .043 * (1 - _t[:, 0]) ** .8 + .0115 + .006 * np.sin(math.pi * _t[:, 0])
+lo, h = (-.09, -.92, .84), .0058; P = grid(lo, (.09, -.28, 1.45), h); f = np.full(P.shape[:3], 9., np.float32)
+for a, b_, r1, r2 in zip(OGON, OGON[1:], RO, RO[1:]): f = np.minimum(f, cone(P, a, b_, r1, r2))
+mesh_sdf('tail', 'fur', f, lo, h, spots(lambda p: .035, lambda p: .013 if p[2] < 1.15 else .008, 3), .45)
 # -- głowa: młody pies, więc szerokie czoło, krótki pełny pysk, duże okrągłe oczy i uśmiech --
 lo, h = (-.26, -.14, 1.38), .0046; P = grid(lo, (.26, .44, 1.86), h); S_ = P.copy(); S_[..., 0] = np.abs(S_[..., 0])
 f = cone(S_, (0, .06, 1.48), (0, .08, 1.60), .080, .092); f = smin(f, cone(S_, (0, .055, 1.665), (0, .135, 1.668), .118, .108, (1, 1.05, .94)), .04)

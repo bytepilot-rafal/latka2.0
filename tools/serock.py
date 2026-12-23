@@ -124,9 +124,14 @@ for i, j in zip(I, I[1:]):
         q('plaster', [rog(i, W0, -.03), rog(j, W1, -.03), rog(j, W1, dz), rog(i, W0, dz)], (-s * T[m][1], s * T[m][0], 0), gr, dens=.8); q('plaster', [rog(i, W0, dz), rog(j, W1, dz), rog(j, k1, dz), rog(i, k0, dz)], (0, 0, 1), gr, dens=.8)
         if cw > .3: q('paving', [rog(i, k0, dz), rog(j, k1, dz), rog(j, o1, dz), rog(i, o0, dz)], (0, 0, 1), (.98, .86, .68) if sm < SB + 30 else CZ if sm < SN else (1, 1, 1), uv=[(k0 / 2, s0 / 2), (k1 / 2, s1 / 2), (o1 / 2, s1 / 2), (o0 / 2, s0 / 2)])
         q('paving', [rog(i, o0, dz), rog(j, o1, dz), rog(j, o1, -.5), rog(i, o0, -.5)], (s * T[m][1], -s * T[m][0], 0), (.6, .6, .6), dens=.3)
-for s0, t in ((22, 1.1), (96, -1.2), (170, .8), (250, 1.3), (330, -.9), (420, 1), (505, -1.1)):
-    i = idx(s0); x, y, z = rog(i, t, .006); n = 16; p = [(x + .36 * math.cos(2 * math.pi * k / n), y + .36 * math.sin(2 * math.pi * k / n), z) for k in range(n)]
-    for k in range(n // 2 - 1): q('metal', [p[k], p[k + 1], p[n - 2 - k], p[n - 1 - k]], (0, 0, 1), (.28, .27, .26))
+STUDZ = [rog(idx(s0), t)[:2] for s0, t in ((22, 1.1), (96, -1.2), (170, .8), (250, 1.3), (330, -.9), (420, 1), (505, -1.1))]      # włazy rysuje shader jezdni, z części unosi się para
+for k, s0 in enumerate(np.arange(16, SBU - 14, 17.5)):      # kratki ściekowe przy krawężniku
+    i = idx(s0); sd = 1 if k % 2 else -1; x, y, z = rog(i, sd * (HW[i] - .27), .004)
+    if UL.contains(Point(rog(i, sd * (HW[i] + .7))[:2])): continue
+    with ramka(x, y, z, math.atan2(T[i][1], T[i][0])):
+        q('metal', [(-.30, -.21, 0), (.30, -.21, 0), (.30, .21, 0), (-.30, .21, 0)], (0, 0, 1), (.012, .012, .013), dens=.5)
+        for g_ in range(9): box('metal', -.285 + g_ * .066, -.255 + g_ * .066, -.2, .2, 0, .012, (.17, .165, .16), 'd', dens=.4)
+        for a_, b_, c_, d_ in ((-.31, .31, -.22, -.195), (-.31, .31, .195, .22), (-.31, -.285, -.22, .22), (.285, .31, -.22, .22)): box('metal', a_, b_, c_, d_, 0, .014, (.2, .195, .19), 'd', dens=.4)
 # ================= budynki =================
 def prostokat(i, cel=None, pol=None):
     """obrys jako prostokąt; pierwsza krawędź patrzy na cel (domyślnie na trasę)"""
@@ -172,7 +177,8 @@ rzad(prostokat(97, SR), 12, [(1, 2, 'plaster', (.42, .43, .46), 'papa', 0, 10, (
 # wschodnia pierzeja: żółta z pomarańczową bramą, drewniana z blachą, pomarańczowa
 rzad(prostokat(317, SR), 11, [(1, 1, 'plaster', KREM, CR, 4, None, (), dict(balk=[(.6, 2.4)], luk='p'))]); rzad(prostokat(149, SR), 11, [(.45, 1, 'plaster', (1.7, .75, .4), CR, 1, None, (), dict(br='L', balk=[(.5, 2.2)], luk='p')), (1, 1, 'plaster', KREM, CR, 3, 12, (), dict(balk=[], luk='p'))]); rzad(prostokat(151, SR), 14, [(1, 2, 'plaster', LOSO, CR, 5, 10, (3,), dict(balk=[(.55, 2.2)], luk='p'))])
 # południowa pierzeja: zielona, dwie żółte, różowa, łososiowa; dalej parterowa Żabka
-rzad([(48.3, -42.6), (39.4, -44), (41.2, -56.5), (50.1, -55)], 12, [(1, 1, 'plaster', ZG, WI, 3, 14, (), dict(balk=[], luk='d'))]); rzad(prostokat(153, SR), 12, [(1, 1, 'plaster', MIE, WI, 4, 18, (4,), dict(balk=[], luk='d')), (1.4, 1, 'plaster', ZOL, WI, 6, 11, (), dict(br='L', balk=[], luk='d'))]); rzad(prostokat(145, SR), 12, [(1, 1, 'plaster', CZR, CR, 4, 8, (2,), dict(balk=[(.14, 2), (.86, 2)], luk='p'))]); rzad(prostokat(146, SR), 12, [(1, 1, 'plaster', ROZ, CR, 0, 9, (), dict(br='L', balk=[], szczyt=.62, okd=(.15, .35, .88)))])
+_o = len(Q); rzad([(48.3, -42.6), (39.4, -44), (41.2, -56.5), (50.1, -55)], 12, [(1, 1, 'plaster', ZG, WI, 3, 14, (), dict(balk=[], luk='d'))]); Q[_o:] = [k if k[0] != 'sign' else (k[0], [(p[0], p[1], p[2] - 60) for p in k[1]], *k[2:]) for k in Q[_o:]];      # ten szyld zasłania poczta z farna.py
+rzad(prostokat(153, SR), 12, [(1, 1, 'plaster', MIE, WI, 4, 18, (4,), dict(balk=[], luk='d')), (1.4, 1, 'plaster', ZOL, WI, 6, 11, (), dict(br='L', balk=[], luk='d'))]); rzad(prostokat(145, SR), 12, [(1, 1, 'plaster', CZR, CR, 4, 8, (2,), dict(balk=[(.14, 2), (.86, 2)], luk='p'))]); rzad(prostokat(146, SR), 12, [(1, 1, 'plaster', ROZ, CR, 0, 9, (), dict(br='L', balk=[], szczyt=.62, okd=(.15, .35, .88)))])
 rzad(prostokat(143, (-30, 0)), 13, [(1, 0, 'plaster', KREM, PO, 0, 17, ())])
 zrob |= {327, 325, 324, 354, 98, 97, 96, 317, 149, 151, 153, 145, 146, 143, 154, 147, 179, 323, 326, 155, 279, 129, 202, 139, 140}
 DR, CZD, BL = ('deck', (1.5, .9, .6)), ('deck', (.55, .42, .36)), 'blacha'
@@ -410,7 +416,7 @@ def plot(od, do, s, w, rodz):
         if abs(K[i]) > .05 and s * K[i] < 0: continue
         with na_krawedzi(a[:2], b[:2], z):
             if rodz == 'zywoplot':
-                KZ = [(.42, .62, .36), (.34, .52, .3), (.55, .68, .36)]; h = R.uniform(1.25, 1.4); box('grass', SW - .3, SW + .3, 0, L, -.4, h, (.26, .38, .22), 'd', dens=.3); listki(SW - .33, SW + .33, 0, L, .05, h + .04, KZ, int(L * 34), .11)
+                KZ = [(.42, .62, .36), (.34, .52, .3), (.55, .68, .36)]; h = R.uniform(1.25, 1.4); box('grass', SW - .24, SW + .24, 0, L, -.4, h - .08, (.17, .25, .14), 'd', dens=.3); listki(SW - .32, SW + .32, 0, L, .02, h + .02, KZ, 9999, .105)
             elif rodz == 'mur': box('plaster', SW - .1, SW + .1, 0, L, -.5, 1.0, (1.45, 1.4, 1.25), dens=.5); box('roof', SW - .2, SW + .2, 0, L, 1.0, 1.08, dens=.4); box('brick', SW - .2, SW + .2, -.2, .2, -.5, 1.4, dens=.5)
             elif rodz == 'siatka':
                 box('plaster', SW - .08, SW + .08, 0, L, -.5, .3, (1, 1, 1), dens=.4); tube('metal', [(SW, 0, .2), (SW, 0, 1.5)], .035, (.08, .1, .09), 5, .3)
@@ -516,7 +522,10 @@ def pomost(x0, x1, y0, y1, z, gr=.35, pale=True):
     if pale: [tube('plaster', [(a, b, -1.5), (a, b, z - gr)], .28, (.75, .75, .75), 8, .4) for a in np.arange(x0 + 1, x1, 4) for b in (y0 + .8, y1 - .8)]
 exec(open(Path(__file__).parent / 'bulwar.py').read())
 exec(open(Path(__file__).parent / 'farna.py').read())
-def lodz(x, y, a, c):
+def lodz(x, y, a, c, t=None):
+    OBIEKTY.append(dict(t=t or R2.choice(['lodka', 'lodkap']), p=[round(x, 3), round(y, 3), 0], a=round(a, 4), c=[round(v, 4) for v in c], sw=0)); lodz_bryla(x, y, a, c)
+@zaslona
+def lodz_bryla(x, y, a, c):
     with ramka(x, y, .02, a):
         pr = lambda t: (t, 1.15 * math.sqrt(max(0, 1 - max(0, (t - .2) / 2.9) ** 2)))
         ts = [-2.8, -1.5, -.2, 1, 2, 2.7, 3.08]
