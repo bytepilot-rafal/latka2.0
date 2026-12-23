@@ -147,11 +147,15 @@ def paw(d):
     for a, b_, q, s in ((95, 150, 205, 300), (215, 60, 325, 225), (335, 60, 445, 225), (440, 150, 550, 300)): d.ellipse((a, b_, q, s), fill=255)
 m = mask(320, 270, paw); ed = np.clip(gaussian_filter(m, 2) - gaussian_filter(m, 7), 0, 1) * 4 + m * .16
 add('paw', 320, 270, neon(np.clip(ed, 0, 1), '4ad8ff'))
-# sklepy (własny krój, bez prawdziwych logo); dopisane na końcu, żeby nie zmieniać numerów wcześniejszych szyldów
-horizontal('Żabka', '小青蛙 24H', '7dff3a', 'eaffd0', 'neon', 'Tilt', 205)
-horizontal('DINO', '恐龙 市场', 'd01818', 'fff2dc', 'box', 'Bebas', 280)
-horizontal('Biedronka', '瓢虫 超市', 'ffd21a', 'c01010', 'box', 'Tilt', 230)
-horizontal('NETTO', '超市', 'ffd000', 'ffffff', 'neon', 'Bebas', 280)
+# sklepy: kaseton z logo z pliku (folder tools/loga), a gdy go brak, własny napis; dopisane na końcu, żeby nie zmieniać numerów wcześniejszych szyldów
+def sklep(plik, tlo, wys=.62, jasn=.62):
+    """logo na kasetonie; przyciemnione, bo shader mocno rozświetla szyldy i napis zlewałby się z tłem"""
+    w, h = 640, 190; L = Image.open(Path(__file__).parent / 'loga' / plik).convert('RGBA'); L = L.crop(L.getbbox()); k = min(h * wys / L.height, (w - 80) / L.width); L = L.resize((round(L.width * k), round(L.height * k)), Image.LANCZOS)
+    im = Image.new('RGBA', (w, h), '#' + tlo); im.alpha_composite(L, ((w - L.width) // 2, (h - L.height) // 2)); im = np.asarray(im, np.float32)[..., :3] / 255
+    yy, xx = np.mgrid[0:h, 0:w]; e = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy)); add('h', w, h, im * ((.8 + .2 * ss(0, 40, e)) * ss(5, 7, e))[..., None] * jasn + .02)
+for plik, tlo, napis in (('zabka.png', 'ffffff', ('Żabka', '小青蛙 24H', '7dff3a', 'eaffd0', 'neon', 'Tilt', 205)), ('dino.png', 'ffffff', ('DINO', '恐龙 市场', 'd01818', 'fff2dc', 'box', 'Bebas', 280)),
+                         ('biedronka.png', 'ffffff', ('Biedronka', '瓢虫 超市', 'ffd21a', 'c01010', 'box', 'Tilt', 230)), ('netto.png', '1a1a1a', ('NETTO', '超市', 'ffd000', 'ffffff', 'neon', 'Bebas', 280))):
+    sklep(plik, tlo) if (Path(__file__).parent / 'loga' / plik).exists() else horizontal(*napis)
 horizontal('U Włada', '弗瓦德 小店', 'ffa24a', '5affc0', 'neon', 'Tilt', 250)
 Image.fromarray((np.clip(atlas, 0, 1) * 255).astype('uint8')).save(OUT / 'signs.webp', quality=90)
 json.dump(meta, open(OUT / 'signs.json', 'w'))
