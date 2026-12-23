@@ -61,6 +61,7 @@ for l in LIGHTS:
         else: up = Vector((0, 0, 1)) if abs(z.z) < .95 else Vector((0, 1, 0)); x = up.cross(z).normalized()
         y = z.cross(x); o.matrix_world = __import__('mathutils').Matrix([[x.x, y.x, z.x, p[0]], [x.y, y.y, z.y, p[1]], [x.z, y.z, z.z, p[2]], [0, 0, 0, 1]])
     o.visible_camera = False; o.visible_glossy = False
+ks = bpy.data.lights.new('ksiezyc', 'SUN'); ks.energy = .75; ks.angle = .6; ks.color = (.55, .68, 1); ko = bpy.data.objects.new('ksiezyc', ks); ko.rotation_euler = (-Vector((.8, -.25, .62))).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(ko)      # blask zza chmur od strony rzeki: rysuje kształt skarpy
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.23, .22, .34, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .42
 sc.render.engine = 'CYCLES'; cy = sc.cycles; cy.device = 'CPU'; cy.max_bounces = 4; cy.diffuse_bounces = 3; cy.glossy_bounces = 2; cy.sample_clamp_indirect = 4; cy.use_light_tree = True; cy.caustics_reflective = False
 sc.view_settings.view_transform = 'AgX'
@@ -101,6 +102,12 @@ def szer(s):
     return [round(max(5, v), 1) for v in r]
 son = [dict(w=szer(s), s=round(s, 2), p=[round(v, 3) for v in (lambda q_: (q_[0], q_[2] + 1.6, -q_[1]))(tr.pt(s))]) for s in SO]
 json.dump(dict(parts=hdr, trasa=trs, sondy=son, zebry=[round(v, 1) for v in ZEBRY]), open(A / 'street.json', 'w')); print('siatka', len(blob) // 1024, 'KB, po spakowaniu', len(pak) // 1024, 'KB, części', len(hdr), flush=True)
+# --- teren do jazdy swobodnej: wysokości co 2 m i maska co 1 m (1 = dom, 2 = woda, 3 = poza mapą) ---
+tx0, ty0, tx1, ty1 = [int(math.floor(v / 2) * 2) for v in OBSZ.bounds]; TX, TY = np.meshgrid(np.arange(tx0, tx1 + 1, 2.), np.arange(ty0, ty1 + 1, 2.)); GL = sbox(xp, 224, xk + 2, 242)
+th = np.concatenate([g(a, b) for a, b in zip(TX, TY)]).reshape(TX.shape); th = np.where(shapely.contains_xy(GL.buffer(2), TX, TY), MZ, th); hw_ = 2 * (th.shape[1] - 1), 2 * (th.shape[0] - 1); MX, MY = np.meshgrid(np.arange(hw_[0]) + tx0 + .5, np.arange(hw_[1]) + ty0 + .5)
+wj_ = lambda G_: shapely.contains_xy(G_, MX, MY); jez = unary_union([OS.buffer(1.2), KOR, GL.buffer(-.4)]); ms_ = np.where(wj_(OBSZ.buffer(-4)), 0, 3); ms_ = np.where(wj_(tr.WODA.buffer(.5)) & ~wj_(jez), 2, ms_); ms_ = np.where(wj_(unary_union([b.buffer(.3) for b in BUD if b.distance(OS) < 80])) & ~wj_(OS.buffer(2)), 1, ms_).astype('u1')
+v_ = np.round((th + 5) * 200).astype('<u2'); v_ = np.diff(v_, axis=1, prepend=np.zeros((len(v_), 1), '<u2')).astype('<u2'); v_ = np.frombuffer(v_.tobytes(), 'u1').reshape(-1, 2).T
+json.dump([base64.b64encode(zlib.compress(v_.tobytes() + ms_.tobytes(), 9)).decode()], open(A / 'teren.json', 'w')); S_J = json.load(open(A / 'street.json')); S_J['teren'] = dict(x=tx0, y=ty0, nx=th.shape[1], ny=th.shape[0]); json.dump(S_J, open(A / 'street.json', 'w')); print('teren do jazdy', th.shape, (A / 'teren.json').stat().st_size // 1024, 'KB', np.bincount(ms_.ravel()))
 if '--geom' in sys.argv: sys.exit()
 # ================= wypalanie =================
 for o in sc.objects: o.select_set(o == ob)

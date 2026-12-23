@@ -70,7 +70,7 @@ save('metal', c, rib * 9 + rust * fine * .9, .36 + .42 * rust + .05 * big, .5)
 
 # trawa (kafel 3 m): zimowa, zdeptana, z liśćmi
 fine, mid, big = fbm(.15, 90, 512, 71, ax=(1, .35)), fbm(1.0, 6, 120, 72), fbm(1.8, 1, 10, 73); lisc = ss(1.7, 2.0, fbm(.5, 25, 90, 74))
-v = np.clip(.30 + .07 * fine + .05 * mid, .08, .7); c = tint(v, (.62, .72, .34)) * (1 - .25 * ss(.3, 1.4, big))[..., None]; c = c * (1 - lisc[..., None]) + np.stack([.34 + .05 * fine, .20 + .03 * fine, .09 + 0 * fine], -1) * lisc[..., None]
+v = np.clip(.37 + .08 * fine + .05 * mid, .08, .8); c = tint(v, (.68, .72, .42)) * (1 - .25 * ss(.3, 1.4, big))[..., None]; c = c * (1 - lisc[..., None]) + np.stack([.34 + .05 * fine, .20 + .03 * fine, .09 + 0 * fine], -1) * lisc[..., None]
 save('grass', c, fine * 2.2 + mid * 3 + lisc * 2, .72 + .05 * mid, .5)
 
 # dachówka (kafel 2 m, 9 fal x 6 rzędów): zakładka na dole każdego rzędu, każda sztuka w innym odcieniu

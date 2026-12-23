@@ -26,7 +26,7 @@ async function tex(f, { repeat = true, mips = true, aniso = 4 } = {}) {
   const t = new pc.Texture(dev, { name: f, width: b.width, height: b.height, format: pc.PIXELFORMAT_RGBA8, mipmaps: mips, addressU: m, addressV: m, minFilter: mips ? pc.FILTER_LINEAR_MIPMAP_LINEAR : pc.FILTER_LINEAR, magFilter: pc.FILTER_LINEAR, anisotropy: aniso, flipY: false });
   t.setSource(b); return t; }
 const TILES = ['asphalt', 'paving', 'plaster', 'brick', 'metal', 'grass', 'deck', 'roof', 'cobble'];
-const [info, bin, rinfo, rbin, lmT, envS, envB, pud, rooms, signs, bake, ...tl] = await Promise.all([get('street.json', 'json'), mesh('street-mesh.json', true), get('rider.json', 'json'), mesh('rider-mesh.json'),
+const [ter, info, bin, rinfo, rbin, lmT, envS, envB, pud, rooms, signs, bake, ...tl] = await Promise.all([mesh('teren.json', true), get('street.json', 'json'), mesh('street-mesh.json', true), get('rider.json', 'json'), mesh('rider-mesh.json'),
   tex('lightmap.webp', { repeat: false, mips: false, aniso: 1 }), tex('env_s.webp', { mips: false, aniso: 1 }), tex('env_b.webp', { mips: false, aniso: 1 }), tex('puddle.webp'), tex('rooms.webp', { repeat: false }), tex('signs.webp', { repeat: false }), get('bake.json', 'json'),
   ...TILES.flatMap(t => [tex(t + '_c.webp', { aniso: 8 }), tex(t + '_n.webp', { aniso: 8 })])]);
 const T = Object.fromEntries(TILES.map((t, i) => [t, [tl[i * 2], tl[i * 2 + 1]]]));
@@ -37,6 +37,12 @@ function trasa(s, x = 0) { const q = Math.min(Math.max(s / TR.d, 0), NT - .001),
   let fx = D(TR.x), fz = D(TR.z); const l = Math.hypot(fx, fz), up = D(TR.y) / l, e = s - Math.min(Math.max(s, 0), TR.len); fx /= l; fz /= l; return { x: m(TR.x) - fz * x + fx * e, y: m(TR.y) + up * e, z: m(TR.z) + fx * x + fz * e, fx, fz, up, k: m(TR.k), hw: m(TR.hw) }; }
 // bezpieczna prędkość na łukach: hamowanie liczone wstecz od zakrętu
 const VL = TR.k.map(k => Math.min(17.5, Math.sqrt(10 / Math.max(Math.abs(k), .001)))); for (let i = NT - 1; i >= 0; i--) VL[i] = Math.min(VL[i], Math.sqrt(VL[i + 1] ** 2 + 2 * 7 * TR.d));
+
+// ---------- teren do jazdy swobodnej: wysokość i maska (1 dom, 2 woda, 3 poza mapą) ----------
+const TE = info.teren, teB = new Uint8Array(ter), teN = TE.nx * TE.ny, teH = new Float32Array(teN), teM = teB.subarray(teN * 2), teW = 2 * (TE.nx - 1), teL = 2 * (TE.ny - 1);
+for (let j = 0; j < TE.ny; j++) { let a = 0; for (let i = 0; i < TE.nx; i++) { const k = j * TE.nx + i; a = (a + teB[k] + (teB[teN + k] << 8)) & 65535; teH[k] = a / 200 - 5; } }
+const grunt = (px, pz) => { const a = Math.min(Math.max((px - TE.x) / 2, 0), TE.nx - 1.001), b = Math.min(Math.max((-pz - TE.y) / 2, 0), TE.ny - 1.001), i = a | 0, j = b | 0, u = a - i, w = b - j, k = j * TE.nx + i; return (teH[k] * (1 - u) + teH[k + 1] * u) * (1 - w) + (teH[k + TE.nx] * (1 - u) + teH[k + TE.nx + 1] * u) * w; };
+const maska = (px, pz) => { const i = Math.floor(px - TE.x), j = Math.floor(-pz - TE.y); return i < 0 || j < 0 || i >= teW || j >= teL ? 3 : teM[j * teW + i]; };
 
 // ---------- materiały i siatki ----------
 const mats = [], set = (n, v) => { for (const m of mats) m.setParameter(n, v); };
@@ -91,8 +97,12 @@ app.scene.exposure = 1;
 // ---------- sterowanie ----------
 const key = {}, pt = new Map(); let brk = false;
 addEventListener('keydown', e => { key[e.code] = 1; if (/Arrow|Space/.test(e.code)) e.preventDefault(); if ((e.code === 'Enter' || e.code === 'Space') && mode === 'menu' && !$('go').disabled && document.activeElement !== $('go')) start(); }); addEventListener('keyup', e => key[e.code] = 0); addEventListener('blur', () => { for (const k in key) key[k] = 0; pt.clear(); });
-canvas.addEventListener('pointerdown', e => pt.set(e.pointerId, e.clientX)); canvas.addEventListener('pointermove', e => pt.has(e.pointerId) && pt.set(e.pointerId, e.clientX)); for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => pt.delete(e.pointerId));
+const pt0 = new Map(); let gaz = false, obrot = 0, pochyl = 0;      // w jeździe swobodnej: lewy kciuk skręca, przeciąganie po prawej (albo myszą) obraca kamerę
+canvas.addEventListener('pointerdown', e => { pt.set(e.pointerId, e.clientX); pt0.set(e.pointerId, [e.clientX, e.clientY, e.pointerType !== 'mouse' && e.clientX < innerWidth / 2]); });
+canvas.addEventListener('pointermove', e => { if (!pt.has(e.pointerId)) return; const o = pt0.get(e.pointerId); if (mode === 'wolna' && o && !o[2]) { obrot += (e.clientX - pt.get(e.pointerId)) * .006; pochyl = Math.min(Math.max(pochyl + (e.clientY - o[1]) * .012, -.8), 5); o[1] = e.clientY; } pt.set(e.pointerId, e.clientX); }); for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => pt.delete(e.pointerId));
 const B = $('brk'), setB = v => { brk = v; B.classList.toggle('on', v); }; B.addEventListener('pointerdown', e => { setB(true); e.stopPropagation(); }); for (const t of ['pointerup', 'pointercancel', 'pointerleave']) B.addEventListener(t, () => setB(false));
+
+{ const G = $('gaz'), f = w => { gaz = w; G.classList.toggle('on', w); }; G.addEventListener('pointerdown', e => { f(true); e.stopPropagation(); }); for (const t of ['pointerup', 'pointercancel', 'pointerleave']) G.addEventListener(t, () => f(false)); }
 
 // ---------- dźwięk: silnik i deszcz ----------
 let ac, eng, engF, engG, wind; function sound() { if (ac) return ac.resume(); try { ac = new AudioContext(); const out = ac.createDynamicsCompressor(); out.connect(ac.destination);
@@ -104,39 +114,64 @@ const START = 10, END = TR.len - 7; let mode = 'menu', x = 0, z = START, yaw = 0
 let best = 0; try { best = +localStorage.getItem('serock-best') || 0; } catch {} const fmt = s => s.toFixed(2).replace('.', ',') + ' s', showBest = () => $('best').textContent = best ? 'Rekord ' + fmt(best) : '';
 function start() { sound(); x = 0; z = START; yaw = v = steer = time = 0; wait = 3; mode = 'count'; first = true; document.body.classList.add('ride'); showBest(); $('go').blur(); }
 $('go').onclick = start;
+// ---------- jazda swobodna ----------
+let podp = 0, wx = 0, wz = 0, hd = 0, kh = 0, gdzie = 0; const MIEJSCA = [['Kościół', START, 0], ['Rynek', 215, 62], ['Brukowa', 410, 352], ['Niska', 640, 590], ['Bulwar', TR.sbu + 25, TR.sbu], ['Bulwar', TR.sbu + 230, TR.sbu], ['Plaża', TR.sm - 45, TR.sm - 60], ['Molo', TR.sm + 8, TR.sm]];
+function postaw(s) { const e = trasa(s); wx = e.x; wz = e.z; hd = kh = Math.atan2(e.fx, -e.fz); v = steer = 0; obrot = pochyl = 0; first = true; }
+function swobodna() { sound(); gdzie = 0; postaw(START); time = yaw = x = 0; mode = 'wolna'; $('msg').textContent = ''; document.body.classList.add('ride', 'wolna'); $('best').textContent = document.body.classList.contains('touch') ? 'Lewy kciuk: przesuń w bok, żeby skręcić. Palec po prawej: rozglądanie.' : 'Strzałki: jazda. Mysz: rozglądanie. M: następne miejsce.'; clearTimeout(podp); podp = setTimeout(() => mode === 'wolna' && ($('best').textContent = ''), 9000); $('brk').textContent = 'Wstecz'; $('wol').blur(); }
+function doMenu() { mode = 'menu'; document.body.classList.remove('ride', 'wolna'); $('brk').textContent = 'Hamuj'; $('big').textContent = ''; orbit = 0; first = true; x = 0; z = START; yaw = v = steer = 0; $('doMenu').blur(); }
+$('wol').onclick = swobodna; $('doMenu').onclick = doMenu; $('dalej').onclick = () => { gdzie = (gdzie + 1) % MIEJSCA.length; postaw(MIEJSCA[gdzie][1]); $('dalej').blur(); };
+addEventListener('keydown', e => { if (mode === 'wolna' && e.code === 'Escape') doMenu(); if (mode === 'wolna' && e.code === 'KeyM') $('dalej').click(); });
+function najblizej(px, pz) { let b = 1e9, k = 0; for (let i = 0; i <= NT; i++) { const d = (TR.x[i] - px) ** 2 + (TR.z[i] - pz) ** 2; if (d < b) { b = d; k = i; } } return k * TR.d; }
+function wolna(dt, s, br) {      // gaz, hamulec ze wstecznym, zderzenia tylko z domami, wodą i końcem mapy
+  for (const [id, px] of pt) { const o = pt0.get(id); if (o && o[2]) s = Math.min(Math.max((px - o[0]) / 55, -1), 1); }
+  const g = gaz || key.ArrowUp || key.KeyW; v += (g && !br ? (17.5 - v) * .75 : br ? (v > .3 ? -14 : -5) : -v * .9) * dt; v = Math.max(v, -4.5); if (!g && !br && Math.abs(v) < .15) v = 0;
+  steer = damp(steer, s, 6, dt); hd += steer * v / (3.2 + v * v * .07) * dt; const fx = Math.sin(hd), fz = -Math.cos(hd), zd = (a, b) => { const q = v < 0 ? -.95 : 1.1; for (const w of [-.5, 0, .5]) if (maska(a + fx * q - fz * w, b + fz * q + fx * w)) return 1; return 0; };
+  const nx = wx + fx * v * dt, nz = wz + fz * v * dt; if (!zd(nx, nz)) { wx = nx; wz = nz; } else if (zd(wx, wz)) { if (!maska(nx, nz)) { wx = nx; wz = nz; } v *= .9; } else { shake = Math.min(1, Math.abs(v) * .12); if (!zd(nx, wz)) { wx = nx; v *= 1 - 1.5 * dt; } else if (!zd(wx, nz)) { wz = nz; v *= 1 - 1.5 * dt; } else v *= -.2; }
+  z = najblizej(wx, wz); const e = trasa(z); x = (wx - e.x) * -e.fz + (wz - e.z) * e.fx; if (Math.abs(v) > 2 && !pt.size) { obrot = damp(obrot, 0, 1.2, dt); pochyl = damp(pochyl, 0, 1.2, dt); }
+  const h = (a, b) => grunt(wx + fx * a - fz * b, wz + fz * a + fx * b), up = (h(.98, 0) - h(-.6, 0)) / 1.58, bok = (h(-.6, .55) - h(-.6, -.55)) / 1.1; return { x: wx, y: h(-.6, 0) + up * .6, z: wz, fx, fz, up, bok, k: 0, hw: 4 }; }
 function finish() { mode = 'end'; const rec = !best || time < best; if (rec) { best = time; try { localStorage.setItem('serock-best', time); } catch {} } $('big').textContent = fmt(time);
   setTimeout(() => { $('big').textContent = ''; $('msg').textContent = rec ? 'Nowy rekord: ' + fmt(time) + '!' : 'Czas: ' + fmt(time) + '. Rekord: ' + fmt(best) + '.'; $('go').textContent = 'Jeszcze raz'; document.body.classList.remove('ride'); mode = 'menu'; orbit = 0; first = true; x = 0; z = START; yaw = v = 0; }, 2600); }
-const lerp = pc.math.lerp, clamp = pc.math.clamp, damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt)), tmp = new pc.Vec3();
+const lerp = pc.math.lerp, clamp = pc.math.clamp, damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt)), tmp = new pc.Vec3(), qA = new pc.Quat(), qB = new pc.Quat();
 const menuA = () => Q.has('a') ? +Q.get('a') : -1.75 + Math.sin(orbit * .13) * .75;
 function step(dt) {
   t += dt; let s = (key.ArrowRight || key.KeyD ? 1 : 0) - (key.ArrowLeft || key.KeyA ? 1 : 0), br = brk || key.ArrowDown || key.KeyS || key.Space; for (const px of pt.values()) s += px > innerWidth / 2 ? 1 : -1; s = clamp(s, -1, 1);
   if (mode === 'count') { const a = Math.ceil(wait); wait -= dt; $('big').textContent = wait > 0 ? Math.ceil(wait) : 'Jazda!'; if (wait <= 0) { mode = 'ride'; setTimeout(() => $('big').textContent = '', 700); } s = 0; br = 0; }
-  if (mode === 'ride') { time += dt; v += (br ? -16 : (Math.max(VL[Math.min(NT, Math.round(z / TR.d))], 5) - v) * 1.1) * dt; v = Math.max(v, 0); if (z > END) finish(); } else if (mode === 'end') { v = Math.max(0, v - 9 * dt); s = 0; br = 1; } else if (mode === 'count') v = 0; else v = 0;
-  steer = damp(steer, s, 6, dt); const tgt = steer * .34 * clamp(v / 6, 0, 1); yaw = damp(yaw, tgt, 5, dt); { const e = trasa(z); x += (Math.sin(yaw) * v + .095 * e.k * v * v) * dt; z = Math.min(z + Math.cos(yaw) * v * dt / Math.max(.4, 1 + e.k * x), TR.len - 2.5); } const R = trasa(z, x), LIM = R.hw - .75, H = Math.atan2(R.fx, -R.fz) + yaw;
-  if (Math.abs(x) > LIM) { const hit = Math.abs(Math.sin(yaw)) * v; x = Math.sign(x) * LIM; yaw *= -.25; v *= 1 - clamp(hit * .06, 0, .4); shake = Math.min(1, hit * .25); } shake = damp(shake, 0, 5, dt);
-  const bump = (Math.sin(z * 3.1) * .5 + Math.sin(z * 7.7 + x * 3) * .3) * Math.min(1, v / 8), idle = Math.sin(t * 46) * .0016;
-  trike.setLocalPosition(R.x, R.y, R.z); trike.setLocalEulerAngles(Math.atan(R.up) * 57.3, -H * 57.3, 0); lean.setLocalPosition(0, bump * .008 + idle, 0); lean.setLocalEulerAngles(bump * .35 + (br && v > 1 ? -1.6 : 0), 0, steer * 3.4 * Math.min(1, v / 8));
+  if (mode === 'ride') { time += dt; v += (br ? -16 : (Math.max(VL[Math.min(NT, Math.round(z / TR.d))], 5) - v) * 1.1) * dt; v = Math.max(v, 0); if (z > END) finish(); } else if (mode === 'end') { v = Math.max(0, v - 9 * dt); s = 0; br = 1; } else if (mode !== 'wolna') v = 0;
+  const wol = mode === 'wolna'; let R, H; if (wol) { R = wolna(dt, s, br); H = hd; yaw = 0; shake = damp(shake, 0, 5, dt); } else {
+  steer = damp(steer, s, 6, dt); const tgt = steer * .34 * clamp(v / 6, 0, 1); yaw = damp(yaw, tgt, 5, dt); { const e = trasa(z); x += (Math.sin(yaw) * v + .095 * e.k * v * v) * dt; z = Math.min(z + Math.cos(yaw) * v * dt / Math.max(.4, 1 + e.k * x), TR.len - 2.5); } R = trasa(z, x); const LIM = R.hw - .75; H = Math.atan2(R.fx, -R.fz) + yaw;
+  if (Math.abs(x) > LIM) { const hit = Math.abs(Math.sin(yaw)) * v; x = Math.sign(x) * LIM; yaw *= -.25; v *= 1 - clamp(hit * .06, 0, .4); shake = Math.min(1, hit * .25); } shake = damp(shake, 0, 5, dt); }
+  const bump = (Math.sin(z * 3.1) * .5 + Math.sin(z * 7.7 + x * 3) * .3) * clamp(v / 8, 0, 1), idle = Math.sin(t * 46) * .0016;
+  trike.setLocalPosition(R.x, R.y, R.z); qA.setFromEulerAngles(0, -H * 57.3, 0); qA.mul(qB.setFromEulerAngles(Math.atan(R.up) * 57.3, 0, 0)).mul(qB.setFromEulerAngles(0, 0, Math.atan(R.bok || 0) * 57.3)); trike.setLocalRotation(qA); lean.setLocalPosition(0, bump * .008 + idle, 0); lean.setLocalEulerAngles(bump * .35 + (br && v > 1 ? -1.6 : 0), 0, steer * 3.4 * Math.min(1, v / 8));
   roll -= v * dt * 57.3; N.wheelF.setLocalEulerAngles(roll / .32, 0, 0); N.wheelL.setLocalEulerAngles(roll / .34, 0, 0); N.wheelR.setLocalEulerAngles(roll / .34, 0, 0); N.fork.setLocalEulerAngles(0, -steer * 11, 0);
   const menu = mode === 'menu', ma = menu ? menuA() : 0, gaze = menu ? clamp((Math.sign(ma) * Math.PI - ma) * 57.3 * .8, -74, 74) + Math.sin(t * .5) * 5 : 0, tilt = menu ? 15 * Math.max(0, Math.sin(t * .42)) ** 2 : 0; N.dog.setLocalEulerAngles(-Math.min(v, 14) * .35 + Math.sin(t * 2.1) * .5, 0, -steer * 7); N.head.setLocalEulerAngles(Math.sin(t * 1.3) * 1.5 + bump * 1.5 - (menu ? 7 : 0), -steer * 17 - gaze, steer * 5 + tilt); N.tail.setLocalEulerAngles(0, 0, Math.sin(t * (mode === 'menu' || mode === 'end' ? 11 : 7)) * 13); N.scarf.setLocalEulerAngles(-8 + 14 * Math.min(1, v / 12) - 6, steer * 14, 0); RM.scarf.setParameter('uWave', .25 + .75 * Math.min(1, v / 10));
   // kamera: menu krąży wokół Łatki, w jeździe goni motor
   const port = innerHeight > innerWidth; let fov;
   if (mode === 'menu') { orbit += dt; const a = menuA(), r = port ? 4.9 : 3.9; const sa = Math.sin(a) * r, ca = Math.cos(a) * r, q = port ? 0 : .7 * Math.cos(a); camP.set(R.x - R.fz * sa - R.fx * ca, R.y + 1.15 + .35 * Math.sin(orbit * .21), R.z + R.fx * sa - R.fz * ca); look.set(R.x + R.fz * q, R.y + (port ? .75 : 1.02), R.z - R.fx * q); fov = port ? 62 : 44; first = true; }
+  else if (wol) { if (first) { kh = hd; first = false; } kh += Math.atan2(Math.sin(hd - kh), Math.cos(hd - kh)) * (1 - Math.exp(-4 * dt)); const a = kh + obrot, sx = Math.sin(a), sz = -Math.cos(a); let d = (port ? 4.6 : 4.0) + pochyl * .8; while (d > 1.4 && maska(R.x - sx * d, R.z - sz * d) === 1) d -= .4; const cx = R.x - sx * d, cz = R.z - sz * d;
+    camP.set(cx, Math.max(R.y + (port ? 2.05 : 1.75) + pochyl, grunt(cx, cz) + .9), cz); look.set(R.x + sx * 5, R.y + 1.45 - pochyl * .6, R.z + sz * 5); fov = (port ? 66 : 54) + Math.max(0, v) * .6; }
   else { const d = port ? 4.5 : 3.7, h = port ? 2.05 : 1.72; const tx = x * .82 - Math.sin(yaw) * d * .5, tl = x * .9 + Math.sin(yaw) * 3; if (first) { kx = tx; kl = tl; first = false; } kx = damp(kx, tx, 6, dt); kl = damp(kl, tl, 9, dt);
     const c = trasa(z - d - v * .035, kx), l = trasa(z + 6.5, kl); camP.set(c.x, c.y + h, c.z); look.set(l.x, l.y + (port ? 1.45 : 1.5), l.z); fov = (port ? 66 : 52) + v * .75; }
   cam.camera.fov = damp(cam.camera.fov, fov, 6, dt); const j = shake * .05 + v * .0002; cam.setPosition(camP.x + (Math.random() - .5) * j, camP.y + (Math.random() - .5) * j, camP.z); cam.lookAt(look); if (wid) { cam.setPosition(wid[0], wid[2], -wid[1]); cam.lookAt(new pc.Vec3(wid[3], wid[5], -wid[4])); cam.camera.fov = wid[6] || 55; camP.copy(cam.getPosition()); } cam.rotateLocal(0, 0, -steer * 1.6 * Math.min(1, v / 8));
-  const f = [Math.sin(H), -Math.cos(H)], up = R.up * Math.cos(yaw); set('uTime', t % 1000); set('uTrike', [R.x, R.y, R.z]); set('uS', z); set('uFill', mode === 'menu' ? .16 : .06); set('uRoad', [R.fx, R.fz, R.up, R.hw]); set('uTrikeDir', f); set('uHeadPos', [R.x + f[0] * .95, R.y + .97 + up * .95, R.z + f[1] * .95]); { const l = Math.hypot(1, up - .10); set('uHeadDir', [f[0] / l, (up - .10) / l, f[1] / l]); } set('uBrake', br && mode !== 'count' ? 1 : 0); set('uRainC', [camP.x, camP.y, camP.z]); set('uRainVel', [f[0] * v, 0, f[1] * v]);
-  lustro(R); if (mode !== 'menu') { $('time').textContent = fmt(time); $('speed').firstChild.data = Math.round(v * 3.6); }
+  if (!wol) R.bok = 0; const f = [Math.sin(H), -Math.cos(H)], up = R.up * Math.cos(yaw); set('uTime', t % 1000); set('uTrike', [R.x, R.y, R.z]); set('uS', z); set('uFill', mode === 'menu' ? .16 : .06); set('uRoad', [R.fx, R.fz, R.up, R.hw]); set('uTrikeDir', f); set('uHeadPos', [R.x + f[0] * .95, R.y + .97 + up * .95, R.z + f[1] * .95]); { const l = Math.hypot(1, up - .10); set('uHeadDir', [f[0] / l, (up - .10) / l, f[1] / l]); } set('uBrake', br && mode !== 'count' ? 1 : 0); set('uRainC', [camP.x, camP.y, camP.z]); set('uRainVel', [f[0] * v, 0, f[1] * v]);
+  lustro(R); if (mode !== 'menu') { $('time').textContent = wol ? `${MIEJSCA.reduce((a, m) => z >= m[2] ? m : a, MIEJSCA[0])[0]} · ${Math.round(R.x)}, ${Math.round(-R.z)}` : fmt(time); $('speed').firstChild.data = Math.round(Math.abs(v) * 3.6); }
   if (engG) { const on = mode === 'menu' ? .012 : .045, hz = 34 + v * 5.2 + (v % 6) * 3, T0 = ac.currentTime; eng.forEach((q, i) => q.frequency.setTargetAtTime(hz * [1, 2.01, .5][i], T0, .06)); engF.frequency.setTargetAtTime(180 + v * 55, T0, .1); engG.gain.setTargetAtTime(on, T0, .2); wind.gain.setTargetAtTime(v * .0035, T0, .2); } }
 // lustro leży w płaszczyźnie jezdni pod motorem; na molo przechodzi na taflę Narwi
-let mt = 0; function lustro(R) { const wo = z > TR.sm - 4, l = Math.hypot(R.up, 1), n = wo ? [0, 1, 0] : [-R.fx * R.up / l, 1 / l, -R.fz * R.up / l], p = wo ? [0, 0, 0] : [R.x, R.y, R.z]; planar.planePoint.set(...p); planar.planeNormal.set(...n); set('uMir', [...n, -(n[0] * p[0] + n[1] * p[1] + n[2] * p[2])]);
+let mt = 0; function lustro(R) { const wo = z > TR.sm - 4 && Math.abs(x) < 9, l = Math.hypot(R.up, 1), n = wo ? [0, 1, 0] : [-R.fx * R.up / l, 1 / l, -R.fz * R.up / l], p = wo ? [0, 0, 0] : [R.x, R.y, R.z]; planar.planePoint.set(...p); planar.planeNormal.set(...n); set('uMir', [...n, -(n[0] * p[0] + n[1] * p[1] + n[2] * p[2])]);
   if (mt++ % 12 === 0) for (const [e, a, b, r] of kaw) { const on = Math.hypot(a - camP.x, b - camP.z) < r; if (e.enabled !== on) e.enabled = on; } }
 function mirror() { const r = planar.frameUpdate(); for (const m of WET) { m.setParameter('uRefl', r); m.setParameter('uReflVP', planar.viewProjectionMatrix.data); } }
 
+// ---------- licznik klatek (tymczasowy) ----------
+let fA = performance.now(), fN = 0, fT = fA, fJ = [], fMin = 0, fTryb = ''; const fpsEl = $('fps');
+function klatki() {      // mierzone zegarem przeglądarki, niezależnie od silnika
+  const n = performance.now(), ms = n - fT; fT = n; if (mode !== fTryb) { if (mode === 'ride' || mode === 'wolna') { fJ = []; fMin = 0; fA = n; fN = 0; } else if ((mode === 'end' || fTryb === 'wolna') && fJ.length > 60) { const s = [...fJ].sort((a, b) => b - a), k = Math.ceil(s.length / 100), sr = fJ.length / fJ.reduce((a, b) => a + b, 0) * 1000, z1 = 1000 / (s.slice(0, k).reduce((a, b) => a + b, 0) / k); fpsEl.dataset.w = `\nOstatni przejazd: średnio ${sr.toFixed(0)}, najgorszy 1% klatek ${z1.toFixed(0)}`; } fTryb = mode; }
+  if (ms > 1000) { fA = n; fN = 0; return; } if (mode === 'ride' || mode === 'wolna') fJ.push(ms); fN++;
+  if (n - fA > 500) { const f = fN * 1000 / (n - fA); if (mode !== 'menu') fMin = fMin ? Math.min(fMin, f) : f; fpsEl.textContent = `FPS ${f.toFixed(0)}${mode !== 'menu' ? `, najniżej ${fMin.toFixed(0)}` : ''}\nOstrość obrazu ${Math.round(scale * 100)}%${mode !== 'menu' ? '' : fpsEl.dataset.w || ''}`; fA = n; fN = 0; }
+}
 // ---------- dopasowanie jakości do telefonu ----------
 let acc = 0, cnt = 0, scale = 1; const auto = !Q.has('dpr');
 function adapt(dt) { if (dt > .25) return; acc += dt; if (++cnt < 45) return; const ms = acc / cnt * 1000; acc = cnt = 0; const s = ms > 24 ? scale - .1 : ms < 14 ? scale + .05 : scale, n = clamp(s, .5, 1); if (n !== scale) { scale = n; dev.maxPixelRatio = dprMax * scale; fit(); } window.__ms = ms; }
 addEventListener('pagehide', () => ac?.suspend()); document.addEventListener('visibilitychange', () => ac && (document.hidden ? ac.suspend() : ac.resume()));
 if (Q.has('z')) z = +Q.get('z'); 
-const shot = Q.has('shot'); if (shot) { t = 12.3; window.__step = (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) step(dt); mirror(); app.renderNextFrame = true; }; window.__go = (zz, vv, st = 0) => { document.body.classList.add('ride'); mode = 'ride'; z = zz; v = vv; first = true; mt = 0; key.ArrowRight = st > 0; key.ArrowLeft = st < 0; }; window.__st = () => ({ mode, x, z, v, yaw, time, hw: trasa(z).hw, cam: camP.toArray(), y: trasa(z).y }); window.__wid = w => { wid = w; mt = 0; step(0); mt = 0; document.body.classList.add('ride'); }; app.autoRender = false; }
-app.on('update', dt => { if (shot) return; step(Math.min(dt, .05)); mirror(); if (auto) adapt(dt); });
-step(1 / 60); mirror(); app.start(); $('bar').remove(); $('go').disabled = false; $('go').textContent = 'Jedź'; $('fade').style.opacity = 0; window.__ready = true;
+const shot = Q.has('shot'); if (shot) { t = 12.3; window.__step = (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) step(dt); mirror(); app.renderNextFrame = true; }; window.__go = (zz, vv, st = 0) => { document.body.classList.add('ride'); mode = 'ride'; z = zz; v = vv; first = true; mt = 0; key.ArrowRight = st > 0; key.ArrowLeft = st < 0; }; window.__wolna = (a, b, h) => { swobodna(); wx = a; wz = -b; hd = kh = h; }; window.__st = () => ({ wx, wy: -wz, hd, mode, x, z, v, yaw, time, hw: trasa(z).hw, cam: camP.toArray(), y: trasa(z).y }); window.__wid = w => { wid = w; mt = 0; step(0); mt = 0; document.body.classList.add('ride'); }; app.autoRender = false; }
+app.on('update', dt => { if (shot) return; klatki(); step(Math.min(dt, .05)); mirror(); if (auto) adapt(dt); });
+step(1 / 60); mirror(); app.start(); $('bar').remove(); $('go').disabled = false; $('go').textContent = 'Jedź'; $('wol').disabled = false; $('fade').style.opacity = 0; window.__ready = true;

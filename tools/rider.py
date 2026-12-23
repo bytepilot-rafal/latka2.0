@@ -50,7 +50,6 @@ f = smin(f, cone(S_, (0, .1, .74), (0, -.35, .62), .13, .16, (1, 1, .7)), .1)   
 f = smin(f, cone(S_, (0, -.5, .72), (0, -.82, .80), .19, .10, (1.25, 1, .6)), .12)      # zadupek
 f = smin(f, cone(S_, (.36, -.42, .66), (.5, -.80, .74), .10, .05, (1.35, 1.3, .62)), .13)  # błotniki
 f = smin(f, cone(S_, (.40, -.60, .72), (.60, -.60, .70), .07, .06, (1, 3.2, .55)), .08)
-f = smin(f, cone(S_, (.17, .35, .55), (.2, -.2, .45), .05, .07, (.8, 1, 1.3)), .09)      # owiewki boczne
 f = -smin(-f, np.linalg.norm((S_ - np.array([.54, -.6, .34])) * [.0, 1, 1], axis=-1) - .395 + np.where(S_[..., 0] < .37, 9, 0), .02)
 f = -smin(-f, np.linalg.norm((S_ - np.array([0, -.14, 1.02])) * [.5, .8, 1], axis=-1) - .20, .04)   # siedzisko
 def cbody(v): c = np.tile(RED, (len(v), 1)); st = np.abs(v[:, 0]) < .035; c[st] = (.75, .75, .72); c[np.abs(np.abs(v[:, 0]) - .05) < .006] = (.75, .75, .72); return c
@@ -65,13 +64,54 @@ for s in (-1, 1):
     path('body', 'glow', HOT, [(s * .12, -.945, .81), (s * .3, -.93, .79), (s * .47, -.88, .755), (s * .57, -.80, .72)], .014)
     cyl('body', 'chrome', GUN, (s * .1, -.6, .34), (s * .42, -.6, .34), .035)
     path('body', 'chrome', GUN, [(s * .12, -.3, .5), (s * .35, -.55, .52)], .02)
-    for k in range(9): torus('body', 'chrome', HOT if 0 else (.6, .5, .1), (s * .2, -.42 - k * .012, .5 - k * .014), .034, .006, 'Z', 14, 5)
 path('body', 'glow', HOT, [(-.12, -.945, .81), (0, -.95, .812), (.12, -.945, .81)], .014)
-cube('body', 'chrome', GUN, (0, .02, .44), (.27, .5, .22), .03); 
-for k in range(8): cube('body', 'chrome', (.3, .3, .32), (0, .23 - k * .06, .44), (.30, .018, .2), .004)
+# silnik V2: karter, żebrowane cylindry, głowice, pokrywy ze śrubami, filtr powietrza, kolektory
+ALU, CZ_ = (.42, .42, .44), (.05, .05, .055)
+cyl('body', 'chrome', GUN, (-.15, .05, .40), (.15, .05, .40), .135, .012, 32); cube('body', 'chrome', GUN, (0, -.13, .40), (.26, .24, .20), .03); cube('body', 'chrome', CZ_, (0, .03, .285), (.24, .34, .05), .015)
+for s in (-1, 1):
+    cyl('body', 'chrome', ALU, (s * .15, .05, .40), (s * .178, .05, .40), .112, .01, 36); cyl('body', 'chrome', CHR, (s * .178, .05, .40), (s * .19, .05, .40), .062, .006, 28); cyl('body', 'chrome', ALU, (s * .13, -.14, .41), (s * .168, -.14, .41), .075, .008, 28)
+    for k in range(8): a = k * math.pi / 4 + .2; cyl('body', 'chrome', CHR, (s * .178, .05 + .096 * math.cos(a), .40 + .096 * math.sin(a)), (s * .185, .05 + .096 * math.cos(a), .40 + .096 * math.sin(a)), .008, 0, 6)
+    for k in range(5): a = k * 1.257; cyl('body', 'chrome', CHR, (s * .168, -.14 + .06 * math.cos(a), .41 + .06 * math.sin(a)), (s * .174, -.14 + .06 * math.cos(a), .41 + .06 * math.sin(a)), .006, 0, 6)
+    d = Vector((0, s * math.sin(.5), math.cos(.5))); o = Vector((0, .05, .42)); pk = lambda t: tuple(o + d * t)
+    cyl('body', 'chrome', CZ_, pk(.09), pk(.27), .072, 0, 28)
+    for k in range(9): cyl('body', 'chrome', ALU if k % 2 else (.3, .3, .32), pk(.105 + k * .018), pk(.112 + k * .018), .100 - .001 * k, .002, 28)
+    cyl('body', 'chrome', ALU, pk(.27), pk(.315), .092, .01, 28); cyl('body', 'chrome', CHR, pk(.315), pk(.34), .075, .012, 28)
+    for x_ in (-1, 1):
+        path('body', 'chrome', CHR, [(x_ * .06, .05 + s * .02, .47), (x_ * .072, .05 + s * .09, .58), (x_ * .07, .05 + s * .145, .70)], .007)      # laski popychaczy
+        a_ = pk(.29); path('body', 'chrome', (.7, .62, .52), [(x_ * .08, a_[1] + s * .03, a_[2]), (x_ * .16, a_[1] + s * .07, a_[2] - .01), (x_ * .23, a_[1] + s * .05, .5), (x_ * .25, .02 if s > 0 else -.12, .34), (x_ * .285, -.2, .265)], .024); torus('body', 'chrome', CHR, (x_ * .1, a_[1] + s * .04, a_[2]), .027, .006, 'X', 16, 6)
+cyl('body', 'chrome', CZ_, (.10, .05, .60), (.18, .05, .60), .05, 0); cyl('body', 'chrome', CHR, (.18, .05, .60), (.235, .05, .60), .078, .014, 36); torus('body', 'rubber', BLK, (.215, .05, .60), .079, .005, 'X', 36, 6); cyl('body', 'chrome', HOT, (.235, .05, .60), (.238, .05, .60), .03, 0, 24)
+cyl('body', 'chrome', CHR, (-.10, .05, .60), (-.19, .05, .60), .062, .02, 30); torus('body', 'chrome', GUN, (-.19, .05, .60), .04, .006, 'X', 28, 6)
+# chłodnica oleju z żeberkami między rurami ramy
+cube('body', 'chrome', CZ_, (0, .47, .56), (.24, .045, .26), .01, (.32, 0, 0))
+for k in range(11): cube('body', 'chrome', ALU, (0, .497 + (k - 5) * .0066, .565 + (k - 5) * .021), (.225, .008, .006), 0, (.32, 0, 0))
+for s in (-1, 1): path('body', 'rubber', BLK, [(s * .1, .45, .45), (s * .12, .36, .4), (s * .1, .17, .36)], .011)
+# napęd: łańcuch, zębatki, most tylny, amortyzatory ze sprężynami, stelaże błotników
+for y_, z_, r_ in ((-.14, .41, .048), (-.6, .34, .095)):
+    cyl('body', 'chrome', ALU, (-.186, y_, z_), (-.178, y_, z_), r_, 0, 28)
+    for k in range(int(r_ * 260)): a = 2 * math.pi * k / int(r_ * 260); cube('body', 'chrome', ALU, (-.182, y_ + math.cos(a) * r_, z_ + math.sin(a) * r_), (.008, .012, .012), 0, (a, 0, 0))
+for a, b in (((-.182, -.14, .461), (-.182, -.6, .438)), ((-.182, -.14, .359), (-.182, -.6, .242))):
+    for k in range(26): p_ = Vector(a).lerp(Vector(b), (k + .5) / 26); cube('body', 'chrome', (.36, .33, .28) if k % 2 else (.2, .19, .18), tuple(p_), (.016 if k % 2 else .011, .015, .013), .002)
+bm('body', 'chrome', GUN, lambda: O.primitive_uv_sphere_add(segments=24, ring_count=14, radius=.088, location=(0, -.6, .34))); torus('body', 'chrome', ALU, (0, -.6, .34), .09, .010, 'X', 28, 8)
+for s in (-1, 1):
+    A_, B_ = Vector((s * .235, -.36, .66)), Vector((s * .30, -.57, .37)); d = (B_ - A_).normalized(); u = d.orthogonal().normalized(); w_ = d.cross(u); cyl('body', 'chrome', CHR, tuple(A_), tuple(B_), .012); cyl('body', 'chrome', GUN, tuple(A_.lerp(B_, .5)), tuple(B_), .022); n_ = 72
+    path('body', 'paint', RED, [tuple(A_.lerp(B_, .08 + .72 * k / n_) + (u * math.cos(k * .7) + w_ * math.sin(k * .7)) * .034) for k in range(n_ + 1)], .0062, 2)
+    for t_ in (.07, .81): p_ = A_.lerp(B_, t_); cyl('body', 'chrome', CHR, tuple(p_), tuple(p_ + d * .012), .042, .003)
+    cyl('body', 'chrome', GUN, (s * .3, -.6, .34), (s * .425, -.6, .34), .05, .006); cube('body', 'chrome', (.55, .06, .04), (s * .405, -.475, .40), (.05, .07, .10), .012, (.5, 0, 0)); path('body', 'rubber', BLK, [(s * .40, -.46, .44), (s * .33, -.38, .52), (s * .16, -.3, .56)], .006)
+    path('body', 'chrome', CHR, [(s * .36, -.93, .64), (s * .40, -.90, .70), (s * .45, -.83, .73)], .009); cube('body', 'glow', (.75, .05, .02), (s * .50, -.862, .705), (.055, .008, .022), .003, (0, 0, -s * .45)); cube('body', 'chrome', CHR, (s * .50, -.857, .705), (.066, .008, .032), .003, (0, 0, -s * .45))
+    torus('body', 'chrome', CHR, (s * .247, -1.018, .367), .046, .006, 'Z', 24, 8) if 0 else cyl('body', 'chrome', CHR, (s * .2485, -1.005, .365), (s * .247, -1.022, .369), .055, .003, 28)
+    cyl('body', 'rubber', (.004,) * 3, (s * .247, -1.0225, .369), (s * .2469, -1.0235, .3692), .043, 0, 24)
+    for k in range(7): cube('body', 'chrome', (.12, .11, .1), (s * (.283 - .001 * k), -.36 - k * .034, .322 + k * .0035), (.03, .02, .006), .002)      # osłona termiczna
+    path('body', 'chrome', CHR, [(s * .10, -.52, .845), (s * .12, -.66, .885), (s * .10, -.84, .875), (0, -.88, .868)], .008)      # bagażnik
+    cyl('body', 'chrome', CHR, (s * .06, -.52, .84), (s * .06, -.85, .872), .005, 0, 8)
+    for x_ in (-.12, .12): cyl('body', 'chrome', CHR, (x_, -.99, .635), (x_, -.996, .635), .007, 0, 6)
+# zbiornik: korek, listwa, znak
+cyl('body', 'chrome', CHR, (0, .40, .95), (0, .40, .985), .042, .006, 32); cyl('body', 'chrome', GUN, (0, .40, .985), (0, .40, .989), .026, .002, 24)
 cube('body', 'chrome', (.8, .8, .78), (0, -.985, .60), (.33, .012, .11), .008); cube('body', 'chrome', BLK, (0, -.94, .66), (.1, .06, .1), .01)
 fnt = bpy.data.fonts.load(str(next(FONTS.glob('SairaCondensed-Bold*'))))
 cu = bpy.data.curves.new('t', 'FONT'); cu.body = 'WL ŁATKA'; cu.font = fnt; cu.size = .105; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.extrude = .001; to = bpy.data.objects.new('t', cu); sc.collection.objects.link(to); to.matrix_world = Matrix.Translation((0, -.993, .60)) @ Matrix.Rotation(math.pi / 2, 4, 'X')
+def napis(node, tekst, m4, roz, col):
+    c_ = bpy.data.curves.new('n', 'FONT'); c_.body = tekst; c_.font = fnt; c_.size = roz; c_.align_x = 'CENTER'; c_.align_y = 'CENTER'; c_.extrude = .002; n_ = bpy.data.objects.new('n', c_); sc.collection.objects.link(n_); n_.matrix_world = m4; dg = bpy.context.evaluated_depsgraph_get(); m_ = bpy.data.meshes.new_from_object(n_.evaluated_get(dg)); m_.transform(m4); bpy.data.objects.remove(n_); obj(node, 'chrome', m_, col)
+for s in (-1, 1): napis('body', 'ŁATKA', Matrix.Translation((s * .1235, .31, .868)) @ Matrix.Rotation(s * math.pi / 2, 4, 'Z') @ Matrix.Rotation(math.pi / 2, 4, 'X'), .062, CHR)
 me = bpy.data.meshes.new_from_object(to.evaluated_get(bpy.context.evaluated_depsgraph_get())); me.transform(to.matrix_world); bpy.data.objects.remove(to); obj('body', 'rubber', me, (.01, .01, .015))
 # ---- widelec i kierownica (skręca) ----
 H = (0, .66, .92)
@@ -82,11 +122,21 @@ for s in (-1, 1):
 cube('fork', 'chrome', GUN, (0, .68, .95), (.3, .07, .035), .012, (-.45, 0, 0)); cube('fork', 'chrome', GUN, (0, .75, .80), (.28, .06, .03), .012, (-.45, 0, 0))
 bm('fork', 'chrome', GUN, lambda: O.primitive_uv_sphere_add(segments=28, ring_count=16, radius=.125, location=(0, .80, .97), scale=(1, .8, 1))); cyl('fork', 'glow', (.9, .95, 1), (0, .885, .97), (0, .905, .97), .095, .004, 28)
 cube('fork', 'rubber', BLK, (0, .66, 1.075), (.17, .02, .09), .012, (.7, 0, 0)); cube('fork', 'glow', (.05, .5, .8), (0, .648, 1.083), (.14, .004, .064), .001, (.7, 0, 0))
+for s in (-1, 1):       # mieszki, klamki, manetki, linki, kierunkowskazy, zaciski
+    for k in range(8): p_ = Vector((s * .115, .842, .597)).lerp(Vector((s * .115, .905, .465)), k / 7); d = Vector((0, .063, -.132)).normalized() * .009; cyl('fork', 'rubber', BLK, tuple(p_ - d), tuple(p_ + d), .033 if k % 2 else .027, .002, 18)
+    path('fork', 'chrome', CHR, [(s * .285, .565, 1.128), (s * .33, .60, 1.125), (s * .43, .545, 1.105)], .0065); cube('fork', 'chrome', GUN, (s * .285, .55, 1.13), (.035, .05, .035), .006); cyl('fork', 'chrome', CZ_, (s * .30, .535, 1.125), (s * .315, .523, 1.122), .027, .003); cyl('fork', 'chrome', CHR, (s * .43, .435, 1.11), (s * .442, .427, 1.108), .023, .003)
+    for k in range(6): p_ = Vector((s * .325, .513, 1.121)).lerp(Vector((s * .42, .443, 1.111)), k / 5); d = Vector((s * .12, -.09, -.013)).normalized() * .003; cyl('fork', 'rubber', BLK, tuple(p_ - d), tuple(p_ + d), .0245, .001, 16)
+    path('fork', 'rubber', BLK, [(s * .28, .56, 1.12), (s * .18, .70, 1.07), (s * .1, .76, .93), (s * .09, .74, .8)], .0055); path('fork', 'rubber', BLK, [(s * .27, .55, 1.115), (s * .13, .72, 1.03), (s * .06, .70, .86)], .0045); path('fork', 'rubber', BLK, [(s * .09, .74, .8), (s * .15, .86, .62), (s * .13, .90, .42)], .0055)
+    cyl('fork', 'chrome', GUN, (s * .115, .72, .90), (s * .20, .73, .90), .008, 0, 10); bm('fork', 'chrome', GUN, lambda: O.primitive_uv_sphere_add(segments=16, ring_count=10, radius=.03, location=(s * .215, .73, .90))); cyl('fork', 'glow', (.8, .30, .02), (s * .215, .752, .90), (s * .215, .761, .90), .022, .002, 18)
+    cube('fork', 'chrome', (.55, .06, .04), (s * .088, .865, .365), (.036, .055, .10), .01, (-.35, 0, 0)); cyl('fork', 'chrome', CHR, (s * .125, .98, .32), (s * .14, .98, .32), .024, .003, 6); path('fork', 'chrome', CHR, [(s * .10, 1.30, .50), (s * .118, 1.12, .40), (s * .118, .98, .325)], .006); cube('fork', 'chrome', GUN, (s * .118, .80, .97), (.02, .10, .05), .006)
+    cyl('fork', 'chrome', (.6, .65, .72), (s * .41, .531, 1.31), (s * .41, .528, 1.31), .05, 0, 24)
+bm('fork', 'chrome', CHR, lambda: O.primitive_torus_add(major_radius=.106, minor_radius=.011, major_segments=40, minor_segments=8, location=(0, .885, .97), rotation=(math.pi / 2, 0, 0)))
+for x_ in (-.05, .05): bm('fork', 'chrome', CHR, lambda: O.primitive_torus_add(major_radius=.036, minor_radius=.005, major_segments=28, minor_segments=6, location=(x_, .652, 1.079), rotation=(.7 - 0, 0, 0)))
 lo3 = (-.2, .5, .28); P3 = grid(lo3, (.2, 1.42, .82), .011); r3 = np.linalg.norm((P3 - np.array([0, .98, .32])) * [0, 1, 1], axis=-1)
 f3 = np.maximum(np.maximum(np.abs(r3 - .385) - .012, np.abs(P3[..., 0]) - .10 + (r3 - .37) * .5), -(P3[..., 2] - .42 - np.maximum(0, P3[..., 1] - 1.0) * .9)); mesh_sdf('fork', 'paint', f3, lo3, .011, RED, .5)
 # ---- koła ----
 def wheel(node, c, r, w):
-    x, y, z = c; prof = [(-.5, .74), (-.5, .86), (-.42, .95), (-.2, 1), (0, 1.01), (.2, 1), (.42, .95), (.5, .86), (.5, .74)]; n = 48; V, F = [], []
+    x, y, z = c; prof = [(-.5, .74), (-.5, .86), (-.42, .95), (-.2, 1), (0, 1.01), (.2, 1), (.42, .95), (.5, .86), (.5, .74)]; n = 56; V, F = [], []
     for k in range(n):
         a = 2 * math.pi * k / n
         for (u, q) in prof: V.append((x + u * w, y + math.cos(a) * r * q, z + math.sin(a) * r * q))
@@ -95,8 +145,15 @@ def wheel(node, c, r, w):
         for j in range(m - 1): p, q_ = k * m + j, ((k + 1) % n) * m + j; F.append((p, p + 1, q_ + 1, q_))
     me = bpy.data.meshes.new('w'); me.from_pydata(V, [], F); obj(node, 'rubber', me, (.018, .018, .02))
     for k in range(n):                                  # bieżnik
-        a = 2 * math.pi * (k + .5) / n; s = 1 if k % 2 else -1; cube(node, 'rubber', (.022,) * 3, (x + s * w * .2, y + math.cos(a) * r * 1.0, z + math.sin(a) * r * 1.0), (w * .42, r * .075, .018), 0, (a - math.pi / 2, 0, 0))
+        a = 2 * math.pi * (k + .5) / n; s = 1 if k % 2 else -1; K_ = lambda u, q, sx, sy, sk: cube(node, 'rubber', (.024,) * 3, (x + u * w, y + math.cos(a) * r * q, z + math.sin(a) * r * q), (w * sx, r * sy, .02), 0, (a - math.pi / 2, 0, sk))
+        K_(s * .13, 1.0, .24, .062, s * .45); K_(-s * .34, .975, .17, .075, 0)
+        if k % 2: [K_(u, .90, .05, .05, 0) for u in (-.485, .485)]
     for s in (-1, 1): torus(node, 'chrome', CHR, (x + s * w * .46, y, z), r * .74, .012, M=44, m=8); torus(node, 'glow', CY, (x + s * w * .5, y, z), r * .67, .006, M=44, m=6)
+    for q in (.80, .90): [torus(node, 'rubber', (.02,) * 3, (x + s * w * .497 - s * (q - .8) * w * .3, y, z), r * q, .003, M=56, m=5) for s in (-1, 1)]
+    for s in ((-1, 1) if x == 0 else (-1 if x > 0 else 1,)):       # tarcza hamulcowa z otworami
+        X_ = x + s * w * (.40 if x == 0 else .30); torus(node, 'chrome', (.55, .55, .57), (X_, y, z), r * .47, r * .055, M=44, m=4).data.transform(Matrix.Translation((X_, 0, 0)) @ Matrix.Diagonal((.13, 1, 1, 1)) @ Matrix.Translation((-X_, 0, 0)))
+        for k in range(18): a = k * .349; cyl(node, 'rubber', (.01,) * 3, (X_ - .0035, y + math.cos(a) * r * .47, z + math.sin(a) * r * .47), (X_ + .0035, y + math.cos(a) * r * .47, z + math.sin(a) * r * .47), .006, 0, 8)
+    for k in range(6): a = k * math.pi / 3; [cyl(node, 'chrome', CHR, (x + s * w * .45, y + math.cos(a) * .034, z + math.sin(a) * .034), (x + s * (w * .45 + .008), y + math.cos(a) * .034, z + math.sin(a) * .034), .007, 0, 6) for s in (-1, 1)]
     for k in range(5):
         a = 2 * math.pi * k / 5
         for da in (-.16, .16): cyl(node, 'chrome', (.5, .5, .53), (x, y + math.cos(a) * .04, z + math.sin(a) * .04), (x, y + math.cos(a + da) * r * .73, z + math.sin(a + da) * r * .73), .014, 0, 8)

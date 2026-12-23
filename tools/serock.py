@@ -64,7 +64,7 @@ STREFY += [(UL, 'asphalt', (1, 1, 1)), (CHO, 'paving', CZ)]
 laczne = KOR; wyn = []
 for a, m, c in STREFY:
     b = a.difference(laczne); laczne = laczne.union(a); wyn.append((b, m, c))
-OBSZ = OS.buffer(75).union(sbox(-90, -120, 130, 90)); wyn.append((OBSZ.difference(laczne), 'grass', (1, 1, 1)))
+OBSZ = OS.buffer(75).union(sbox(-90, -120, 130, 90)); wyn.append((OBSZ.difference(laczne), 'grass', (1.9, 1.75, 1.9)))
 def ukladaj(pol, mat, col, d, dn):
     x0, y0, x1, y1 = pol.bounds
     for gx in np.arange(math.floor(x0 / d) * d, x1, d):
@@ -441,6 +441,17 @@ WA = LineString([p for r in D['drogi'] if r['n'] == 'Wąska' for p in r['p'] if 
 for k, s in enumerate(np.arange(8, WA.length, 27)):       # latarnie na Wąskiej, nad skarpą
     a, b = WA.interpolate(s), WA.interpolate(s + 1); dx, dy = b.x - a.x, b.y - a.y; o = 1 if dy > 0 else -1; x, y = a.x - dy * o * 3.4, a.y + dx * o * 3.4
     if not KOR.contains(Point(x, y)) and not wolne.contains(Point(x, y)): latarnia(x, y, g1(x, y), math.atan2(dx * -o, dy * o), 5.4, 1, (1, .74, .42), 330, False)
+UB = [[], 0]
+for r in D['drogi']:       # latarnie na bocznych ulicach i ścieżkach skarpy, żeby zbocze nie ginęło w czerni
+    l = LineString(r['p']); ul = r['k'] in ('residential', 'tertiary', 'unclassified', 'living_street')
+    if l.distance(OS) > 62 or r['n'] in ('Wąska', 'Bulwar Nadnarwiański') or not ul and r['k'] not in ('footway', 'path', 'service'): continue
+    for s in np.arange(12, l.length, 30):
+        a, b = l.interpolate(s), l.interpolate(min(s + 1, l.length)); L = a.distance(b)
+        if L < .1: continue
+        dx, dy = (b.x - a.x) / L, (b.y - a.y) / L; w = 3.4 if ul else 1.6; x, y = a.x - dy * w, a.y + dx * w; p = Point(x, y); d = OS.distance(p)
+        if d < 13 or d > 62 or RYN.contains(p) or KOR.contains(p) or UL.contains(p) or wolne.contains(p) or any(b_.distance(p) < 1 for b_ in BUD) or tr.WODA.distance(p) < 3 or any(math.dist(p.coords[0], o) < 22 for o in UB[0]): continue
+        UB[0].append((x, y)); latarnia(x, y, g1(x, y), math.atan2(-dx, dy), 5.0, 1, (1, .74, .42), 300, False)
+print('latarnie boczne', len(UB[0]))
 LODZIE = []; kladka(SBU + 48, 5.5, 1.5, .38, 0); kladka(SBU + 92, 11, 1.7, .36, 1, (.03, .06, .25)); kladka(SBU + 150, 9, 1.5, .4, 0, (.5, .5, .52)); kladka(SBU + 205, 12, 1.8, .36, 1, (.4, .03, .03)); kladka(SBU + 262, 6, 1.5, .4, 0); kladka(SBU + 318, 10, 1.7, .36, 1, (.03, .2, .3))
 for s in np.arange(SBU + 30, SM - 60, 46): i = idx(s); x, y, z = rog(i, -(HW[i] + 1.0)); lawka(x, y, z, math.atan2(-T[i][0], T[i][1]))
 x, y, z = rog(idx(SBU + 14), -(HW[idx(SBU + 14)] + .8)); tube('metal', [(x, y, z), (x, y, z + 2.9)], .04, (.05, .05, .06), 7, .4)      # drogowskaz
