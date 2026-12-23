@@ -94,11 +94,16 @@ function add(parent, mesh, material, layers, cull = true) { const e = new pc.Ent
 // rzucanie cieni na żywo: uproszczona kopia siatki w osobnej warstwie, rysowana tylko do mapy głębi
 const CFS = 'precision mediump float; void main(void){ gl_FragColor = vec4(1.); }', MC = mat('cienG', S.CIENV, CFS, { aPosition: pc.SEMANTIC_POSITION }, {}, { cull: pc.CULLFACE_NONE }), MCD = mat('cienD', S.VSD, CFS, { ...A, aI: pc.SEMANTIC_TEXCOORD3 }, {}, { cull: pc.CULLFACE_NONE }), cien = (e, m, l, mt = MC, kulling = true) => add(e, m, mt, [l.id], kulling);
 const kaw = [], raw = new Uint8Array(bin), DA = dachy(maska), TZ = trzciny({ dev, app, mat, set, touch, lm: { uLm: lmT, uLmR: bake.range * 2.2 } });
+/** wejście na molo: pokład dochodzi do ostatniego stopnia, a czoła stopni stoją równo z deskami i dostają ich światło */
+function molo(pos, nr, u1, col, n) { for (let i = 0; i < n; i += 4) { const a = i * 3; if (pos[a] < 285.8 || pos[a] > 293.5 || pos[a + 2] > -229 || pos[a + 2] < -236.5) continue; let x1 = -1e9; for (let q = 0; q < 12; q += 3) x1 = Math.max(x1, pos[a + q]);
+  if (x1 > 291.4) { for (let q = 0; q < 12; q += 3) if (pos[a + q] > 290.1 && pos[a + q] < 290.9) pos[a + q] = 290.0; continue; }
+  if (nr[a] > -.9 || col[a / 3 * 4] > 90) continue; for (let j = i + 4; j < Math.min(n, i + 60); j += 4) if (nr[j * 3 + 1] > .9 && Math.abs(pos[j * 3 + 1] - pos[a + 7]) < .02) { for (let q = 0; q < 4; q++) { pos[a + q * 3] -= .085; u1[(i + q) * 2] = u1[(j + q) * 2]; u1[(i + q) * 2 + 1] = u1[(j + q) * 2 + 1]; for (let c = 0; c < 3; c++) col[(i + q) * 4 + c] = col[(j + q) * 4 + c] * .95; } break; } } }
 for (const p of info.parts) {
   const n = p.quads * 4; let k = p.off;
   const u16 = (h, c) => { const a = new Float32Array(n * c); for (let j = 0; j < c; j++) { let v = 0; for (let i = 0; i < n; i++) { v = (v + raw[k + i] + (raw[k + n + i] << 8)) & 65535; a[i * c + j] = h[0][j] + v * h[1][j]; } k += 2 * n; } return a; };
   const pos = u16(p.p, 3), u0 = u16(p.u, 2), u1 = u16(p.l, 2), ar = u16(p.r, 3), nr = new Float32Array(n * 3), col = new Uint8Array(n * 4);
   for (let j = 0; j < 3; j++, k += n) for (let i = 0; i < n; i++) nr[i * 3 + j] = (raw[k + i] << 24 >> 24) / 127; for (let j = 0; j < 4; j++, k += n) for (let i = 0; i < n; i++) col[i * 4 + j] = raw[k + i];
+  if (p.mat === 'deck' && !p.dyn) molo(pos, nr, u1, col, n);
   const idx = new Uint32Array(p.quads * 6); for (let i = 0; i < p.quads; i++) { const a = i * 4; idx.set([a, a + 1, a + 2, a, a + 2, a + 3], i * 6); }
   const trz = p.dyn ? null : TZ.wybierz(p.mat, pos, col, u1, n); if (!p.dyn && !trz) TZ.slupy(p.mat, pos, nr, n); if (trz) for (const i of trz) idx.fill(i * 4, i * 6, i * 6 + 6);      // trzciny mają własną, giętką siatkę
   const m = new pc.Mesh(dev); m.setPositions(pos); m.setNormals(nr); m.setUvs(0, u0); m.setUvs(1, u1); m.setVertexStream(pc.SEMANTIC_TEXCOORD2, ar, 3); m.setColors32(col); m.setIndices(idx);
@@ -372,8 +377,10 @@ function klatki() {      // mierzone zegarem przeglądarki, niezależnie od siln
   if (n - fA > 500) { const f = fN * 1000 / (n - fA); if (mode !== 'menu') fMin = fMin ? Math.min(fMin, f) : f; fpsEl.textContent = `FPS ${f.toFixed(0)}${mode !== 'menu' ? `, najniżej ${fMin.toFixed(0)}` : ''}\nOstrość obrazu ${Math.round(scale * 100)}%${mode !== 'menu' ? '' : fpsEl.dataset.w || ''}`; fA = n; fN = 0; }
 }
 // ---------- dopasowanie jakości do telefonu ----------
-if (oszcz) EF.oszczedz(oszcz); let acc = 0, cnt = 0, scale = 1, zleK = 0; const auto = !Q.has('dpr');
-function adapt(dt) { if (dt > .25) return; acc += dt; if (++cnt < 45) return; const ms = acc / cnt * 1000; acc = cnt = 0; const s = ms > 24 ? scale - .1 : ms < 14 ? scale + .05 : scale, n = clamp(s, .5, 1); if (n !== scale) { scale = n; dev.maxPixelRatio = dprMax * scale; fit(); } if (scale < .72 && ms > 23) { if (++zleK > 2 && oszcz < 2) { zleK = 0; oszcz++; EF.oszczedz(oszcz); } } else zleK = 0;      // gdy telefon nie nadąża: najpierw trawa i snopy, potem cienie na żywo i futro
+if (oszcz) EF.oszczedz(oszcz); let cnt = 0, scale = 1, zleK = 0; const auto = !Q.has('dpr');
+/** liczy się mediana klatek, więc pojedyncze przycięcie nie psuje ostrości; gdy jest płynnie, ostrość wraca, a po nieudanej próbie czeka dłużej */
+const kl_ = new Float32Array(45); let dobre = 0, czekaj = 2, odGory = 99;
+function adapt(dt) { if (dt > .25) return; kl_[cnt] = dt; if (++cnt < 45) return; cnt = 0; kl_.sort(); const ms = kl_[24] * 1000; odGory++; let s = scale; if (ms > 23) { s -= .1; dobre = 0; if (odGory < 5) czekaj = Math.min(40, czekaj * 2); } else if (ms < 18.2) { if (++dobre >= czekaj && scale < 1) { s += .1; dobre = 0; odGory = 0; } } else dobre = 0; const n = clamp(s, .5, 1); if (n !== scale) { scale = n; dev.maxPixelRatio = dprMax * scale; fit(); } if (scale < .72 && ms > 23) { if (++zleK > 2 && oszcz < 2) { zleK = 0; oszcz++; EF.oszczedz(oszcz); } } else zleK = 0;      // gdy telefon nie nadąża: najpierw trawa i snopy, potem cienie na żywo i futro
   window.__ms = ms; }
 addEventListener('pagehide', () => ac?.suspend()); document.addEventListener('visibilitychange', () => ac && (document.hidden ? ac.suspend() : ac.resume()));
 if (Q.has('z')) z = +Q.get('z'); 
