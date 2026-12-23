@@ -233,7 +233,8 @@ void main(void){
 export const SKYV = `attribute vec3 aPosition; uniform mat4 matrix_model; uniform mat4 matrix_viewProjection; uniform vec3 view_position; varying vec3 vD; void main(void){ vD = aPosition; vec4 p = matrix_viewProjection*vec4(view_position+aPosition*400.,1.); gl_Position = vec4(p.xy,p.w*.99999,p.w); }`;
 export const SKY = COMMON + /* glsl */`varying vec3 vD;
 void main(void){ vec3 d = normalize(vD); vec2 q = d.xz/(abs(d.y)+.12); float n = vn(q*1.4+uTime*.012)*.55+vn(q*3.1-uTime*.02)*.3+vn(q*7.)*.15; float hz = exp(-max(d.y,0.)*3.6);
-  vec3 c = mix(vec3(.011,.014,.028),vec3(.075,.058,.066),hz*.85); c *= .80+.45*n; c += vec3(.02,.05,.07)*hz*smoothstep(.5,.9,n); outC(c); }`;
+  vec3 c = mix(vec3(.011,.014,.028),vec3(.075,.058,.066),hz*.85); c *= .80+.45*n; c += vec3(.02,.05,.07)*hz*smoothstep(.5,.9,n);
+  c = mix(c,vec3(.026,.034,.058)+vec3(.085,.052,.062)*exp(-abs(d.y-.04)*7.)*.6,smoothstep(.03,-.05,d.y)); outC(c); }`; // pod horyzontem kolor mgły: z lotu nie widać, gdzie kończy się mapa
 // ---- motor i Łatka ----
 export const RV = /* glsl */`
 attribute vec3 aPosition; attribute vec3 aNormal; attribute vec4 aColor; uniform mat4 matrix_model; uniform mat4 matrix_viewProjection; uniform float uWave; uniform float uTime; uniform vec2 uGiecie; uniform vec2 uFut; uniform float uMrug; uniform vec4 uUszy;

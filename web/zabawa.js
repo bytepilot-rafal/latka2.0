@@ -9,7 +9,7 @@ const KOSCI = [[-59.9, -82.6, -1], [14.4, -81.7, -1], [50.8, -85.6, -1], [118.1,
 /** rampy i skróty: [model, x, y, kierunek] */
 export const RAMPY = [['rampa2', 5.2, -15, 0], ['rampa', 262, 238, 1.2], ['rampa2', -44.5, -78, 3.14159]], BARKI = [[PAS.x, PAS.y, 0]];
 /** pływające rampy z dopalaczem i gejzery na Narwi */
-export const RAMPY_W = [[PAS.x, PAS.y - PAS.L - 33, 0], [418, 70, 3.1416], [350, -40, 0], [380, -120, 3.1416], [420, 235, 3.1416], [375, 190, 0]], GEJZERY = [[365, 30], [345, 250], [395, -60], [360, -190], [372, 232], [432, 130]];
+export const RAMPY_W = [[PAS.x, PAS.y - PAS.L - 33, 0], [418, 70, 3.1416], [350, -40, 0], [380, -120, 3.1416], [420, 235, 3.1416], [375, 190, 0]], GEJZERY = [[365, 30], [345, 250], [432, -70], [360, -190], [372, 232], [432, 130]];
 const WYM = { rampa: [4, 2.4, 1.25], rampa2: [6, 3, 2] };
 
 export function zabawa(G) {
