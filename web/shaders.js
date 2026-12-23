@@ -321,7 +321,7 @@ void main(void){ gS = uGS; gW = .62; vec3 n = normalize(vN), v = normalize(view_
   if (uAuto<-.5&&id>6.5) em += vC.rgb*uSw; // świecące szkło rekwizytów
   if (uAuto>-.5 && id<.5){ // maski: szyby, listwy, lampy
     vec3 no = normalize(vNo); float y = -vO.z, z = vO.y; vec2 px; float s = 213.33; if (abs(no.x)>.55 || (abs(no.x)>.42&&abs(no.y)<.5)) px = vec2((y+2.4)*s,400.-z*s); else if (no.y>(no.z<0.?.5:.74)) px = vec2((y+2.4)*s,620.+vO.x*s); else px = vec2((vO.x+1.15)*s+(no.z<0.?0.:512.),1240.-z*s);
-    vec2 R = vec2(3072.,1240.), uv = (px+vec2(uAuto*1024.,0.))/R; vec3 a = textureLod(uAtlas,uv,clamp(log2(length(view_position-vP)*.16),0.,4.)).rgb; float cz = a.g;
+    vec2 R = vec2(textureSize(uAtlas,0)); R = vec2(1240.*R.x/R.y,1240.); vec2 uv = (px+vec2(uAuto*1024.,0.))/R; vec3 a = textureLod(uAtlas,uv,clamp(log2(length(view_position-vP)*.16),0.,4.)).rgb; float cz = a.g;
     alb = mix(alb,vec3(.010,.010,.011),smoothstep(.45,.75,cz)); alb *= 1.-.85*smoothstep(.12,.32,cz)*(1.-smoothstep(.45,.75,cz)); lak *= 1.-.85*smoothstep(.5,.8,cz); r = mix(r,.55,smoothstep(.5,.8,cz)*(1.-a.r));
     szk = smoothstep(.4,.6,a.r); if (szk>.0){ r = mix(r,.04,szk); alb = mix(alb,vec3(.006,.007,.008),szk); float d = smoothstep(.0,.35,z-1.)*.5; alb += szk*vec3(.010,.010,.011)*d*vn(vO.zy*vec2(5.,4.)); }
     if (szk>.4) em += kabina(vO,normalize(vO-vKam),uAuto>1.5?.14:0.,uE+uK*.8)*szk*1.5;

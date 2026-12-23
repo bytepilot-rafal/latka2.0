@@ -167,7 +167,7 @@ with UK5():
         o = (9.50 + (0 if s > 0 else -.02), -.02, 2.20); e = (o[0] + s * .62, -.72, 3.02); T5('metal', [o, e], .012, (.75, .6, .42), 5, .3); T5('metal', [e, (e[0] + s * .012, e[1] - .015, e[2] + .02)], [.018, .005], (.8, .7, .4), 5, .2)
         L = [e[k] - o[k] for k in range(3)]; a, b = [tuple(o[k] + L[k] * f for k in range(3)) for f in (.98, .40)]; FLAGI.append([[round(v, 3) for v in fp(P5(*p))] for p in (a, b)] + [s])
     # auto na podjeździe (rysowane modelem z miasta), relingi osobno
-    p = fp(P5(11.15, -1.35, .03)); AUTO5 = dict(t='hatch', p=[round(v, 3) for v in p], a=round(KAT5, 4), c=[.55, .025, .02]); auto_bryla(SW - 1.35, -11.15, .03, 0, (.5, .03, .03), False)
+    p = fp(P5(11.15, -1.35, .03)); AUTO5 = dict(t='i20', p=[round(v, 3) for v in p], a=round(KAT5, 4), c=[.30, .004, .010]); auto_bryla(SW - 1.35, -11.15, .03, 0, (.5, .03, .03), False)
     for t in (-1.75, -.95): T5('metal', [(10.52, t, 1.50), (10.50, t, 1.585), (11.80, t, 1.585), (11.78, t, 1.50)], .018, (.03, .03, .035), 5, .3)
     for u in (10.72, 11.58): T5('metal', [(u, -2.0, 1.60), (u, -.75, 1.60)], .016, (.03, .03, .035), 5, .3)
 # światło okien i lampy na podjeździe widać na kostce; dodatkowe miękkie światło z ganku
