@@ -110,7 +110,7 @@ export function foil(ctx) {
   const kuca = a => { const o = pozD([-.05, DK + .50, .09], -.62, -.75, -.28, -.12, -.12, [.30, DK + .36, .28], [.03, DK + .055, -.44], [[-.080, DK + KOST, -.265], [-.070, DK + KOST, .355]], [[.8, .3, -.9], [1, .3, .1]], [qy(-1.12), qy(-1.62)], [-.3, .2, -1], [.5, -.3, 1]); o.t = qm(qy(.15), o.t); return o; };
 
   // ---- rozbryzgi ----
-  function plusk(x, z, m) { if (!chlap || dal) return; const n = 26 + 50 * m | 0; for (let i = 0; i < n; i++) { const q = i / n * 6.28 + los(), a = (.5 + los() * 2.1) * (.6 + m * .6), mg = i % 5 === 0; chlap([x + cos(q) * .25, .04, z + sin(q) * .25], [cos(q) * a, (1.4 + los() * 3.6) * (.5 + m * .6), sin(q) * a], .55 + los() * .75, mg ? .20 + los() * .12 : .014 + los() * .028, mg ? 0 : 1); } }
+  function plusk(x, z, m) { ctx.krag?.(x, z, .55 + .6 * m); if (!chlap || dal) return; const n = 26 + 50 * m | 0; for (let i = 0; i < n; i++) { const q = i / n * 6.28 + los(), a = (.5 + los() * 2.1) * (.6 + m * .6), mg = i % 5 === 0; chlap([x + cos(q) * .25, .04, z + sin(q) * .25], [cos(q) * a, (1.4 + los() * 3.6) * (.5 + m * .6), sin(q) * a], .55 + los() * .75, mg ? .20 + los() * .12 : .014 + los() * .028, mg ? 0 : 1); } }
   const krop = (p, v, m = 1) => chlap && !dal && chlap(p, [v[0] + (los() - .5) * m, v[1] + los() * m, v[2] + (los() - .5) * m], .35 + los() * .4, .010 + los() * .016, 1);
 
   // ---- polecenia ----

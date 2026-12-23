@@ -2,7 +2,7 @@
 import * as pc from 'playcanvas';
 import * as S from './shaders.js';
 const N = 14;      // ile ostatnich śladów przejazdu pamięta gięcie
-const GIE = `uniform float uTime; uniform vec4 uWiatr; uniform vec4 uTrz[${N}];
+export const GIE = `uniform float uTime; uniform vec4 uWiatr; uniform vec4 uTrz[${N}];
 vec3 ugnij(vec3 p, vec2 b, float h, float f){ float k = h*h/(h+.35); vec2 d = uWiatr.xy*uWiatr.z*(.05+.05*sin(uTime*1.7+b.x*.5+b.y*.4)+.02*sin(uTime*4.3+f*6.3))+vec2(sin(uTime*1.3+f*9.),cos(uTime*1.1+f*7.))*.012; float m = 0.; vec2 s = vec2(0.);
   for (int i=0;i<${N};i++){ vec4 q = uTrz[i]; if (q.w<.01) continue; vec2 e = b-q.xy; float r = length(e), w = q.w*smoothstep(1.55,.35,r); s += (e/(r+.05)*.75+vec2(sin(q.z),-cos(q.z))*.65)*w; m = max(m,w); }
   float l = length(s); if (l>1.) s /= l; float a = clamp(m*min(l,1.)*1.38,0.,1.38); d *= 1.-m; vec2 os = l>.001?s/max(length(s),.001):vec2(0.); p.xz += d*k; vec2 q = p.xz-b; float y = h*cos(a), z = h*sin(a); p.y += (y-h)*min(1.,h*3.); p.xz += os*z; return p; }`;
