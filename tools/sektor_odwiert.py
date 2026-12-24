@@ -208,7 +208,7 @@ def maszt(x, y, a, h=7.2, moc=2300, c=(.95, .98, 1)):
         light((1.15, 0, h - .15), (.80, 0, -.62), .4, 1.9, c, moc * 1.9)
 MASZ = [(-170.6, 1318.6, .18), (-139.2, 1332.6, pi - .25), (-161.8, 1348.4, -1.15), (-150.4, 1301.4, 2.0)]
 for x, y, a in MASZ: maszt(x, y, a, moc=1700 if y > 1340 or y < 1305 else 2300)
-light((-154, 1330.2, _zp + 8.6), (0, -.18, -1), .5, .5, (.95, .98, 1), 1500); light((-154, 1322.2, _zp + 4.6), (0, .15, -1), .8, .3, (.95, .98, 1), 500); light((-154.4, 1326.9, _zp + .5), None, .12, .12, (1, .93, .80), 60)
+light((-154, 1328.7, _zp + 9.3), (0, -.18, -1), .5, .5, (.95, .98, 1), 1500); light((-154, 1315.5, _zp + 8.2), (0, .15, -1), .8, .3, (.95, .98, 1), 500); light((-154.4, 1326.9, _zp + .5), None, .12, .12, (1, .93, .80), 60)
 # ================= drobiazgi =================
 def paleta(x, y, a, z=None):
     with ramka(x, y, G(x, y) if z is None else z, a):
@@ -307,10 +307,10 @@ def cienie():
 cienie()
 def model(t, x, y, z, a): OBI.append(dict(t=t, p=[round(x, 3), round(y, 3), round(z, 3)], a=round(a, 4), c=[1, 1, 1]))
 WZ_ = lambda x, y, a, dx, dy: (x + dx * cos(a) - dy * sin(a), y + dx * sin(a) + dy * cos(a)); wx, wy = WZ_(ox, oy, pi, 0, 5.15); model('wiert', wx, wy, _zp + .12, -pi / 2)      # przód modelu w stronę południa
-model('koparka', -146.2, 1348.6, G(-146.2, 1348.6), .55); model('rob1', *WZ_(ox, oy, pi, -2.02, .50), _zp + .125, pi); model('rob2', *WZ_(ox, oy, pi, .75, -.95), _zp + .12 + 1.03, 5.38); model('rob3', -156.9, 1332.5, G(-156.9, 1332.5), 2.0)
+model('koparka', -146.2, 1348.6, G(-146.2, 1348.6), .55)
 zaparkuj(-170.6, 1301.8, 1.6, 'suv', (.12, .13, .14)); zaparkuj(-153.6, 1287.2, .1, 'kombi', (.45, .46, .47))
 # ================= jazda =================
 OBSZ = unary_union([PLAC.buffer(1.2), sbox(-190, 1262, -176, 1378), sbox(-190, 1262, -131, 1280), sbox(-190, 1358, -131, 1378)]).buffer(2.4, join_style='mitre').intersection(sbox(-190, 1262, -130.5, 1378)).difference(unary_union([STW.buffer(.35), DOL.buffer(-.4), HALD]))
 NAWY = [(PIASEK, 1), (unary_union([PADW, DROGA, sbox(-163, 1295, -158, 1312)]), 4)]; KOR_ = PODJ = Polygon(); CZYSTE = LineString([(-190, 1292), (-172, 1292), (-162, 1293), (-160.4, 1298), (-160.4, 1303)]).buffer(1.6)
 SO = list(np.linspace(6, TRASA.length - 26, 22)); SZER = lambda s: 12; WODA = Polygon()
-MAPA = [XG[0], YG[0], XG[1], YG[1]]; META = dict(miejsce=['Odwiert', [-178, 1292, round(pi / 2, 3)]], odwiert=dict(x=ox, y=round(_zp, 3), z=-oy)); NAPISY = [('Odwiert', -154, 1316, 0, 9)]
+MAPA = [XG[0], YG[0], XG[1], YG[1]]; META = dict(miejsce=['Odwiert', [-178, 1292, round(pi / 2, 3)]], odwiert=dict(x=ox, y=round(_zp, 3), z=-oy, zaloga=__import__('json').loads((TU / 'odwiert_zaloga.json').read_text()))); NAPISY = [('Odwiert', -154, 1316, 0, 9)]
