@@ -4,6 +4,8 @@ import sys, json, zlib, base64, numpy as np
 from pathlib import Path
 A = Path(sys.argv[1]); I = json.load(open(A / 'street.json')); S = json.load(open(A / 'street-mesh.json')); raw = np.frombuffer(zlib.decompress(base64.b64decode(S[0])), 'u1').copy()
 REG = [('plaster', 18, -26, 46, 20, (217, 207, 185), (250, 247, 238)), ('plaster', 18, -26, 46, 20, (207, 204, 194), (252, 250, 244))]      # ratusz: biały tynk jak na zdjęciach
+# kamienice i domy w centrum: jasne, ciepłe tynki ze zdjęć zamiast burych
+REG += [('plaster', -999, -999, 999, 999, a, b) for a, b in (((191, 168, 128), (229, 213, 178)), ((115, 101, 76), (181, 166, 137)), ((198, 191, 178), (236, 232, 222)), ((119, 115, 107), (186, 182, 173)), ((204, 159, 79), (233, 198, 128)), ((122, 96, 47), (184, 154, 98)), ((191, 108, 92), (214, 146, 122)), ((115, 65, 55), (166, 112, 94)), ((134, 172, 121), (184, 206, 164)), ((172, 153, 121), (214, 199, 170)))]
 n = 0
 for p in I['parts']:
     if p['mat'] not in {r[0] for r in REG}: continue
