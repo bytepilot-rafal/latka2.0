@@ -82,7 +82,9 @@ void main(void){ gS = 0.;`], [/vec2 dk = floor\(p\/6\.5\);[^;]*;[^;]*;/, 'vec4 k
   para: [['outC(fog(vK.rgb+vec3(.02,.02,.03),vP)); gl_FragColor.a = al;', 'outC(fog(vec3(1.05,1.10,1.16),vP)); gl_FragColor.a = al*.28;']],
   krop: [['vec3 b = vec3(.24,.25,.30);', 'vec3 b = envDiff(vP,vec3(0.,1.,0.))*.55+SLK*.22;'], ['b = b*.42+vec3(.05,.05,.055);', 'b = vec3(.62,.58,.50)*(b*.6+.25);']],
   wst: [['if (uRodz<.5){', 'if (uRodz<.5&&vP.y>.4) discard; if (uRodz<.5){'], ['c = vec3(.006,.006,.007);', 'c = vec3(.030,.030,.032); a *= .8;']],
-  cien: [['uMoc*smoothstep(1.,.45,d)', 'uMoc*.62*smoothstep(1.,.45,d)']] };
+  cien: [['uMoc*smoothstep(1.,.45,d)', 'uMoc*.62*smoothstep(1.,.45,d)']] ,
+  odlamki: [[/vec3 L = vS[^\n]*\/\/NOC/, 'vec3 L = dzL(vP,envDiff(vP,n)*.8,n,n);']],
+  falaKil: [[/vec3 pc_ = [^\n]*\/\/NOC/, 'float sS = slonce(vP,vec3(0.,1.,0.)); vec3 E_ = envDiff(vP,vec3(0.,1.,0.))*.75+SLK*sS*.55; c = E_*vec3(.020,.042,.036)*(1.-F)+mix(env(vP,r,.05),niebo(r),smoothstep(.10,.30,r.y))*F+SLK*sS*pow(max(dot(n,normalize(SLO+v)),0.),140.)*.45; vec3 pc_ = E_*.9;']] };
 // ogród przy Pogodnej 5: słońce i niebo zamiast latarń
 const OGR = { ogien: '', bryla: '  float slP = slonce(vP,normalize(vN)*sign(dot(vN,v))); vec3 L = (envDiff(vP,n)*.92+vec3(.27,.32,.38))*ao*(1.+.35*(n.y-.5))+SLK*max(dot(n,SLO),0.)*slP; bl = SLK*slP*pow(max(dot(n,normalize(SLO+v)),0.),60.)*.35+vec3(0.)*uOg.w;',
   lisc: '  float slP = slonce(vP,vec3(0.)), nl = dot(n,SLO), pod = pow(max(dot(-v,SLO),0.),4.); vec3 L = (envDiff(vP,normalize(n+vec3(0.,.7,0.)))*.80+vec3(.24,.30,.32))*ao*(.75+.35*n.y)+SLK*slP*(.22+.66*max(nl,0.)); tl = vec3(.95,1.25,.38)*SLK*slP*(.30*max(-nl,0.)+.45*pod); bl = SLK*slP*pow(max(dot(n,normalize(SLO+v)),0.),14.)*.6;' };

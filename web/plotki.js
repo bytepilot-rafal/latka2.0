@@ -1,7 +1,7 @@
 // Ogrodzenia do przejechania. W mieście płoty rozpadają się na deski (ruchome.js), a tu motor dostaje przejazd nad niską podmurówką; na Pogodnej siatka płotów jest gęściej dzielona, żeby mogła się zginać.
 /** dzieli czworokąty na kawałki do 42 cm, żeby gięły się tylko tam, gdzie przejeżdża motor. tab: [[tablica, składowe]…], pierwsza to położenie; co(x, z) dostaje każdy nowy wierzchołek */
-export function podziel(tab, n, co) { const pos = tab[0][0], wy = tab.map(() => []), P = (i, j) => pos[i * 3 + j]; let m = 0;
-  for (let i = 0; i < n; i += 4) { const d = (a, b) => Math.hypot(P(i + a, 0) - P(i + b, 0), P(i + a, 1) - P(i + b, 1), P(i + a, 2) - P(i + b, 2)), ile = (a, b) => Math.min(24, Math.max(1, Math.ceil(Math.max(a, b) / .42))), nu = ile(d(0, 1), d(3, 2)), nv = ile(d(1, 2), d(0, 3));
+export function podziel(tab, n, co, ds = .42) { const pos = tab[0][0], wy = tab.map(() => []), P = (i, j) => pos[i * 3 + j]; let m = 0;
+  for (let i = 0; i < n; i += 4) { const d = (a, b) => Math.hypot(P(i + a, 0) - P(i + b, 0), P(i + a, 1) - P(i + b, 1), P(i + a, 2) - P(i + b, 2)), ile = (a, b) => Math.min(24, Math.max(1, Math.ceil(Math.max(a, b) / ds))), nu = ile(d(0, 1), d(3, 2)), nv = ile(d(1, 2), d(0, 3));
     for (let v = 0; v < nv; v++) for (let u = 0; u < nu; u++) for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const s = (u + a) / nu, t = (v + b) / nv; tab.forEach(([A, k], q) => { for (let j = 0; j < k; j++) wy[q].push((A[i * k + j] * (1 - s) + A[(i + 1) * k + j] * s) * (1 - t) + (A[(i + 3) * k + j] * (1 - s) + A[(i + 2) * k + j] * s) * t); }); co?.(wy[0][m * 3], wy[0][m * 3 + 2]); m++; } }
   return [m, wy]; }
 /** przebieg ogrodzeń: [wysokość, podmurówka, x, y, x, y, …] w metrach mapy */

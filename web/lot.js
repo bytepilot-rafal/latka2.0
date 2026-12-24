@@ -19,7 +19,7 @@ export function lot(G) {
   const przeszk = (x, z) => { const m = maska(x, z); if (m === 2) return 0; if (m === 3) return 32; const g = grunt(x, z); if (m === 1) return Math.max(g + 3, DA.wys(x, z)); return stale(x, z) ? g + 10 : g; };
   const pierwszenstwo = (x, z, f, r, sz = 2.6) => { const bx = -f[1], bz = f[0]; let h = -9; for (const b of [-sz, 0, sz]) h = Math.max(h, przeszk(x + f[0] * r + bx * b, z + f[1] * r + bz * b)); return h; };
 
-  function start() { L.on = true; L.st = 'ust'; L.t = 0; L.w = 1; uz = { x: FIZ.x, z: FIZ.z, hd: FIZ.hd, y: ZAW.Y }; L.os = kat(-FIZ.hd) < -.05 ? -1 : 1; L.x = FIZ.x; L.z = FIZ.z; L.y = ZAW.Y; L.hd = FIZ.hd; L.th = L.ph = L.V = L.ga = L.thr = 0; L.cel = 0; kh = FIZ.hd; kamA = orb = 0; OB.zeruj(); D = null; ZB.pkt(300, 'Pas startowy', 0); document.body.classList.add('lot'); G.puscTurbo(); }
+  function start() { L.on = true; L.kr = 0; L.prz = 0; L.st = 'ust'; L.t = 0; L.w = 1; uz = { x: FIZ.x, z: FIZ.z, hd: FIZ.hd, y: ZAW.Y }; L.os = kat(-FIZ.hd) < -.05 ? -1 : 1; L.x = FIZ.x; L.z = FIZ.z; L.y = ZAW.Y; L.hd = FIZ.hd; L.th = L.ph = L.V = L.ga = L.thr = 0; L.cel = 0; kh = FIZ.hd; kamA = orb = 0; OB.zeruj(); D = null; ZB.pkt(300, 'Pas startowy', 0); document.body.classList.add('lot'); G.puscTurbo(); }
   function koniec() { L.on = false; L.st = ''; L.cel = 0; L.kino = 0; L.dop = L.zap = L.pet = 0; document.body.classList.remove('lot'); LB.classList.remove('on'); $('best').textContent = ''; }
   function zeruj() { if (L.on) koniec(); L.w = 0; L.gora.set(0, 1, 0); OD?.reset(); zakaz = 0; naP = 0; }
 
@@ -73,11 +73,14 @@ export function lot(G) {
       let st = cl(s, -1, 1); const [mm, cx, cz] = nadMapa(L.x, L.z), f = [Math.sin(L.hd), -Math.cos(L.hd)];
       if (mm > -60) { const k = cl((mm + 60) / 80), c = kat(Math.atan2(cx - L.x, -(cz - L.z)) - L.hd); if (Math.abs(c) > .5) st = cl(st * (1 - k) + Math.sign(c) * k * 1.1, -1, 1); if (mm > 0 && Math.abs(c) > .5) { pd = Math.max(pd, .5); L.dop *= .9; } if (mm > 0 && t_ - ost > 6) { ost = t_; ZB.powiedz?.('Koniec mapy, samolot zawraca'); } }
       // przechył: przy małej prędkości lotki działają leniwie; lekkie podmuchy
-      const V = L.V, pr = V / VS, lotki = cl(pr / 2, .35, 1.2), po = L.ph; L.ph = wyg(L.ph, st * 1.24 + Math.sin(t_ * 1.7) * Math.sin(t_ * .63) * .025, 2.9 * lotki, dt); L.ph = po + cl(L.ph - po, -2.6 * dt, 2.6 * dt);
+      const V = L.V, pr = V / VS, lotki = cl(pr / 2, .35, 1.2), po = L.ph; L.ph = wyg(L.ph, st * 1.24 + (L.kr ? L.kr * .9 : podmuch(dt, nad)), 2.9 * lotki, dt); L.ph = po + cl(L.ph - po, -2.6 * dt, 2.6 * dt);
       // przeciążenie: puszczony drążek utrzymuje tor, ściągnięty daje do 3,5 g więcej, a skrzydło nie da więcej niż (V/Vs)²
       const nmax = Math.min(6.5, pr * pr), cp = Math.cos(L.ph); let n = Math.cos(L.ga) / Math.max(cp, .3) + pd * (pd > 0 ? 3.2 : 2.2); const przec = n > nmax; n = cl(n, -1.5, nmax); L.n = n;
       const kLot = nad < 5 ? .6 : 1, opor = .0034 * V * V * (S ? 1.9 : 1) + 1060 * n * n * kLot / Math.max(V * V, 200); L.V = Math.max(6, V + (14 * Math.min(L.thr, mm > 0 ? .45 : 1) + (T && mm < 0 ? 14 : 0) - opor - GR * Math.sin(L.ga)) * dt);
       L.ga = cl(L.ga + GR / Math.max(V, 12) * (n * cp - Math.cos(L.ga)) * dt, -1.1, 1.0); if (G.touch && Math.abs(pd) < .04) L.ga = wyg(L.ga, 0, .45, dt); { const g = cl((PULAP - L.y) / 45, -.35, 1); if (L.ga > g) L.ga = wyg(L.ga, g, 3, dt); } L.hd += GR * n * Math.sin(L.ph) / (Math.max(V, 12) * Math.max(.4, Math.cos(L.ga))) * dt;
+      L.ga += pdW * .010 * dt * cl(nad / 20);
+      // zbyt długo ciągnięty przy małej prędkości wali się na skrzydło i sam nabiera prędkości
+      if (!L.kr && L.prz > 1.1 && nad > 34) { L.kr = st < -.1 ? -1 : st > .1 ? 1 : Math.random() < .5 ? -1 : 1; L.krT = 0; G.wstrzas(.6); szumy(500, 140, .6, .45, 1); ZB.powiedz?.('Przeciągnięcie! Opuść nos i dodaj gazu', 2.5); } if (L.kr) { L.krT += dt; L.ga = wyg(L.ga, -.65, 1.8, dt); L.V += 6 * dt; if (L.V > VS * 1.35 && L.krT > .8 || nad < 24 || L.krT > 3.5) { L.kr = 0; L.prz = 0; L.V = Math.max(L.V, VS * 1.25); } }
       if (przec && pr < 1.12) { L.prz += dt; G.wstrzas(.25); if (L.prz > .35 && t_ - ostP > 4) { ostP = t_; ZB.powiedz?.('Za wolno! Dodaj gazu i opuść nos', 2); ton('square', 620, 600, .03, .5); } } else L.prz = 0;
       // ratunek przed budynkami: gdy tor kończy się w dachu albo drzewie, samolot sam podrywa nos
       let pilne = 0; for (const u of [0, .25, .5, .8, 1.2, 1.7]) { const r = 3 + L.V * u, X = L.x + f[0] * r, Z = L.z + f[1] * r, h = pierwszenstwo(L.x, L.z, f, r, ladow ? 1.2 : 2.6), gr = maska(X, Z) === 2 ? 0 : grunt(X, Z); if (h > gr + 1.5) pilne = Math.max(pilne, Math.atan((h + 3 - L.y) / Math.max(r, 6))); else if (!ladow && !wo) pilne = Math.max(pilne, Math.atan((gr + 1.2 - L.y) / Math.max(r, 6))); }
@@ -95,7 +98,9 @@ export function lot(G) {
     FIZ.x = L.x; FIZ.z = L.z; FIZ.hd = L.hd; FIZ.v = L.V; FIZ.vx = Math.sin(L.hd) * L.V; FIZ.vz = -Math.cos(L.hd) * L.V; FIZ.ax = FIZ.ay = 0; L.kino = 0;
     qr.setFromEulerAngles(0, -L.hd * 57.2958, 0); q0.setFromEulerAngles(L.th * 57.2958, 0, 0); qr.mul(q0); q0.setFromEulerAngles(0, 0, -L.ph * 57.2958 - (L.becz ? gl(L.becz) * 360 * L.bs : 0)); qr.mul(q0); qs.copy(qr); qr.transformVector(P_.set(0, 0, -1), L.F); qr.transformVector(P_.set(0, 1, 0), L.N); L.c.set(L.x, L.y, L.z);
     return { x: L.x, y: L.y, z: L.z, fx: Math.sin(L.hd), fz: -Math.cos(L.hd), up: Math.tan(cl(L.th, -1.1, 1.1)), bok: 0, k: 0, hw: 4, M: L }; }
-  let t_ = 0, smT = 0;
+  let t_ = 0, smT = 0, pdW = 0, pdR = 0, pdT = 6;
+  /** podmuchy: ciężki odrzutowiec czuje je słabiej niż Cessna; zwraca przechył */
+  function podmuch(dt, nad) { const m = (.25 + .6 * G.wiatr()) * cl(nad / 16, .2, 1), s = Math.sqrt(dt), n = () => Math.random() + Math.random() + Math.random() - 1.5; pdW += -pdW * .9 * dt + n() * 2.6 * m * s; pdR += -pdR * 1.8 * dt + n() * .13 * m * s; if ((pdT -= dt) < 0) { pdT = 7 + Math.random() * 10; if (nad > 8) { pdR += (Math.random() < .5 ? -1 : 1) * .10 * m; pdW += (Math.random() - .5) * 7 * m; G.wstrzas(.18 * m); } } return pdR; }
   /** nisko nad wodą dysze i skrzydła zrywają pióropusz, nad ulicą kurz i mgłę */
   function smuga(nad, f, dt) { smT -= dt; if (nad > 7 || smT > 0) return; smT = .03; const wo = maska(L.x, L.z) === 2, y = wo ? .05 : grunt(L.x, L.z) + .1, m = 1 - nad / 7; for (const b of [-1.3, 0, 1.3]) ZY.chlap([L.x - f[0] * 3 - f[1] * b, y, L.z - f[1] * 3 + f[0] * b], [f[0] * L.V * .25 - f[1] * b * 2 * m, (wo ? 4.5 : 1.6) * m + Math.random(), f[1] * L.V * .25 + f[0] * b * 2 * m], .5 + Math.random() * .5, wo ? .10 + Math.random() * .16 : .16, 0); }
   const obrot = q => { if (L.on) q.copy(qs); return q; };

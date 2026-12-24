@@ -60,6 +60,7 @@ void main(void){ vR = aR; vec4 p = matrix_model*vec4(aPosition,1.); vP = p.xyz; 
 // ruchome części: przekształcenie obiektu w teksturze uDyn (kolumna = numer): 0 oś i rodzaj, 1 obrót albo kierunek i kąt zgięcia, 2 przesunięcie i jasność
 const DYN_ = glow => VS.replace('uniform mat4 matrix_model;', 'attribute float aI; uniform highp sampler2D uDyn; vec3 obr(vec4 q, vec3 v){ return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v); }\nuniform mat4 matrix_model;').replace('vP = p.xyz; vN = aNormal;', `int k = int(aI+.5); vec4 a = texelFetch(uDyn,ivec2(k,0),0), b = texelFetch(uDyn,ivec2(k,1),0), c = texelFetch(uDyn,ivec2(k,2),0); vec3 nn = aNormal;
   if (a.w<.5) { p.xyz = a.xyz+c.xyz+obr(b,p.xyz-a.xyz); nn = obr(b,nn); }
+  else if (a.w>1.5) { float h = max(p.y-a.y,0.); vec2 d = p.xz-b.xy; float l = length(b.zw), th = l*exp(-dot(d,d)*.34); if (th>.002) { vec2 os = b.zw/l; float s = sin(th), c_ = cos(th); vec4 q = vec4(vec3(os.y,0.,-os.x)*sin(th*.5),cos(th*.5)); nn = obr(q,nn); p.xz += os*h*s; p.y -= h*(1.-c_); } } // siatka i pręty: ukłon od miejsca trafienia
   else if (b.w!=0.) { float h = p.y-a.y, t = b.w*smoothstep(.46,.80,h)+b.w*.12*smoothstep(1.,4.5,h); vec3 os = vec3(b.z,0.,-b.x); vec4 q = vec4(os*sin(t*.5),cos(t*.5)); vec3 o = a.xyz+vec3(0.,.62,0.); p.xyz = o+obr(q,p.xyz-o); nn = obr(q,nn); }
   vP = p.xyz; vN = nn;`).replace('vC = aColor*2.;', glow ? 'vC = aColor*2.; vC.rgb *= sqrt(c.w);' : 'vC = aColor*2.;');
 export const VSD = DYN_(false), VSDG = DYN_(true);

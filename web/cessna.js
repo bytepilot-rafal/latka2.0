@@ -3,9 +3,11 @@
 // Nos w -Z, koła na y = 0. Teraz stoi, ale wszystko, co w prawdziwym samolocie się rusza, ma węzeł w `czesc` i oś w `osie`.
 const N3 = v => `vec3(${v.map(x => x.toFixed(4)).join(',')})`;
 const KV = (n, m, s_, h_) => /* glsl */`
-attribute vec3 aPosition; attribute vec3 aNormal; attribute vec4 aColor; attribute float aI; uniform mat4 matrix_model; uniform mat4 matrix_viewProjection; uniform vec4 uKosc[${n * 3}]; uniform float uSmig;
+attribute vec3 aPosition; attribute vec3 aNormal; attribute vec4 aColor; attribute float aI; uniform mat4 matrix_model; uniform mat4 matrix_viewProjection; uniform vec4 uKosc[${n * 3}]; uniform float uSmig; uniform vec3 uGnie;
 varying vec3 vP; varying vec3 vN; varying vec3 vO; varying vec3 vNo; varying vec4 vC; varying vec3 vLa;
 void main(void){ int k = int(aI+.5)*3; vec4 o = vec4(aPosition,1.), m = vec4(aNormal,0.); if (uSmig>0.&&k==${s_*3}) { vec2 d = aPosition.xy-vec2(${h_[0].toFixed(4)},${h_[1].toFixed(4)}); float r = length(d); o.xy -= d*uSmig*step(.17,r)*(1.-.12/max(r,.12)); } vO = vec3(dot(uKosc[k],o),dot(uKosc[k+1],o),dot(uKosc[k+2],o)); vNo = vec3(dot(uKosc[k],m),dot(uKosc[k+1],m),dot(uKosc[k+2],m));
+  if (uGnie.x>0.&&k==${s_*3}) { vec2 d = vO.xy-vec2(${h_[0].toFixed(4)},${h_[1].toFixed(4)}); float r = max(length(d)-.22,0.); vO.z += uGnie.x*r*r*1.15*(1.+.35*sin(atan(d.y,d.x))); vO.xy -= d*uGnie.x*r*.16; } // łopaty wygięte od uderzenia w ziemię
+  { float s = vO.x<0.?uGnie.y:uGnie.z, r = max(abs(vO.x)-3.3,0.); if (s>0.&&vO.y>1.5) { float g = r*r*.115*s; vO.y += g+.035*s*sin(vO.x*11.+vO.z*3.)*smoothstep(0.,1.2,r); vO.x -= sign(vO.x)*g*.32; vNo = normalize(vNo+vec3(-sign(vO.x)*r*.24*s*vNo.y+.25*s*sin(vO.x*17.)*smoothstep(.4,1.4,r),0.,0.)); } } // skrzydło podgięte od zaczepienia końcówką
   vec4 p = matrix_model*vec4(vO,1.); vP = p.xyz; vN = mat3(matrix_model)*vNo; vLa = mat3(matrix_model)*(${N3(m.lampka)}-vO); vC = aColor; gl_Position = matrix_viewProjection*p; }`;
 // światło: najbliższe latarnie jako punkty, własne światła samolotu w jego układzie
 const SWI = m => /* glsl */`
@@ -131,6 +133,7 @@ export function cessna(ctx) {
   const mK = mat('ces_krag', `attribute vec3 aPosition; uniform mat4 matrix_model; uniform mat4 matrix_viewProjection; varying vec2 vU; varying vec3 vP; void main(void){ vU = aPosition.xy; vec4 p = matrix_model*vec4(aPosition,1.); vP = p.xyz; gl_Position = matrix_viewProjection*p; }`, `precision highp float; varying vec2 vU; varying vec3 vP; uniform float uMoc; uniform float uTime; uniform vec3 uE0; void main(void){ float r = length(vU), a = atan(vU.y,vU.x); float l = .5+.5*cos(2.*(a+uTime*9.3)), m = .5+.5*cos(2.*(a-uTime*3.1)); float s = smoothstep(.14,.24,r)*smoothstep(1.,.985,r); float k = mix(.13,.05,r)*(.45+.9*pow(l,6.)+.5*pow(m,10.)); vec3 c = vec3(.012)+uE0*.10+vec3(.10)*smoothstep(.90,.93,r)*smoothstep(.985,.965,r); gl_FragColor = vec4(c,clamp((k+.05*smoothstep(.90,.93,r))*s*uMoc,0.,1.)); }`, { aPosition: pc.SEMANTIC_POSITION }, { uMoc: 0, uE0: [.12, .125, .18] }, PRZ), eK = add(e, krm, mK, [warstwaFx], false); eK.name = 'krag'; { const o = info.pivots.smiglo; eK.setLocalPosition(o[0], o[1], o[2]); eK.setLocalScale(.965, .965, 1); eK.enabled = false; }
   const api = { latam: false }; let smg = -1; function smiglo(k) { if (k === smg) return; smg = k; ust1('uSmig', k > .5 ? 1 : 0); mK.setParameter('uMoc', k); eK.enabled = k > .02; }
   function teren(q) { ({ grunt, maska, lampy, najblizej } = q); ox = 1e9; }
+  const zegnij = (s, l, p) => ust1('uGnie', [s, l, p]); zegnij(0, 0, 0);
   smiglo(0); ust1('uSwi', [0, 0, 0, 0]); ust1('uKab', [0, 0]); szkielet(); wskazania(); app.root.addChild(e);
-  return Object.assign(api, { e, krok, postaw, smiglo, teren, naZiemie, czesc, osie: info.osie, obroc, zegary, wskazania, swiatla: sw, rys, materialy: M, miejsca: m0 });
+  return Object.assign(api, { e, krok, postaw, smiglo, zegnij, teren, naZiemie, czesc, osie: info.osie, obroc, zegary, wskazania, swiatla: sw, rys, materialy: M, miejsca: m0 });
 }
