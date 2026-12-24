@@ -129,7 +129,7 @@ if '--mapka' in sys.argv or '--geom' not in sys.argv: exec(open(Path(__file__).p
 if '--podglad' in sys.argv:      # szybkie obrazki z podanych miejsc: --podglad "x,y,h,lx,ly,lh,ogniskowa;..."
     sc.render.threads_mode = 'FIXED'; sc.render.threads = arg('--watki', 2); sc.view_settings.exposure = 1.6
     for k, v in enumerate(arg('--podglad', '').split(';')): x, y, h, lx, ly, lh, f_ = map(float, v.split(',')); cam(y, x, g1(x, y) + h, (lx, ly, g1(lx, ly) + lh), f_); render(WORK / f'pod{k}.png', 640, 360, 20)
-if '--geom' in sys.argv: np.savez(WORK / 'geom.npz', co=co, mi=mi, wyd=WYD); sys.exit()
+if '--geom' in sys.argv: np.savez(WORK / 'geom.npz', co=co, mi=mi, wyd=WYD, col=col, n=nrm, uv=uv0); sys.exit()
 # ================= wypalanie =================
 import gc; Q.clear(); globals().update({k: None for k in ('co', 'CEN', 'kz', 'blob', 'pak', 'buf', 'b', 'ZX', 'ZY_', 'zd_', 'hdr') if k in globals()}); gc.collect()      # geometria siedzi już w Blenderze
 sc.render.threads_mode = 'FIXED'; sc.render.threads = arg('--watki', 2)

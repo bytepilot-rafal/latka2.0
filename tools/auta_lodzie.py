@@ -17,7 +17,7 @@ def przestaw(L, T, iy, zn):
 S = wcz('street.json'); L = S['zycie']['obiekty']; n = przestaw(L, MIASTO, 1, 1); przed = len(L)
 S['zycie']['obiekty'] = [o for o in L if not (o['t'] in AUTO and any(math.hypot(o['p'][0] - x, o['p'][1] - y) < .1 for x, y in ZNIKA))]; print('miasto: łódki', n, 'auta usunięte', przed - len(S['zycie']['obiekty'])); zap('street.json', S)
 Z = wcz('zatoka.json'); print('zatoka: łódki', przestaw(Z['obiekty'], ZATOKA, 2, -1)); zap('zatoka.json', Z)
-P = wcz('pogodna.json'); przed = len(P['obiekty']); P['obiekty'] = [o for o in P['obiekty'] if not (o['t'] in AUTO and -o['p'][2] > 1190 and o['p'][0] < -215)]; print('Pogodna: auta usunięte', przed - len(P['obiekty'])); zap('pogodna.json', P)
+P = wcz('pogodna.json'); przed = len(P['obiekty']); P['obiekty'] = [o for o in P['obiekty'] if not (o['t'] in AUTO and -o['p'][2] > 1190 and o['p'][0] < -215)]; P['brama2'] = dict(a=[-315.504, 1245.780], b=[-317.956, 1246.647]); print('Pogodna: auta usunięte', przed - len(P['obiekty'])); zap('pogodna.json', P)
 R = wcz('ruch.json'); przed = len(R['e']); R['e'] = [e for e in R['e'] if e['n'] not in ('Pogodna', 'Wiosenna', 'Słoneczna')]      # całe osiedle bez ruchu: Wiosenna odchodzi tylko od Pogodnej, a Słoneczna to ślepa uliczka tuż za domami
 for e in R['e']:
     if e['n'] in ('Brukowa', 'Piaskowa', 'Niska', 'Wąska'): e['m'] = 1      # okolica plaży: najwyżej jedno auto naraz
