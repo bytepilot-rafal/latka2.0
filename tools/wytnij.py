@@ -3,9 +3,10 @@ Użycie: python wytnij.py <web/assets> <sektor> <nakładka> x0 y0 x1 y1 [--droga
 import sys, json, zlib, base64, numpy as np, shapely
 from pathlib import Path
 from shapely.geometry import LineString
-A, N, NAK = Path(sys.argv[1]), sys.argv[2], sys.argv[3]; X0, Y0, X1, Y1 = map(float, sys.argv[4:8]); I = json.load(open(A / f'{N}.json')); S = json.load(open(A / f'{N}-siatka.json')); raw = np.frombuffer(zlib.decompress(base64.b64decode(S[0])), 'u1')
+A, N, NAK = Path(sys.argv[1]), sys.argv[2], sys.argv[3]; X0, Y0, X1, Y1 = map(float, sys.argv[4:8]); MIA = N == 'miasto'; PI, PS = (A / 'street.json', A / 'street-mesh.json') if MIA else (A / f'{N}.json', A / f'{N}-siatka.json'); I = json.load(open(PI)); S = json.load(open(PS));      # miasto: tylko siatka, teren gry zostaje
+raw = np.frombuffer(zlib.decompress(base64.b64decode(S[0])), 'u1')
 if NAK in I.get('wyciete', []): print('już wycięte'); sys.exit()
-t = I['teren']; nx, ny = t['nx'], t['ny']; gr = np.frombuffer(zlib.decompress(base64.b64decode(I['grunt'])), 'u1').copy(); n = nx * ny; H = (np.cumsum((gr[:n].astype(int) + (gr[n:2 * n].astype(int) << 8)).reshape(ny, nx), 1) & 65535) / 200 - 5
+t = I['teren']; nx, ny = t['nx'], t['ny']; gr = np.frombuffer(zlib.decompress(base64.b64decode(json.load(open(A / 'teren.json'))[0] if MIA else I['grunt'])), 'u1').copy(); n = nx * ny; H = (np.cumsum((gr[:n].astype(int) + (gr[n:2 * n].astype(int) << 8)).reshape(ny, nx), 1) & 65535) / 200 - 5
 from scipy.ndimage import map_coordinates
 wys = lambda x, y: map_coordinates(H, [(np.asarray(y) - t['y']) / 2, (np.asarray(x) - t['x']) / 2], order=1, mode='nearest')
 def u16(a): lo = a.min(0); sk = np.maximum(a.max(0) - lo, 1e-6) / 65535; v = np.round((a - lo) / sk).astype('<u2'); d = np.diff(v, axis=0, prepend=np.zeros((1, v.shape[1]), '<u2')).astype('<u2'); b = d.T.copy().view('u1').reshape(v.shape[1], -1, 2); return [round(float(x), 7) for x in lo], [float('%.7g' % x) for x in sk], b.transpose(0, 2, 1).tobytes()
@@ -27,7 +28,7 @@ for p in I['parts']:
         px, py = P['p'][..., 0].copy(), -P['p'][..., 2]; wew = (px > X0) & (px < X1) & (py > Y0) & (py < Y1); dd = np.stack([px - X0, X1 - px, py - Y0, Y1 - py], -1); kt = dd.argmin(-1); qx, qy = px.copy(), py.copy(); sn = wew
         for j, (os, v) in enumerate(((0, X0), (0, X1), (1, Y0), (1, Y1))): z = sn & (kt == j); (qx if os == 0 else qy)[z] = v
         g = lambda a: np.stack([a[:-1, :-1], a[:-1, 1:], a[1:, 1:], a[1:, :-1]], 2).reshape(r * r, 4, -1); ob = lambda a: g(a[..., None])[..., 0]; wn = ob(wew.astype(float)).all(1); K = ~wn; h0 = wys(px, py)
-        if p['mat'] in ('grass', 'asphalt', 'paving', 'piach', 'cobble'): P['p'][..., 1] = np.where(wew, wys(qx, qy) + (P['p'][..., 1] - h0), P['p'][..., 1])
+        if not MIA and p['mat'] in ('grass', 'asphalt', 'paving', 'piach', 'cobble'): P['p'][..., 1] = np.where(wew, wys(qx, qy) + (P['p'][..., 1] - h0), P['p'][..., 1])
         P['p'][..., 0], P['p'][..., 2] = qx, -qy
         for nm in O: CZ[nm].append(g(P[nm])[K])
         ile[1] += int(K.sum())
@@ -43,4 +44,5 @@ for k, a in enumerate(sys.argv):      # przejazd przez teren, który w tym sekto
 gr[2 * n + W * L:] = np.packbits(B, axis=None, bitorder='little')[:len(Z)]
 if 'lampy' in I: I['lampy'] = [l for l in I['lampy'] if not (X0 < l[0] < X1 and Y0 < -l[2] < Y1)]
 if I.get('obiekty'): I['obiekty'] = [o for o in I['obiekty'] if not (X0 < o['p'][0] < X1 and Y0 < -o['p'][2] < Y1)]
-I['grunt'] = base64.b64encode(zlib.compress(gr.tobytes(), 9)).decode(); I.setdefault('wyciete', []).append(NAK); S[0] = base64.b64encode(zlib.compress(b''.join(buf), 9)).decode(); json.dump(S, open(A / f'{N}-siatka.json', 'w')); json.dump(I, open(A / f'{N}.json', 'w'), separators=(',', ':')); print(N, '-', NAK, 'usunięte ściany', ile[0], 'dodane na styku', ile[1])
+if not MIA: I['grunt'] = base64.b64encode(zlib.compress(gr.tobytes(), 9)).decode()
+I.setdefault('wyciete', []).append(NAK); S[0] = base64.b64encode(zlib.compress(b''.join(buf), 9)).decode(); json.dump(S, open(PS, 'w')); json.dump(I, open(PI, 'w'), separators=(',', ':')); print(N, '-', NAK, 'usunięte ściany', ile[0], 'dodane na styku', ile[1])

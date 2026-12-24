@@ -33,7 +33,7 @@ def wezly(P, w, r0, r1):
 def jest(C, t): return (abs(C[:, 0, :3] * 127.5 - np.array(t) * 127.5) < .8).all(1)
 if __name__ == '__main__':
     WY = {}
-    for naz in ('miasto', 'pogodna', 'narvil', 'zatoka', 'odwiert', *[q for q in ('marina', 'retmanska', 'szkola', 'zakupy', 'lotnisko') if (A / f'{q}-siatka.json').exists()]):
+    for naz in ('miasto', 'pogodna', 'narvil', 'zatoka', 'odwiert', *[q for q in ('marina', 'retmanska', 'szkola', 'lotnisko', 'wlad', 'netto', 'warszawska') if (A / f'{q}-siatka.json').exists()]):
         W = wczytaj(naz); me = [w for w in W if w['mat'] == 'metal']; C = np.concatenate([w['C'] for w in me]); P = np.concatenate([w['P'] for w in me]); I_ = np.concatenate([np.stack([np.full(len(w['P']), w['i']), np.arange(len(w['P']))], 1) for w in me]); D = []
         for t in TINT[:3]:
             m = jest(C, t); L = wezly(P[m], None, .03, .7) if m.any() else []
