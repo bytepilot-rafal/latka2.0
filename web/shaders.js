@@ -21,12 +21,20 @@ vec3 envTap(sampler2D s, vec3 d, int k, float pad){
 vec3 envDir(vec3 p, vec3 d, int k){ vec4 C = uSon[k], D = uSonD[k]; vec3 f = vec3(D.x,0.,D.y), rt = vec3(-D.y,0.,D.x), q = p-C.xyz; vec3 pl = vec3(dot(q,rt),q.y,dot(q,f)), dl = vec3(dot(d,rt),d.y,dot(d,f));
   vec3 b = (vec3(dl.x>0.?max(D.w,pl.x+.5):min(-C.w,pl.x-.5), d.y>0.?max(15.,pl.y+4.):min(-1.6,pl.y-.05), pl.z+sign(dl.z)*32.)-pl)/(dl+vec3(1e-5)); float t = min(max(b.x,.2),min(max(b.y,.2),max(b.z,.2))); return normalize(q+d*t); }
 void sonda(out int k, out float w){ k = 0; for (int i=1;i<NSON-1;i++) if (gS>uSonS[i]) k = i; w = clamp((gS-uSonS[k])/(uSonS[k+1]-uSonS[k]),0.,1.); }
+#ifdef ZYWE
+uniform mediump samplerCube uEnvZ; uniform vec4 uEnvZc[6]; // ulica fotografowana na żywo wokół motoru; każda ściana pamięta, skąd ją zrobiono
+vec4 zywe(vec3 p, vec3 d, float r){ vec3 a = abs(d); int f = a.x>=a.y&&a.x>=a.z?(d.x>0.?1:0):a.y>=a.z?(d.y>0.?2:3):(d.z>0.?4:5); vec4 C = uEnvZc[f]; vec3 q = p-C.xyz; float w = C.w*smoothstep(34.,15.,length(q)); if (w<=0.) return vec4(0.); float b = dot(q,d); vec3 e = q+d*(-b+sqrt(max(b*b-dot(q,q)+625.,0.))); return vec4(min(textureLod(uEnvZ,vec3(-e.x,e.yz),r*7.).rgb,vec3(9.)),w); }
+#endif
 vec3 env(vec3 p, vec3 d, float rough){
+  vec4 z_ = vec4(0.);
+#ifdef ZYWE
+  if (rough<.45) { z_ = zywe(p,d,rough); z_.a *= smoothstep(.45,.25,rough); if (z_.a>.995) return z_.rgb; }
+#endif
   int k; float w; sonda(k,w); vec3 d0 = envDir(p,d,k), d1 = envDir(p,d,k+1);
   vec3 b = mix(envTap(uEnvB,d0,k,.02),envTap(uEnvB,d1,k+1,.02),w);
   if (rough > .6) return b;
   vec3 s = mix(envTap(uEnvS,d0,k,.003),envTap(uEnvS,d1,k+1,.003),w);
-  return mix(s,b,smoothstep(.05,.6,rough)); }
+  return mix(mix(s,b,smoothstep(.05,.6,rough)),z_.rgb,z_.a); }
 vec3 envDiff(vec3 p, vec3 n){ int k; float w; sonda(k,w); return mix(envTap(uEnvB,n,k,.1),envTap(uEnvB,n,k+1,.1),w); }
 vec3 fog(vec3 c, vec3 p){
   vec3 v = p-view_position; float d = length(v); v /= d;
@@ -171,7 +179,9 @@ void main(void){
   c += head(vP,n,v,mix(30.,260.,water),alb*1.6,mix(.35,.5,water))+trikeGlow(vP,n,alb*1.7+.012);
   outC(fog(c,vP)); }`;
 export const GLASS = COMMON + VARY + /* glsl */`
-uniform sampler2D uRooms; uniform sampler2D uGl; uniform vec4 uStl[8]; uniform vec4 uStlW[8]; // wybite witryny: środek i pół szerokości; pół wysokości, miejsce trafienia, czas
+uniform sampler2D uRooms; uniform sampler2D uGl; uniform vec4 uStl[8]; uniform vec4 uStlW[8]; uniform sampler2D uSzy; uniform mat4 uSzyVP; uniform vec4 uSzyP;
+vec3 lustroSz(vec3 p, vec3 rn, vec3 n, vec3 c){ float w = uSzyP.w*step(abs(dot(p.xz,uSzyP.xy)+uSzyP.z),.05)*step(.98,dot(n.xz,uSzyP.xy)); if (w<=0.) return c; vec4 q = uSzyVP*vec4(p,1.); vec2 u = q.xy/q.w*.5+.5+(rn-n).xz*.35; return mix(c,min(texture2D(uSzy,vec2(u.x,u.y)).rgb,vec3(9.)),w); }
+ // wybite witryny: środek i pół szerokości; pół wysokości, miejsce trafienia, czas
 const vec2 AT = vec2(4.,3.);
 void main(void){
   gS = vR.x; vec3 n = normalize(vN); vec3 T = vec3(-n.z,0.,n.x); vec3 zy = vec3(dot(vP,T),vP.y,0.); float odl = length(vP-view_position); vec3 d = (vP-view_position)/odl; vec3 rd = vec3(dot(d,T),d.y,max(dot(d,-n),.02)); vec2 S = vLm; float shop = step(.5,vC.a); float dp = mix(3.0,3.2,shop);
@@ -196,7 +206,7 @@ void main(void){
   if (shop>.5) for (int i=0;i<8;i++) if (uStlW[i].w>.5){ vec3 q = vP-uStl[i].xyz; vec2 l = vec2(dot(q,T),q.y), H = vec2(uStl[i].w,uStlW[i].x); if (abs(l.x)<H.x+.02 && abs(l.y)<H.y+.02 && abs(dot(q,n))<.2){
       vec2 tr = vec2(uStlW[i].y,-H.y*.35), w = l-tr; float a = atan(w.y,w.x), r = length(w), sek = 15., ia = floor(a/6.2832*sek), fa = fract(a/6.2832*sek), hh = h11(ia+float(i)*17.); // promieniste pęknięcia od miejsca trafienia
       vec2 b = H-abs(l); float br = min(b.x,b.y), zab = .035+.30*pow(hh,1.6)*(1.-abs(fa-.5)*1.7)+.05*h11(ia*3.+7.); szklo = step(br,zab); ryski = szklo*(smoothstep(.03,.0,abs(br-zab))*.9+smoothstep(.05,.0,min(fa,1.-fa))*.35+smoothstep(.012,.0,abs(br-zab*.55))*.3); } }
-  c = szklo>.5 ? c*(1.-F)*(1.-drops*.4)+env(vP,reflect(d,rn),.05)*(F+drops*.15)+ryski*(vec3(.30,.36,.36)+env(vP,reflect(d,normalize(n+T*(ryski-.5))),.1)*.6) : c*1.12;
+  c = szklo>.5 ? c*(1.-F)*(1.-drops*.4)+lustroSz(vP,rn,n,env(vP,reflect(d,rn),.05))*(F+drops*.15)+ryski*(vec3(.30,.36,.36)+env(vP,reflect(d,normalize(n+T*(ryski-.5))),.1)*.6) : c*1.12;
   outC(fog(c,vP)); }`;
 export const SIGN = COMMON + VARY + /* glsl */`
 uniform sampler2D uTex;
