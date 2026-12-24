@@ -27,8 +27,8 @@ export function sektory(G) {
   for (const [n, brak] of [['grunt', 0], ['maska', 3], ['naw', 1], ['deski', false], ['stale', true], ['s', 0], ['krzak', 0], ['plot', 0], ['nazwa', '']]) Z[n] = (x, z) => { const s = gdzie(x, z); return s ? s[n](x, z) : brak; };
   Z.bit = (x, z, v) => { const s = gdzie(x, z); return s ? s.bit(x, z, v) : 1; }; Z.rysuj = (...a) => { for (const s of L) s.rysuj(...a); };
   Object.defineProperty(Z, 'dzwiekBramy', { set: f => { P.dzwiekBramy = f; }, get: () => P.dzwiekBramy });
-  let nr = 0, akt = null, otw = false; Z.krok = (dt, t, camP, x, z) => { if (!otw && P.gotowe && S.zatoka.gotowe) { otw = true; P.otworz(-216, 1400, -188, 1424); } const a = L.find(s => s.czynny(x, z, camP)) || null; if (a !== akt) { akt?.wlacz(false); a?.wlacz(true); akt = a; }
-    for (const s of L) { s.leci = Z.leci; if (s !== P && s.gotowe !== true && !s.pilne && L.some(q => q !== s && q.pilne && !q.gotowe)) continue; if (s === S.odwiert && !P.gotowe && !s.pilne) continue; s.krok(dt, t, camP, x, z); if (s.gotowe) s.pilne = false; }
+  let nr = 0, akt = null, otw = false; Z.krok = (dt, t, camP, x, z, hd) => { if (!otw && P.gotowe && S.zatoka.gotowe) { otw = true; P.otworz(-216, 1400, -188, 1424); } const a = L.find(s => s.czynny(x, z, camP)) || null; if (a !== akt) { akt?.wlacz(false); a?.wlacz(true); akt = a; }
+    for (const s of L) { s.leci = Z.leci; if (s !== P && s.gotowe !== true && !s.pilne && L.some(q => q !== s && q.pilne && !q.gotowe)) continue; if (s === S.odwiert && !P.gotowe && !s.pilne) continue; s.krok(dt, t, camP, x, z, hd); if (s.gotowe) s.pilne = false; }
     // telefon: miejsce, do którego jest ponad pół kilometra, oddaje pamięć
     if (G.touch && nr++ % 60 === 0) for (const s of [S.narvil, S.zatoka]) if (s.gotowe && !s.trzymaj && !s.wSekt(x, z) && (s === S.narvil ? z < -350 : -z < 100 || x < -126 && -z < 700)) s.zwolnij(); };
   /** tekst dla kogoś, kto dojeżdża do miejsca, które jeszcze się wczytuje */
