@@ -40,9 +40,14 @@ export function ruchome({ dev, info, set, grunt, twarde, huk, iskry, brzmi, mate
       if (o.ukr) continue; if (o.zl) { if (o.r.spi || o.r.v.lengthSq() < 9) { const u = o.r.uderz(x, z, hd, vx, vz); if (u > .4) { ruch.add(o); W.push({ o, u: u * .4, m: o.r.m * .5 }); } } continue; }
       // najbliższy punkt odcinka w układzie motoru
       const a = o.a, b = o.b, F_ = p => { const dx = p[0] - x, dz = p[2] - z; return [dx * f[0] + dz * f[1], -dx * f[1] + dz * f[0]]; }, A = F_(a), B = F_(b); let traf = null; for (let k = 0, n = Math.max(1, Math.ceil(o.L / .15)); k <= n; k++) { const t = k / n, l = A[0] + (B[0] - A[0]) * t, w = A[1] + (B[1] - A[1]) * t, g = o.r.pol[2] + .02, sz = l > .45 ? .22 : .62; if (l < 1.32 + g && l > -1.02 - g && Math.abs(w) < sz + g) { traf = [l, w, t]; break; } } if (!traf) continue;
-      const v = Math.hypot(vx, vz); if (v < .25) { W.push({ o, d: .02, nx: -f[0] * Math.sign(traf[0]), nz: -f[1] * Math.sign(traf[0]), stale: true, u: 0 }); continue; }
+      const v = Math.hypot(vx, vz), siatka = o.t === 'plot' && !o.m && material(o.n)?.mat === 'metal';
+      // położona siatka już nie trzyma: motor po niej przejeżdża i zawsze da się z niej wyjechać w przód i w tył
+      if (siatka && (o.gie || v < .25)) { if (v > 3) { gnij(o, x, z, vx, vz, v); W.push({ o, u: v * .3, m: .06, gie: true }); } continue; }
+      // płot, który dotyka motoru dłuższą chwilę bez rozpędu, w końcu puszcza zamiast go więzić
+      if (o.t === 'plot' && v < 1.1) { o.nap = (o.nap || 0) + 1; if (o.nap > 50) { o.nap = 0; zlam(o, vx * .5 + (Math.random() - .5), .7, vz * .5 + (Math.random() - .5)); W.push({ o, u: .4, m: .3, pierwszy: true }); continue; } }
+      if (v < .25) { W.push({ o, d: .02, nx: -f[0] * Math.sign(traf[0]), nz: -f[1] * Math.sign(traf[0]), stale: true, u: 0 }); continue; }
       const r = o.r, s = Math.sign(traf[1]) || (Math.random() < .5 ? 1 : -1), bx = -f[1] * s, bz = f[0] * s, k = clamp(v / 9, .25, 1.6), l = clamp(1.15 - r.m * .22, .55, 1.1), lu = .7 + Math.random() * .6; if (v < 1.1 && r.m > .5) { W.push({ o, d: .02, nx: -f[0] * Math.sign(traf[0]), nz: -f[1] * Math.sign(traf[0]), stale: true, u: v }); continue; }
-      if (o.t === 'plot' && !o.m && v < 14.5 && material(o.n)?.mat === 'metal') { const nowe = gnij(o, x + f[0] * traf[0] - f[1] * traf[1], z + f[1] * traf[0] + f[0] * traf[1], vx, vz, v); W.push({ o, u: v * .3, m: nowe ? 1.6 : .22, pierwszy: nowe, gie: true }); continue; }
+      if (siatka && v < 14.5) { const nowe = gnij(o, x + f[0] * traf[0] - f[1] * traf[1], z + f[1] * traf[0] + f[0] * traf[1], vx, vz, v); W.push({ o, u: v * .3, m: nowe ? 1.6 : .22, pierwszy: nowe, gie: true }); continue; }
       const ox_ = pekaj && !o.zl;
       zlam(o, vx * .66 * l * lu + bx * (.8 + v * .24) * lu, (.8 + v * .20) * lu, vz * .66 * l * lu + bz * (.8 + v * .24) * lu); r.w.set(vz * .34 + (Math.random() - .5) * k * 3, (traf[2] - .5) * -7 * k * (o.L > .5 ? 1 : 0) + (Math.random() - .5) * 3 * k, -vx * .34 + (Math.random() - .5) * k * 3); r.p.y += .03; const pk = ox_ && v > 4.2 && pekaj(o, material(o.n), vx, vz, v, traf[2], traf[1]); if (pk) { o.ukr = true; r.spi = true; ruch.delete(o); r.e.setLocalPosition(r.p); } W.push({ o, u: v * r.m, m: r.m, pierwszy: true, pek: pk }); }
     return W; }

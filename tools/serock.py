@@ -543,7 +543,7 @@ def klomb(x0, x1, y0, y1):
     box('grass', x0 + .1, x1 - .1, y0 + .1, y1 - .1, zz, zz + .34, (.42, .5, .25), 'd', dens=.4)
     for a in np.arange(x0 + .4, x1, .8):
         for b in np.arange(y0 + .4, y1, .8): listki(a - .4, a + .4, b - .4, b + .4, zz + .1, zz + R.uniform(.38, .55), [R.choice([(1.5, 1.25, .5), (1.2, 1.1, .45), (.55, .8, .4), (.5, .72, .38)])], 26, .13)
-for w_ in ((266, 279, 211.2, 215), (252, 263, 212.5, 215.5), (266, 279, 232.5, 235)):
+for w_ in ((266, 279, 211.2, 215), (252, 263, 212.5, 215.5)):      # przy molo nie ma klombu, jest chodnik
     if not KOR.intersects(sbox(w_[0], w_[2], w_[1], w_[3])): klomb(*w_)
     else: print('klomb na trasie', w_)
 LISC_ = lambda x, y, z, r, o, c, wys=0: [q('grass', [(x, y, z), *[(x + r * math.cos(o + t), y + r * math.sin(o + t) * .94, z + wys * (.5 + .5 * math.sin(3 * t + o))) for t in tt]], (0, 0, 1), c, dens=.3) for tt in [[.22 + .8406 * k + d_ for d_ in (0, .4203, .8406)] for k in range(7)]]      # okrągły liść z wcięciem

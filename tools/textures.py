@@ -77,7 +77,9 @@ save('grass', c, fine * 2.2 + mid * 3 + lisc * 2, .72 + .05 * mid, .5)
 R, C = 6, 9; xx, yy = x / N * C, y / N * R; cx, cy = np.floor(xx).astype(int) % C, np.floor(yy).astype(int) % R; fx, fy = xx % 1, yy % 1; r = np.random.default_rng(76).random((R, C, 3))[cy, cx]
 fala = np.sin(np.pi * np.clip(fx / .72, 0, 1)) ** .8 - .35 * np.sin(np.pi * np.clip((fx - .72) / .28, 0, 1)); fine, big = fbm(.6, 30, 512, 77), fbm(1.7, 1, 12, 78); mech = ss(1.0, 1.9, big + .6 * fbm(1.2, 8, 120, 79))
 c = np.stack([.40 + .15 * r[..., 0], .15 + .06 * r[..., 0] + .02 * r[..., 1], .085 + .035 * r[..., 1]], -1) * (1 + .09 * fine - .08 * big)[..., None] * (.35 + .65 * ss(0, .07, fy))[..., None] * (.7 + .3 * np.clip(fala, 0, 1))[..., None]
+_save = save; save = lambda n, c, *a: _save(n, (lambda l: (l + (c - l) * .66) * 1.04)((c @ np.array([.3, .59, .11]))[..., None]), *a)      # prawdziwa dachówka jest ceglasta, nie jaskrawoczerwona
 save('roof', c * (1 - mech * .5)[..., None] + tint(mech * .10, (.9, 1, .6)), fala * 13 + fy * 13 + r[..., 2] * 3 + fine * .4, .62 + .12 * mech + .05 * fine, .42)
+save = _save
 
 # bruk z polnych kamieni (kafel 3 m)
 G = 24; pr = np.random.default_rng(81); q = np.stack(np.meshgrid(np.arange(G), np.arange(G)), -1).reshape(-1, 2) + .5; q[:, 0] += .5 * (q[:, 1].astype(int) % 2); q = (q + pr.uniform(-.23, .23, q.shape)) / G * N % N; wy, wx = np.mgrid[0:N, 0:N].astype(float); wx, wy = wx + fbm(1.6, 4, 60, 85) * 2.5, wy + fbm(1.6, 4, 60, 86) * 2.5
