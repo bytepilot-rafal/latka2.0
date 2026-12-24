@@ -5,6 +5,7 @@ import * as F from './fizyka.js';
 import { zycie } from './zycie.js';
 import { krzaki } from './krzaki.js';
 import { plotki, podziel } from './plotki.js';
+import { rozgrzej } from './rozgrzej.js';
 import { odlamki, DREWNO, SZKLO, BETON } from './odlamki.js';
 import { woda } from './woda.js';
 import { ruch } from './ruch.js';
@@ -85,7 +86,8 @@ const pudP = (() => { const b = pud.getSource(), c = document.createElement('can
 const kaluza = (px, pz) => { const n = naw(px, pz); if (n > 4 || DN.on) return 0; const h = pudP(px * .052, pz * .052) + .22 * (pudP(px * .19 + .3, pz * .19 + .3) - .5) - (n > 1 ? .02 : 0), k = Math.min(Math.max((h - .565) / .115, 0), 1); return k * k * (3 - 2 * k); };
 
 // ---------- materiały i siatki ----------
-const mats = [], set = (n, v) => { for (const m of mats) m.setParameter(n, v); };
+// parametr trafia prosto do zapamiętanych miejsc w materiałach: kilkadziesiąt parametrów razy dwieście materiałów w każdej klatce
+const mats = [], PAR = new Map(), set = (n, v) => { let q = PAR.get(n); if (!q) PAR.set(n, q = []); for (let i = q.length; i < mats.length; i++) { mats[i].setParameter(n, v); q.push(mats[i].parameters[n]); } for (let i = 0; i < q.length; i++) q[i].data = v; };
 // centroid: cienkie źdźbła i liście nie łapią koloru spoza swojej krawędzi, więc nie błyskają
 const opisSh = (n, vs, fs, attributes) => { const [vertexGLSL, fragmentGLSL] = (DN.on ? dzien(n, vs, fs) : [vs, fs]).map(q => q.replace(/(^|[^d] |[;\n])varying vec4 vC;/g, '$1centroid varying vec4 vC;')); return { uniqueName: DN.on ? n + '_dz' : n, attributes, vertexGLSL, fragmentGLSL: (ZYWE.has(n) ? '#define ZYWE\n' : '') + fragmentGLSL }; };
 function mat(name, vs, fs, attrs, params = {}, st = {}) {
@@ -535,5 +537,6 @@ function adapt(dt) { if (dt > .25) return; kl_[cnt] = dt; if (++cnt < 45) return
 addEventListener('pagehide', () => ac?.suspend()); document.addEventListener('visibilitychange', () => ac && (document.hidden ? ac.suspend() : ac.resume()));
 if (Q.has('z')) z = +Q.get('z'); 
 const shot = Q.has('shot'); if (shot) { t = 12.3; window.__step = (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) step(dt); mirror(); app.renderNextFrame = true; }; window.__go = (zz, vv, st = 0) => { document.body.classList.add('ride'); mode = 'ride'; z = zz; v = pv = vv; first = true; mt = 0; key.ArrowRight = st > 0; key.ArrowLeft = st < 0; }; window.__wolna = (a, b, h) => { swobodna(); wx = a; wz = -b; hd = kh = h; FIZ.ustaw(a, -b, h); }; window.__f = { get ODB() { return ODB; }, get LUD() { return LUD; }, get DRZ() { return DRZ; }, get LAK() { return LAK; }, get MI() { return MI; }, get RUCH() { return RUCH; }, DN, get KX() { return KX; }, KOLE, DRG, get PRZ() { return PRZ.x; }, get grz() { return grz; }, get cof() { return shake; }, pora, get mats() { return mats; }, DROGA: DROGI.pogodna, PL, get sc() { return (a, b) => sciana(a, b); }, get LA() { return LA; }, get N() { return N; }, KR, krag, szczekaj, get SZCZ() { return SZCZ; }, get kg() { return kg; }, get LOT() { return LOT; }, wczytajSamolot, PO, set, pochNos: () => Math.asin(clamp(lean.forward.y, -1, 1)), gornyY: () => lean.up.y, TZ, barwa, garaz, ZB, DA, nadw, gwn, get trzym() { return trzym; }, pauza, stale, grunt, gw, get RU() { return RU; }, get OD() { return OD; }, get RUCH() { return RUCH; }, get ZW() { return ZW; }, get DZW() { return DZW; }, get CY() { return CY; }, ustawPore, DN, dzwiekStart: () => sound(), BR, get WO() { return WO; }, DYM, HY, WI, przeszkody, turboGo, get wil() { return wil; }, get kino() { return kino; }, get cel() { return cel; }, W_MOK, W_GUMA, W_PIANA, joyUst, sciana, FIZ, ZAW, SIL, RZ, ZY, naw, kaluza, maska, info, EF, CI, SW, cf, dev, cam }; window.__zy = (a, b, g, k) => { zyro = true; Object.defineProperty(screen, 'orientation', { value: { angle: k }, configurable: true }); zyK = 0; przechyl({ beta: b, gamma: g, alpha: 0 }); return zyS; }; window.__st = () => ({ ry: OST.y, wx, wy: -wz, hd, mode, x, z, v, yaw, time, hw: trasa(z).hw, cam: camP.toArray(), y: trasa(z).y }); window.__wid = w => { wid = w; mt = 0; step(0); mt = 0; document.body.classList.add('ride'); }; app.autoRender = false; }
-app.on('update', dt => { if (shot) return; klatki(); if (!PAU) step(Math.min(dt, .05)); else if (garK >= 0) garaz(dt); mirror(); if (auto) adapt(dt); });
+const RG = rozgrzej({ pc, app }); let rgP = null, rgS = -1;
+app.on('update', dt => { if (shot) return; { const p = DN.on, s = PO.L ? PO.L.reduce((a, q) => a + (q.gotowe ? 1 : 0), 0) : 0; if (p !== rgP || s > rgS) { RG.start(p !== rgP); rgP = p; } rgS = s; RG.krok(mode === 'menu' ? 6 : 1); } klatki(); if (!PAU) step(Math.min(dt, .05)); else if (garK >= 0) garaz(dt); mirror(); if (auto) adapt(dt); });
 step(1 / 60); mirror(); app.start(); $('bar').remove(); $('go').disabled = false; $('go').textContent = 'Jedź'; $('wol').disabled = $('wolD').disabled = $('wolC').disabled = false; $('fade').style.opacity = 0; window.__ready = true;
