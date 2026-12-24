@@ -308,7 +308,7 @@ cienie()
 def model(t, x, y, z, a): OBI.append(dict(t=t, p=[round(x, 3), round(y, 3), round(z, 3)], a=round(a, 4), c=[1, 1, 1]))
 WZ_ = lambda x, y, a, dx, dy: (x + dx * cos(a) - dy * sin(a), y + dx * sin(a) + dy * cos(a)); wx, wy = WZ_(ox, oy, pi, 0, 5.15); model('wiert', wx, wy, _zp + .12, -pi / 2)      # przód modelu w stronę południa
 model('koparka', -146.2, 1348.6, G(-146.2, 1348.6), .55)
-zaparkuj(-170.6, 1301.8, 1.6, 'suv', (.12, .13, .14)); zaparkuj(-153.6, 1287.2, .1, 'kombi', (.45, .46, .47))
+zaparkuj(-170.6, 1301.8, 1.6, 'suv', (.12, .13, .14)); zaparkuj(-153.6, 1287.2, .1, 'touareg', (.010, .012, .018))
 # ================= jazda =================
 OBSZ = unary_union([PLAC.buffer(1.2), sbox(-190, 1262, -176, 1378), sbox(-190, 1262, -131, 1280), sbox(-190, 1358, -131, 1378)]).buffer(2.4, join_style='mitre').intersection(sbox(-190, 1262, -130.5, 1378)).difference(unary_union([STW.buffer(.35), DOL.buffer(-.4), HALD]))
 NAWY = [(PIASEK, 1), (unary_union([PADW, DROGA, sbox(-163, 1295, -158, 1312)]), 4)]; KOR_ = PODJ = Polygon(); CZYSTE = LineString([(-190, 1292), (-172, 1292), (-162, 1293), (-160.4, 1298), (-160.4, 1303)]).buffer(1.6)
