@@ -338,7 +338,7 @@ void main(void){ gS = uGS; gW = .62; vec3 n = normalize(vN), v = normalize(view_
     alb *= 1.-.55*clamp(ci,0.,1.); alb *= .90+.20*step(.5,fract((vO.x+vO.y)*260.))*step(.5,fract((vO.z-vO.y)*260.)); alb = mix(alb,vec3(.05,.045,.04)+alb*.4,gu); r = mix(r,.25,gu); lak = max(lak,gu*.5); n = normalize(n+vec3(0.,sin(q.y*31.+sin(q.x*17.)*2.)*.10,0.)*smoothstep(.17,.27,abs(q.x))); }
   if (id>3.5&&id<4.5||id>5.5&&id<6.5) n = normalize(n+(vec3(vn(vO.zy*26.),vn(vO.xz*26.),vn(vO.xy*26.))-.5)*.35); // fałdy materiału
   float nv = max(dot(n,v),0.), kd = dot(n,uD); vec3 dif = uE*(.72+.38*n.y)+uK*(clamp(kd*.85+.15,0.,1.)); vec3 c = alb*(1.-me)*dif*ao;
-  if (vO.y>1.7&&id<.5&&uAuto<-.5) c += alb*uK*max(-kd,0.)*.55; // światło prześwieca przez parasol
+  if (vO.y>1.7&&id<.5&&uAuto<-.5&&uAuto>-1.5) c += alb*uK*max(-kd,0.)*.55; // światło prześwieca przez parasol
   vec3 rf = reflect(-v,n); float so = mix(ao,1.,.3), sw = clamp(dot(uE+uK,vec3(.5))*2.2+.25,.3,1.25); vec3 F = mix(vec3(.04),alb,me); F += (1.-F)*pow(1.-nv,5.)*(1.-r*.8); c += env(vP,rf,r)*F*so*sw; if (lak>0.||szk>.5) c += env(vP,rf,.03)*(.04+.85*pow(1.-nv,4.6))*so*sw*max(lak,szk);
   float sp = pow(max(dot(n,normalize(uD+v)),0.),mix(12.,260.,1.-r))*(1.-r)*(lak>0.||szk>.5||me>.5?1.6:.25); c += uK*sp*so;
   vec3 hl = head(vP,n,v,mix(18.,160.,1.-r),alb,.5*(1.-r)); hl /= 1.+1.5*dot(hl,vec3(.333)); // jasny lakier nie przepala się w reflektorze

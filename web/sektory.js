@@ -6,10 +6,12 @@ export const DROGI = {
   narvil: [[177, -261], [131, -417], [121, -445], [92, -549], [89, -592], [84, -643], [52, -782], [-15, -953], [-78, -1336], [-138, -1476], [-139, -1489], [-170, -1542], [-179, -1566], [-189, -1612], [-194, -1627], [-220, -1617], [-231, -1604], [-255, -1619], [-277, -1623], [-308, -1613], [-388, -1586], [-404, -1639], [-414, -1665], [-425, -1700], [-431, -1716]],
   zatoka: [[-210, 1214], [-203, 1424], [-198, 1576], [-193, 1628], [-190, 1711], [-185, 1879], [-180, 1933], [-158, 1968], [-115, 2002], [-73, 2017], [57, 2050], [62, 2030]] };
 /** cele na mapce: środek i podpis */
-export const CELE = { pogodna: ['Pogodna', -332, 1250], narvil: ['Hotel Narvil', -424, -1727], zatoka: ['Cicha Zatoka', 70, 2020] };
+export const CELE = { odwiert: ['Odwiert', -154, 1322], pogodna: ['Pogodna', -332, 1250], narvil: ['Hotel Narvil', -424, -1727], zatoka: ['Cicha Zatoka', 70, 2020] };
 /** odcinki, wokół których wolno latać, z promieniem */
 export const KORYTARZE = { narvil: [[165, 10, 110, -700, 340], [110, -700, -20, -1350, 340], [-20, -1350, -380, -1740, 330]], zatoka: [[250, 60, 200, 1000, 300], [200, 1000, 90, 1980, 330], [-221, 1100, -190, 1900, 260]] };
 const OPIS = {
+  odwiert: { nazwa: 'odwiert', pl: 'budowę odwiertu', miejsce: ['Odwiert', [-178, 1292, 1.571]], wSekt: (x, z) => x < -126 && x >= -190 && z <= -1260 && z > -1380, kamera: () => true, blisko: c => Math.abs(c.x + 158) < 420 && Math.abs(-c.z - 1320) < 620,
+    kiedy: (x, z, leci, czek, touch) => x < 40 && Math.abs(z) < 1700 || leci || !touch && czek > 2, usun: () => false, gdzie: () => 'Odwiert geotermalny' },
   zatoka: { nazwa: 'zatoka', pomosty: .55, pomaranczowe: true, rzekaDo: 480, pl: 'Cichą Zatokę', miejsce: ['Cicha Zatoka', [61, 2034, 3.107]], wSekt: (x, z) => x < 462 && x >= -260 && (z <= -1424 || z <= -308 && x >= -126) && z > -2170, kamera: c => c.z < -300, blisko: c => c.z < -100,
     kiedy: (x, z, leci) => -z > (leci ? 420 : x > -120 ? 150 : 780), usun: (x, z) => z < -315 && x > -126, gdzie: (x, z) => -z > 1900 ? x < -120 ? 'Rondo Pileckiego' : -z > 2040 && x > 75 ? 'Most na Narwi' : 'Cicha Zatoka' : x < -120 ? 'Pułtuska' : 'Brzeg Narwi' },
   pogodna: { nazwa: 'pogodna', pl: 'Pogodną', miejsce: ['Pogodna', [-324.5, 1252.2, -1.257]], wSekt: (x, z) => x < -126 && x >= -480 && z < -4, kamera: c => c.x < -118, blisko: c => c.x < 130 && Math.abs(c.x + 230) < 480 && -c.z > -260 && -c.z < 1900, mapaDo: -130,
@@ -17,16 +19,18 @@ const OPIS = {
   narvil: { nazwa: 'narvil', rzekaDo: 480, pl: 'Hotel Narvil', miejsce: ['Hotel Narvil', [-431, -1704, 3.281]], wSekt: (x, z) => z >= 290 && z < 1960 && x >= -600 && x < 462, kamera: c => c.z > 278, blisko: c => c.z > 60,
     kiedy: (x, z, leci) => z > (leci ? 60 : 205), usun: (x, z, w, d) => z > 285, gdzie: (x, z) => z > 1590 && x < -300 ? 'Hotel Narvil' : z > 1600 && x < -190 ? 'Czesława Miłosza' : 'Rybaki' } };
 export function sektory(G) {
-  const wsp = {}, S = {}, L = ['zatoka', 'pogodna', 'narvil'].map(n => S[n] = pogodna({ ...G, wsp }, { ...OPIS[n], gotowy: n === 'narvil' ? G.otworzPoludnie : null })), P = S.pogodna, gdzie = (x, z) => { for (const s of L) if (s.wSekt(x, z)) return s; return null; };
-  const Z = { S, L, leci: false, pilne: false, miejsca: [S.pogodna, S.narvil, S.zatoka].map(s => s.miejsce), sektor: gdzie, zMiejsca: m => L.find(s => s.miejsce === m), get gotowe() { return P.gotowe; }, get CE() { return P.CE; }, get dom_() { return P.dom_; }, get brama() { return P.brama; }, get mats() { return P.mats; }, get lampy() { return P.lampy; }, get samolot() { return P.samolot; }, get postep() { return P.postep; }, laduj: () => P.laduj(), obrys: () => P.obrys(), trojkaty: () => L.map(s => s.trojkaty()), odTrasy: (...a) => P.odTrasy(...a),
+  const wsp = {}, S = {}, L = ['odwiert', 'zatoka', 'pogodna', 'narvil'].map(n => S[n] = pogodna({ ...G, wsp }, { ...OPIS[n], gotowy: n === 'narvil' ? G.otworzPoludnie : null })), P = S.pogodna, gdzie = (x, z) => { for (const s of L) if (s.wSekt(x, z)) return s; return null; };
+  // plac budowy leży w środku Pogodnej, więc bez niej nie ma sensu
+  const sam = S.odwiert.laduj; S.odwiert.laduj = () => P.laduj().then(sam);
+  const Z = { S, L, leci: false, pilne: false, miejsca: [S.pogodna, S.odwiert, S.narvil, S.zatoka].map(s => s.miejsce), sektor: gdzie, zMiejsca: m => L.find(s => s.miejsce === m), get gotowe() { return P.gotowe; }, get CE() { return P.CE; }, get dom_() { return P.dom_; }, get brama() { return P.brama; }, get mats() { return P.mats; }, get lampy() { return P.lampy; }, get samolot() { return P.samolot; }, get postep() { return P.postep; }, laduj: () => P.laduj(), obrys: () => P.obrys(), trojkaty: () => L.map(s => s.trojkaty()), odTrasy: (...a) => P.odTrasy(...a),
     wSekt: (x, z) => gdzie(x, z) !== null, opis: s => OPIS[s.nazwaS].pl, get wczytywany() { return L.find(s => !s.gotowe && s.pilne) || null; } };
   for (const [n, brak] of [['grunt', 0], ['maska', 3], ['naw', 1], ['deski', false], ['stale', true], ['s', 0], ['krzak', 0], ['plot', 0], ['nazwa', '']]) Z[n] = (x, z) => { const s = gdzie(x, z); return s ? s[n](x, z) : brak; };
   Z.bit = (x, z, v) => { const s = gdzie(x, z); return s ? s.bit(x, z, v) : 1; }; Z.rysuj = (...a) => { for (const s of L) s.rysuj(...a); };
   Object.defineProperty(Z, 'dzwiekBramy', { set: f => { P.dzwiekBramy = f; }, get: () => P.dzwiekBramy });
   let nr = 0, akt = null, otw = false; Z.krok = (dt, t, camP, x, z) => { if (!otw && P.gotowe && S.zatoka.gotowe) { otw = true; P.otworz(-216, 1400, -188, 1424); } const a = L.find(s => s.czynny(x, z, camP)) || null; if (a !== akt) { akt?.wlacz(false); a?.wlacz(true); akt = a; }
-    for (const s of L) { s.leci = Z.leci; if (s !== P && s.gotowe !== true && !s.pilne && L.some(q => q !== s && q.pilne && !q.gotowe)) continue; s.krok(dt, t, camP, x, z); if (s.gotowe) s.pilne = false; }
+    for (const s of L) { s.leci = Z.leci; if (s !== P && s.gotowe !== true && !s.pilne && L.some(q => q !== s && q.pilne && !q.gotowe)) continue; if (s === S.odwiert && !P.gotowe && !s.pilne) continue; s.krok(dt, t, camP, x, z); if (s.gotowe) s.pilne = false; }
     // telefon: miejsce, do którego jest ponad pół kilometra, oddaje pamięć
     if (G.touch && nr++ % 60 === 0) for (const s of [S.narvil, S.zatoka]) if (s.gotowe && !s.trzymaj && !s.wSekt(x, z) && (s === S.narvil ? z < -350 : -z < 100 || x < -126 && -z < 700)) s.zwolnij(); };
   /** tekst dla kogoś, kto dojeżdża do miejsca, które jeszcze się wczytuje */
-  Z.czekaj = (x, z) => { const s = x < -95 && z < -15 && !P.gotowe ? P : z > 225 && !S.narvil.gotowe ? S.narvil : (x < -126 ? -z > 1250 : -z > 250) && !S.zatoka.gotowe ? S.zatoka : null; if (s) s.pilne = true; return s; };
+  Z.czekaj = (x, z) => { const s = P.gotowe && !S.odwiert.gotowe && x > -215 && x < -120 && -z > 1240 && -z < 1400 ? S.odwiert : x < -95 && z < -15 && !P.gotowe ? P : z > 225 && !S.narvil.gotowe ? S.narvil : (x < -126 ? -z > 1250 : -z > 250) && !S.zatoka.gotowe ? S.zatoka : null; if (s) s.pilne = true; return s; };
   return Z; }
