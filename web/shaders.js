@@ -255,7 +255,8 @@ void main(void){
   // dodatkowa mgła deszczowa rozdziela plany: gęstsza dalej i niżej
   float d = length(vP-view_position); if (k>.5) c *= 1.+1.6*smoothstep(60.,220.,d); float hz = (1.-exp(-max(d-160.,0.)*.0016))*exp(-max(vP.y-20.,0.)*.009); c = mix(c,vec3(.058,.046,.074),hz*(k>.5&&k<1.5||k>2.5?.35:.75));
   outC(fog(c,vP)); }`;
-export const SKYV = `attribute vec3 aPosition; uniform mat4 matrix_model; uniform mat4 matrix_viewProjection; uniform vec3 view_position; varying vec3 vD; void main(void){ vD = aPosition; vec4 p = matrix_viewProjection*vec4(view_position+aPosition*400.,1.); gl_Position = vec4(p.xy,p.w*.99999,p.w); }`;
+// niebo to jeden trójkąt na cały ekran: kopuła z wielu trójkątów zostawiała na stykach czarne kreski
+export const SKYV = `attribute vec3 aPosition; uniform mat4 matrix_projection; uniform mat4 matrix_viewInverse; varying vec3 vD; void main(void){ vD = mat3(matrix_viewInverse)*vec3((aPosition.xy+vec2(matrix_projection[2][0],matrix_projection[2][1]))/vec2(matrix_projection[0][0],matrix_projection[1][1]),-1.); gl_Position = vec4(aPosition.xy,.99999,1.); }`;
 export const SKY = COMMON + /* glsl */`varying vec3 vD;
 void main(void){ vec3 d = normalize(vD); vec2 q = d.xz/(abs(d.y)+.12); float n = vn(q*1.4+uTime*.012)*.55+vn(q*3.1-uTime*.02)*.3+vn(q*7.)*.15; float hz = exp(-max(d.y,0.)*3.6);
   vec3 c = mix(vec3(.011,.014,.028),vec3(.075,.058,.066),hz*.85); c *= .80+.45*n; c += vec3(.02,.05,.07)*hz*smoothstep(.5,.9,n);

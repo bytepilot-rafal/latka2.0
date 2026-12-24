@@ -150,7 +150,7 @@ const LASB = []; for (const p of [...info.parts].sort((a, b) => (b.mat === 'lisc
 // drugi brzeg Narwi jest prosty: ten sam pas lasu ciągnie się dalej na południe do Narvilu i na północ do mostu
 if (!Q.has('bezpogodnej')) for (const dz of [900, 1700, -900, -1700]) for (const [m, x, z, r] of LASB) { const e = add(app.root, m, M.lisc, [world.id]); e.setLocalPosition(0, 0, dz); kaw.push([e, x, z + dz, r + 700]); }
 TZ.przepusc(teZ, [TE.x, TE.y, teW, teL]); TZ.oczyszczone = TZ.brzeg(teZ, [TE.x, TE.y, teW, teL], maska, grunt); TZ.zbuduj(kaw, world.id); KR.zdjete = KR.przepusc(teZ); KR.zbuduj(kaw, world.id); PL.zdjete = PL.przepusc(teZ, maska, (x, z) => { const k = Math.floor(-z - TE.y) * teW + Math.floor(x - TE.x); teM[k] &= 252; });
-{ const s = pc.Mesh.fromGeometry(dev, new pc.SphereGeometry({ latitudeBands: 16, longitudeBands: 24 })); add(app.root, s, mat('sky', S.SKYV, S.SKY, { aPosition: pc.SEMANTIC_POSITION }, {}, { cull: pc.CULLFACE_NONE, depthWrite: false }), [world.id], false); }
+{ const s = new pc.Mesh(dev); s.setPositions([-1, -1, 0, 3, -1, 0, -1, 3, 0]); s.setIndices([0, 1, 2]); s.update(); const n = add(app.root, s, mat('sky', S.SKYV, S.SKY, { aPosition: pc.SEMANTIC_POSITION }, {}, { cull: pc.CULLFACE_NONE, depthWrite: false }), [world.id], false); n.render.meshInstances[0].cull = false; }
 
 // motor i Łatka
 const RM = { paint: [.3, 0, 1, 0], chrome: [.16, 1, 0, 0], rubber: [.62, 0, 0, 0], leather: [.4, 0, 0, 0], fur: [.85, 0, 0, 1], cloth: [.95, 0, 0, 0] }, N = {}, trike = new pc.Entity(), lean = new pc.Entity(); app.root.addChild(trike); trike.addChild(lean);
