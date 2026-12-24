@@ -45,7 +45,7 @@ const R_ = {
   road: [[/float water = smoothstep[^;]+; float damp = [^;]+;/, 'float water = 0.; float damp = 0.;'], ['if (uPave<.5 && up>.5){ float ry', 'if (false){ float ry'], [/vec2 rp = near>0\. \?.*?: vec2\(0\.\);/, 'vec2 rp = vec2(0.);'], [/float F = mix\(\.085,\.06,water\).*?\*1\.05;/, 'float F = .020+.24*pow(1.-nv,5.);'],
     ['vec3 L = lm()*cienM(vP); float occ', 'vec3 L = lm(); float occ'], [/vec3 c = alb\*L\*occ\*clamp\([^;]+;/, 'vec3 c = alb*dzL(vP,L*occ,n,g);'], ['alb *= mix(.95,.55,damp)*mix(1.55,.72,uPave);', 'alb *= mix(4.4,1.35,uPave);']],
   trz: [['vec3 L = lm(); vec3 c = alb*L*1.5*h', 'vec3 L = lm()+SLK*slonce(vP,vec3(0.))*(.35+.5*abs(dot(n,SLO))); vec3 c = alb*L*1.15*h']],
-  glass: [[/float drops = smoothstep[^;]+;/, 'float drops = 0.;'], ['c = szklo>.5 ? c', 'c *= mix(.20,.34,shop); F = max(F,.075); c = szklo>.5 ? c']],
+  glass: [['float zyje = 1.;', 'float zyje = 0.;'], [/float drops = smoothstep[^;]+;/, 'float drops = 0.;'], ['c = szklo>.5 ? c', 'c *= mix(.20,.34,shop); F = max(F,.075); c = szklo>.5 ? c']],
   sign: [['c = c*(1.6+4.6*l*l)*fl;', 'c = c*(dzL(vP,envDiff(vP,n)*.8,n,n)*.75+.40*fl);']],
   glow: [[/vec3 c = vC\.rgb\*vC\.rgb\*vC\.a.*?;/, 'float mx = max(vC.r,max(vC.g,vC.b))+1e-4, na = 1.-min(vC.r,min(vC.g,vC.b))/mx; vec3 k = vC.rgb/mx, n = normalize(vN); if (dot(n,v)<0.) n = -n; vec3 c = mix(vec3(.60,.60,.57),k*k*.62,smoothstep(.55,.85,na))*dzL(vP,envDiff(vP,n)*.8,n,n)*.8+k*k*vC.a*.30*smoothstep(.55,.85,na);'], [/c \+= vC\.a\*f\*f\*f[^;]+;/, 'c += env(vP,reflect(-v,n),.05)*(.04+.6*pow(1.-f,5.));']],
   tower: [['float box1(', `float h1(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453); }\n${KOR}\nfloat box1(`],
@@ -83,6 +83,7 @@ void main(void){ gS = 0.;`], [/vec2 dk = floor\(p\/6\.5\);[^;]*;[^;]*;/, 'vec4 k
   krop: [['vec3 b = vec3(.24,.25,.30);', 'vec3 b = envDiff(vP,vec3(0.,1.,0.))*.55+SLK*.22;'], ['b = b*.42+vec3(.05,.05,.055);', 'b = vec3(.62,.58,.50)*(b*.6+.25);']],
   wst: [['if (uRodz<.5){', 'if (uRodz<.5&&vP.y>.4) discard; if (uRodz<.5){'], ['c = vec3(.006,.006,.007);', 'c = vec3(.030,.030,.032); a *= .8;']],
   cien: [['uMoc*smoothstep(1.,.45,d)', 'uMoc*.62*smoothstep(1.,.45,d)']] ,
+  ...Object.fromEntries(['golab', 'wrobel', 'kaczka', 'mewa', 'bocian', 'kot', 'gniazdo'].map(n => ['zw_' + n, [[/vec3 L = vS[^\n]*\/\/NOC/, 'vec3 L = dzL(vP,envDiff(vP,n)*.8,n,n);']]])),
   odlamki: [[/vec3 L = vS[^\n]*\/\/NOC/, 'vec3 L = dzL(vP,envDiff(vP,n)*.8,n,n);']],
   falaKil: [[/vec3 pc_ = [^\n]*\/\/NOC/, 'float sS = slonce(vP,vec3(0.,1.,0.)); vec3 E_ = envDiff(vP,vec3(0.,1.,0.))*.75+SLK*sS*.55; c = E_*vec3(.020,.042,.036)*(1.-F)+mix(env(vP,r,.05),niebo(r),smoothstep(.10,.30,r.y))*F+SLK*sS*pow(max(dot(n,normalize(SLO+v)),0.),140.)*.45; vec3 pc_ = E_*.9;']] };
 // ogród przy Pogodnej 5: słońce i niebo zamiast latarń
