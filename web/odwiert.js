@@ -49,6 +49,6 @@ export function odwiert({ ZY, Z, info, obiekty, swiatlo, DN, touch }) {
   OD.krok = (dt, t, kam, gx = 1e9, gz = 1e9) => { const d = OD.d = hypot(kam.x - B.x, (kam.y - p[1] - 20) * .5, kam.z - B.z); if (d > 2600) return; const [h, v, et] = praca(t); OD.et = et; OD.obr += (v - OD.obr) * min(1, dt * 2); kat = (kat + OD.obr * dt) % 6.2832;
     const x = z => z.getLocalPosition(), zh = h + .95, zb = (WAZ + zh - SUMA) / 2, wy = (e, y, s) => { if (!e) return; const q = x(e); e.setLocalPosition(q.x, y, q.z); if (s) e.setLocalScale(1, s, 1); };
     wy(C.glow, h); wy(C.zer, h); C.zer?.setLocalEulerAngles(0, kat * D2, 0); wy(C.ha, WAZ, WAZ - zb); wy(C.hb, zh, zh - zb); wy(C.hc, zb); wy(C.hd, KOR, KOR - h - 3.6);
-    if (nr++ % 20 === 0) { swiec(mi('glow'), B.x + .9, p[1] + min(h, 12), B.z - .7); mi('lam')?.setParameter('uSw', DN.on ? .5 : 7); }
+    if (nr++ % 20 === 0) { swiec(mi('glow'), B.x + .9, p[1] + min(h, 12), B.z - .7); mi('lam')?.setParameter('uSw', DN.on && !(DN.noc > .4) ? .5 : 7); }
     if (d > 260) return; if (K) kopie(t); const S = { dt, et, blisko: o => hypot(o.p[0] - gx, o.p[2] - gz) }; for (const o of LU) if (o.trasa && nr % 30 === 1) o.sw(); for (const o of LU) if (hypot(o.p[0] - kam.x, o.p[2] - kam.z) < o.zas) ROLE[o.rola](o, t + o.i * 7.3, S, o.i); };
   return OD; }
