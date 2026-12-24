@@ -73,7 +73,7 @@ def pawilon(P_, front, n, H=4.6, styl='inne', lw=5.2, lh=1.5, plakaty=True, szcz
                     m = w / 2; o = min(lw, w - 1) / 2; zz = H - 1.62 + (.0 if not szczyt else .9)
                     if szczyt: 
                         for k in range(8): u0, u1 = m - o - 1.4 + (2 * o + 2.8) * k / 8, m - o - 1.4 + (2 * o + 2.8) * (k + 1) / 8; h_ = lambda u: H + 2.3 - abs(u - m) / (o + 1.4) * 1.7; q('plaster', [(SW - .34, u1, H - 1.7), (SW - .34, u0, H - 1.7), (SW - .34, u0, h_(u0)), (SW - .34, u1, h_(u1))], (-1, 0, 0), TY, dens=.6); q('roof', [(SW - .5, u1, h_(u1) + .04), (SW - .5, u0, h_(u0) + .04), (SW + 2.6, u0, h_(u0) + .04), (SW + 2.6, u1, h_(u1) + .04)], (0, 0, 1), (.9, .42, .32), dens=.6)
-                    obraz(n, [(SW - .40, m + o, zz), (SW - .40, m - o, zz), (SW - .40, m - o, zz + lh), (SW - .40, m + o, zz + lh)], (-1, 0, 0)); [light((SW - 1.6, m + u, zz + lh + .6), (.8, 0, -.7), .5, .2, (1, .95, .88), 300) for u in (-o * .5, o * .5)]
+                    obraz(n, [(SW - .40, m + o, zz), (SW - .40, m - o, zz), (SW - .40, m - o, zz + lh), (SW - .40, m + o, zz + lh)], (-1, 0, 0)); [light((SW - 2.4, m + u, zz + lh + .9), (.85, 0, -.6), .9, .3, (1, .95, .88), 150) for u in (-o * .55, o * .55)]
             else:
                 sciana(w, H, 'plaster', TY, 0); box('metal', SW - .06, SW + .1, -.05, w + .05, H - .7, H + .5, PAS_, dens=.5)
                 if w > 9:
