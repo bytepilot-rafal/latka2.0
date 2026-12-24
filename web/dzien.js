@@ -4,6 +4,7 @@ import * as pc from 'playcanvas';
 import { COMMON } from './shaders.js';
 import { CHM_GL } from './chmury.js';
 import { DZIEN_DRZ } from './drzewa.js';
+import { DZIEN_LAKA, DZIEN_ZIEMIA } from './laka.js';
 export const SLO = [.5529, .6233, .5529];      // kierunek do słońca: południowy wschód, 38 stopni nad horyzontem
 const zam = (nazwa, s, pary) => { for (const [a, b, moze] of pary) { const n = typeof a === 'string' ? s.replaceAll(a, () => b) : s.replace(a, b); if (n === s && !moze) console.warn('dzień: brak fragmentu', nazwa, String(a).slice(0, 60)); s = n; } return s; };
 const odDo = (nazwa, s, a, b, c) => { const i = s.indexOf(a), j = s.indexOf(b, i); if (i < 0 || j < 0) { console.warn('dzień: brak zakresu', nazwa, a.slice(0, 50)); return s; } return s.slice(0, i) + c + s.slice(j); };
@@ -108,6 +109,7 @@ export function dzien(nazwa, vs, fs) {
   if (f.includes('float ao = vC.a*vC.a*.8+vC.a*.2; float r = uM.x') || f.includes('luna miasta') || f.includes('// łuna miasta')) z('rider'); if (f.includes('uniform sampler2D uAtlas;')) { z('obj'); f = uObj(f); } if (f.includes('#define FALA(q)')) z('water'); if (f.includes('vec3 lampy(')) z('cessna'); if (f.includes('vec3 zLamp(')) f = zam(nazwa, f, FONT);
   if (f.includes('if (vR>2.5) { gl_FragColor')) f = zam(nazwa, f, [['if (vR>2.5) { gl_FragColor', 'if (vR>2.5) { if (uNoc.x<.02) discard; gl_FragColor'], ['g *= exp(-d*.004);', 'g *= mix(.4,1.,uNoc.x)*exp(-d*.004);']]);
   if (nazwa.startsWith('og')) f = f.replace(/^.*\/\/NOC$/m, OGR[nazwa.startsWith('ogL') ? 'lisc' : nazwa.startsWith('ogO') ? 'ogien' : 'bryla']);
+  if (/^laka/.test(nazwa)) f = zam(nazwa, f, [nazwa === 'lakaZiemia' ? DZIEN_ZIEMIA : DZIEN_LAKA]);
   if (/^drz[a-z]/.test(nazwa)) f = zam(nazwa, f, [DZIEN_DRZ]);
   const w = WLASNE[nazwa] || (nazwa.startsWith('p_flaga') ? WLASNE.p_flaga : nazwa.startsWith('wst') ? WLASNE.wst : null); if (w) f = zam(nazwa, f, w); return [vs, f]; }
 
