@@ -25,7 +25,7 @@ def blaszka(nazwa, obrys, kol, nerwy, brzeg=None, jasny=1.32, zab=0, z=1):
     for a, b, g in nerwy: d.line([(4 * Z + a[0] * (n - 8 * Z), n / 2 + a[1] * (n - 8 * Z)), (4 * Z + b[0] * (n - 8 * Z), n / 2 + b[1] * (n - 8 * Z))], fill=255, width=max(1, int(g * Z)))
     w = w.resize((N, N), Image.LANCZOS); ne = np.asarray(w.filter(ImageFilter.GaussianBlur(.7))) / 255.; ci = np.asarray(w.filter(ImageFilter.GaussianBlur(5))) / 255.
     a = np.asarray(al) / 255.; k = np.array(kol, float); c = k * (1 + .30 * (szum(N, 9, z) - .5) + .22 * (szum(N, 60, z + 1) - .5))[..., None] * (1 - .30 * np.clip(ci * 2 - ne, 0, 1))[..., None]; c = c * (1 - ne[..., None] * .75) + np.minimum(k * jasny + .035, 1) * ne[..., None] * .75
-    if brzeg is not None: e = np.asarray(al.filter(ImageFilter.GaussianBlur(11))) / 255.; e = np.clip((.93 + .10 * (szum(N, 14, z + 5) - .5) - e) * 9, 0, 1)[..., None]; c = c * (1 - e) + np.array(brzeg) * e
+    if brzeg is not None: e = np.asarray(al.filter(ImageFilter.GaussianBlur(11))) / 255.; e = np.clip((.965 + .07 * (szum(N, 14, z + 5) - .5) - e) * 9, 0, 1)[..., None]; c = c * (1 - e) + np.array(brzeg) * e
     Image.fromarray(np.concatenate([np.clip(c, 0, 1) ** (1 / 2.2) * 255, a[..., None] * 255], -1).astype('u1'), 'RGBA').save(T / f'{nazwa}.png')
 def owal(w, szp=.55, n=22, tyl=.8): g = [(i / n, w * (math.sin(math.pi * (i / n) ** szp) ** tyl)) for i in range(n + 1)]; return g + [(u, -v) for u, v in g[-2:0:-1]]
 def boczne(w, k, kat=.42, gl=1.6, szp=.55): N_ = [((0, 0), (.985, 0), 3.4)]; [N_.append(((u, 0), (min(.97, u + kat * v), s * v), gl)) for i in range(k) for s in (-1, 1) for u in [(i + .6) / (k + .4) * .9 + (.02 if s > 0 else 0)] for v in [w * .92 * math.sin(math.pi * min(1, (u + .12)) ** szp) ** .8]]; return N_
@@ -43,6 +43,7 @@ blaszka('sliwa', owal(.25, .7), (.085, .022, .026), boczne(.25, 7), zab=5); blas
 for n, c in (('pbez', (.42, .27, .55)), ('pczer', (.62, .015, .022)), ('pzol', (.80, .50, .012)), ('pbia', (.80, .80, .74)), ('pfio', (.18, .030, .24)), ('proz', (.70, .16, .34)), ('pkre', (.80, .70, .34)), ('srebro', (.42, .47, .44))): blaszka(n, owal(.36, 1.1), c, [((0, 0), (.9, 0), 2)], jasny=.9)
 blaszka('mlecz', [(.5 + .47 * math.cos(a / 40 * 6.283) * (1 if a % 2 else .82), .47 * math.sin(a / 40 * 6.283) * (1 if a % 2 else .82)) for a in range(40)], (.85, .50, .005), [((.5, 0), (.5 + .44 * math.cos(a), .44 * math.sin(a)), 1.5) for a in np.arange(0, 6.2, .4)], jasny=.8)
 # ---------- budowa rośliny ----------
+WASKIE = dict(zdz=.052, zdz2=.052, wst=.165, orzech=.44, wisnia=.52, sliwa=.54, krzew=.54)      # wąski liść: siatka tylko tam, gdzie blaszka
 class Rosl:
     def __init__(s): s.v, s.f, s.u, s.m, s.c, s.nz = [], [], [], [], [], {}
     def mat(s, n): return s.nz.setdefault(n, len(s.nz))
@@ -51,9 +52,9 @@ class Rosl:
         a = Vector(a).normalized(); b = Vector(g).cross(a); b = b.normalized() if b.length > 1e-4 else a.orthogonal().normalized(); g = a.cross(b); b0 = len(s.v); p = Vector(p)
         for i in range(nu + 1):
             u = i / nu; x = L * u * (1 - .18 * zw * u); h = -zw * L * u * u * .6; t = sk * u; bb = b * math.cos(t) + g * math.sin(t); gg = g * math.cos(t) - b * math.sin(t)
-            for j in range(nv + 1): v = j / nv - .5; q = p + a * x + g * h + bb * (v * L * sz) + gg * (abs(v) * rynna * L * sz + .015 * L * math.sin(u * 17 + j * 2)); s.v.append(tuple(q)); 
+            for j in range(nv + 1): v = (j / nv - .5) * WASKIE.get(n, 1); q = p + a * x + g * h + bb * (v * L * sz) + gg * (abs(v) * rynna * L * sz + .015 * L * math.sin(u * 17 + j * 2)); s.v.append(tuple(q)); 
         for i in range(nu):
-            for j in range(nv): k = b0 + i * (nv + 1) + j; s.f.append((k, k + nv + 1, k + nv + 2, k + 1)); s.u += [(i / nu, j / nv), ((i + 1) / nu, j / nv), ((i + 1) / nu, (j + 1) / nv), (i / nu, (j + 1) / nv)]; s.m.append(s.mat(n)); s.c.append(jas)
+            for j in range(nv): k = b0 + i * (nv + 1) + j; s.f.append((k, k + nv + 1, k + nv + 2, k + 1)); ws = WASKIE.get(n, 1); v0, v1 = .5 + (j / nv - .5) * ws, .5 + ((j + 1) / nv - .5) * ws; s.u += [(i / nu, v0), ((i + 1) / nu, v0), ((i + 1) / nu, v1), (i / nu, v1)]; s.m.append(s.mat(n)); s.c.append(jas)
     def pret(s, pts, r0, r1, kol='kora', m=5):
         P = [Vector(p) for p in pts]; b0 = len(s.v)
         for i, p in enumerate(P):
@@ -79,7 +80,7 @@ def scena(r, plik, px, probki=48):
     ob = bpy.data.objects.new('r', me); sc.collection.objects.link(ob); wd = bpy.data.worlds.new('w'); sc.world = wd; wd.use_nodes = True; wd.node_tree.nodes['Background'].inputs[0].default_value = (1, 1, 1, 1); wd.node_tree.nodes['Background'].inputs[1].default_value = .85
     s = bpy.data.lights.new('s', 'SUN'); s.energy = 1.6; s.angle = .5; so = bpy.data.objects.new('s', s); so.rotation_euler = (.35, -.25, 0); sc.collection.objects.link(so)
     c = bpy.data.cameras.new('c'); c.type = 'ORTHO'; c.ortho_scale = 2.0; co = bpy.data.objects.new('c', c); co.location = (0, 0, 9); sc.collection.objects.link(co); sc.camera = co
-    sc.render.engine = 'CYCLES'; cy = sc.cycles; cy.device = 'CPU'; cy.samples = probki; cy.use_denoising = True; cy.max_bounces = 5; cy.transparent_max_bounces = 24; sc.render.film_transparent = True; sc.view_settings.view_transform = 'Standard'; sc.render.threads_mode = 'FIXED'; sc.render.threads = 3; sc.render.resolution_x = sc.render.resolution_y = px; sc.render.image_settings.color_mode = 'RGBA'; sc.render.filepath = str(plik); bpy.ops.render.render(write_still=True)
+    sc.render.engine = 'CYCLES'; cy = sc.cycles; cy.device = 'CPU'; cy.samples = probki; cy.use_denoising = True; cy.max_bounces = 5; cy.transparent_max_bounces = 64; sc.render.film_transparent = True; sc.view_settings.view_transform = 'Standard'; sc.render.threads_mode = 'FIXED'; sc.render.threads = 3; sc.render.resolution_x = sc.render.resolution_y = px; sc.render.image_settings.color_mode = 'RGBA'; sc.render.filepath = str(plik); bpy.ops.render.render(write_still=True)
 # ---------- pola ----------
 V = Vector; los = R.uniform
 def zlozony(r, n, p, a, L, k=4, w=.42, sz=1.):      # liść pierzasty (orzech): listki parami na osi
@@ -88,7 +89,7 @@ def zlozony(r, n, p, a, L, k=4, w=.42, sz=1.):      # liść pierzasty (orzech):
         t = .28 + .62 * i / k; q = V(p) + a * L * t - g * L * .18 * t * t
         for s in (-1, 1): r.lisc(n, q, a * .55 + b * s, g, L * w * (.75 + .5 * t), sz, los(.2, .6), .22, los(-.3, .3), los(.75, 1.2))
     r.lisc(n, pt[-1], a, g, L * w * 1.35, sz, .4, .2, 0, los(.85, 1.2))
-def kepa_l(liscie, L, ile, obl=5, sz=1., sp=.80, zlo=None, sciana=False):
+def kepa_l(liscie, L, ile, obl=5, sz=1., sp=.80, zlo=None, sciana=False, pat=7):
     """zwarta kępa: kilka zachodzących obłoków liści, z tyłu ciemniejsze, brzegi nierówne; bez patyków na wierzchu"""
     def f(r):
         ob = [(0, 0, .52 * sp)] + [(sp * .50 * math.cos(a), sp * .50 * math.sin(a), sp * los(.28, .44)) for a in [i * 2 * math.pi / obl + los(-.4, .4) for i in range(obl)]]
@@ -99,11 +100,11 @@ def kepa_l(liscie, L, ile, obl=5, sz=1., sp=.80, zlo=None, sciana=False):
             j = (.50 + .62 * t) * los(.80, 1.18)
             if zlo: zlozony(r, n, (x - d.x * l, y - d.y * l, z), d, l * 1.9, zlo)
             else: r.lisc(n, (x - d.x * l * .5, y - d.y * l * .5, z), d, g, l, sz, los(.1, .6), los(.08, .3), los(-.4, .4), j)
-        for _ in range(0 if sciana else 7): a = los(0, 6.28); r.pret([(0, 0, -.35), (.35 * math.cos(a + .3), .35 * math.sin(a + .3), -.30), (.75 * math.cos(a), .75 * math.sin(a), -.42)], .014, .005)
+        for _ in range(0 if sciana else pat): a = los(0, 6.28); r.pret([(0, 0, -.35), (.35 * math.cos(a + .3), .35 * math.sin(a + .3), -.34), (.62 * math.cos(a), .62 * math.sin(a), -.50)], .014, .005)
     return f
 def pierz(r_):      # 0: gałąź orzecha
-    r_.pret([(-.98, 0, -.1), (-.3, .05, 0), (.35, -.03, .02), (.62, 0, 0)], .022, .008)
-    for t in np.linspace(.10, 1, 13): x = -.98 + 1.55 * t; s = 1 if R.random() < .5 else -1; a = s * los(.35, 1.0) * (1.05 - .5 * t); zlozony(r_, 'orzech', (x, .03 * math.sin(x * 4), los(-.2, .15)), (math.cos(a), math.sin(a), los(-.2, .2)), los(.36, .50) * (1.15 - .25 * t), 3, .46)
+    r_.pret([(-.98, 0, -.1), (-.3, .05, 0), (.15, -.03, .02), (.34, 0, 0)], .022, .008)
+    for t in np.linspace(.10, 1, 13): x = -.98 + 1.28 * t; s = 1 if R.random() < .5 else -1; a = s * los(.35, 1.0) * (1.05 - .5 * t); zlozony(r_, 'orzech', (x, .03 * math.sin(x * 4), los(-.2, .15)), (math.cos(a), math.sin(a), los(-.2, .2)), los(.36, .50) * (1.15 - .25 * t), 3, .46)
 def wiecha(r, p, a, L, w=.12):      # kwiatostan bzu
     a = V(a).normalized(); x = a.orthogonal().normalized(); y = a.cross(x)
     for i in range(int(230 * L / .5)): t = R.random() ** .8; rr = w * (1 - t) ** .65 * los(.75, 1.05) + .012; f = los(0, 6.283); d = x * math.cos(f) + y * math.sin(f); q = V(p) + a * L * t + d * rr; r.kwiat('pbez', q, d + a * .4 + V((0, 0, .3)), los(.022, .031), 4, 1, None, .9)
@@ -143,7 +144,7 @@ def roze(kol, lisc='krzew', L=.15):
 def bratki(r):
     kepa_l(['krzew'], .13, 150, 5, .9, .74)(r)
     for i in range(22): q = math.sqrt(R.random()) * .72; a = los(0, 6.28); p = V((q * math.cos(a), q * math.sin(a), .5)); [r.lisc(('pfio', 'pfio', 'pbia', 'pbia', 'pfio')[k], p, (math.cos(1.57 + (k - 0) * 1.257), math.sin(1.57 + k * 1.257), .15), (0, 0, 1), .10, 1.15, .1, .1, 0, los(.85, 1.1), 3, 3) for k in range(5)]; r.kwiat('pzol', p + V((0, 0, .02)), (0, 0, 1), .022, 5, 1, None, .9)
-POLA = [pierz, kepa_l(['orzech'], .22, 60, 5, 1., .80, 3), kepa_l(['grusza'], .21, 210, 5, .95, .84), bez, kepa_l(['bukszpan'], .085, 1500, 8, .9, .90), hosta, kepka(['wst', 'zdz'], 1.75, 105, .07, .50, .55, 1.4), irys, tulipan(['pczer', 'pczer', 'pzol', 'proz']), truskawka, kepa_l(['winorosl'], .30, 150, 5, .95, .84), laka, kepka(['zdz', 'zdz', 'zdz', 'zdz2'], 1.35, 230, .55, .22, 1.5, .8), roze(['pbia', 'pbia', 'pkre'], 'bez', .17), bratki, roze(['pczer', 'proz'], 'krzew', .15)]
+POLA = [pierz, kepa_l(['orzech'], .22, 95, 5, 1., .84, 3), kepa_l(['grusza'], .19, 330, 6, .95, .86), bez, kepa_l(['bukszpan'], .085, 2300, 8, .9, .90, None, False, 0), hosta, kepka(['wst', 'zdz'], 1.75, 105, .07, .50, .55, 1.4), irys, tulipan(['pczer', 'pczer', 'pzol', 'proz']), truskawka, kepa_l(['winorosl'], .30, 150, 5, .95, .84), laka, kepka(['zdz', 'zdz', 'zdz', 'zdz2'], 1.35, 230, .55, .22, 1.5, .8), roze(['pbia', 'pbia', 'pkre'], 'bez', .17), bratki, roze(['pczer', 'proz'], 'krzew', .15)]
 STARE = {4: kepa_l(['klon'], .135, 620, 6, .95, .86), 5: kepa_l(['bluszcz'], .20, 520, 5, .95, .92, None, True), 6: kepa_l(['sliwa'], .15, 230, 6, .9, .82), 7: kepa_l(['krzew'], .14, 560, 7, .9, .88)}
 def obwodka(a):      # barwa rozlana poza brzeg, żeby mipmapy nie dawały jasnych obwódek
     al = a[..., 3:] / 255; rgb = a[..., :3].copy(); pe = al > .5; tlo = (rgb * al).sum((0, 1)) / max(al.sum(), 1); rgb = np.where(al > .02, np.clip((rgb), 0, 255), tlo)
@@ -152,6 +153,7 @@ def obwodka(a):      # barwa rozlana poza brzeg, żeby mipmapy nie dawały jasny
 if __name__ == '__main__':
     px = int(arg('--px', 512)); wyb = arg('--pola', ''); KAT = Path(arg('--kat', T)); KAT.mkdir(exist_ok=True, parents=True); lista = [f'o{k}' for k in range(16)] + [f's{k}' for k in STARE]
     if wyb: lista = wyb.split(',')
+    if wyb == 'brak': lista = []
     for q in lista: R.seed(100 + int(q[1:])); r = Rosl(); (POLA if q[0] == 'o' else STARE)[int(q[1:])](r); scena(r, KAT / f'{q}.png', px); print(q, len(r.f), flush=True)
     if '--sklej' in sys.argv:
         wcz = lambda q: obwodka(np.asarray(Image.open(KAT / f'{q}.png').convert('RGBA').resize((K, K), Image.LANCZOS)).astype(np.float32)); at = np.zeros((4 * K, 4 * K, 4), 'u1')
