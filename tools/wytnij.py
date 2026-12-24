@@ -5,13 +5,15 @@ from pathlib import Path
 from shapely.geometry import LineString
 A, N, NAK = Path(sys.argv[1]), sys.argv[2], sys.argv[3]; X0, Y0, X1, Y1 = map(float, sys.argv[4:8]); MIA = N == 'miasto'; PI, PS = (A / 'street.json', A / 'street-mesh.json') if MIA else (A / f'{N}.json', A / f'{N}-siatka.json'); I = json.load(open(PI)); S = json.load(open(PS));      # miasto: tylko siatka, teren gry zostaje
 raw = np.frombuffer(zlib.decompress(base64.b64decode(S[0])), 'u1')
-if NAK in I.get('wyciete', []): print('już wycięte'); sys.exit()
+JUZ = NAK in I.get('wyciete', [])
+if JUZ and '--droga' not in sys.argv: print('już wycięte'); sys.exit()
 t = I['teren']; nx, ny = t['nx'], t['ny']; gr = np.frombuffer(zlib.decompress(base64.b64decode(json.load(open(A / 'teren.json'))[0] if MIA else I['grunt'])), 'u1').copy(); n = nx * ny; H = (np.cumsum((gr[:n].astype(int) + (gr[n:2 * n].astype(int) << 8)).reshape(ny, nx), 1) & 65535) / 200 - 5
 from scipy.ndimage import map_coordinates
 wys = lambda x, y: map_coordinates(H, [(np.asarray(y) - t['y']) / 2, (np.asarray(x) - t['x']) / 2], order=1, mode='nearest')
 def u16(a): lo = a.min(0); sk = np.maximum(a.max(0) - lo, 1e-6) / 65535; v = np.round((a - lo) / sk).astype('<u2'); d = np.diff(v, axis=0, prepend=np.zeros((1, v.shape[1]), '<u2')).astype('<u2'); b = d.T.copy().view('u1').reshape(v.shape[1], -1, 2); return [round(float(x), 7) for x in lo], [float('%.7g' % x) for x in sk], b.transpose(0, 2, 1).tobytes()
 hdr, buf, off, ile = [], [], 0, [0, 0]
-for p in I['parts']:
+if JUZ: hdr, buf = I['parts'], [raw.tobytes()]
+for p in [] if JUZ else I['parts']:
     m = p['quads'] * 4; k = p['off']; O = {}
     for nm, c in (('p', 3), ('u', 2), ('l', 2), ('r', 3)):
         a = np.empty((m, c))
@@ -45,4 +47,4 @@ gr[2 * n + W * L:] = np.packbits(B, axis=None, bitorder='little')[:len(Z)]
 if 'lampy' in I: I['lampy'] = [l for l in I['lampy'] if not (X0 < l[0] < X1 and Y0 < -l[2] < Y1)]
 if I.get('obiekty'): I['obiekty'] = [o for o in I['obiekty'] if not (X0 < o['p'][0] < X1 and Y0 < -o['p'][2] < Y1)]
 if not MIA: I['grunt'] = base64.b64encode(zlib.compress(gr.tobytes(), 9)).decode()
-I.setdefault('wyciete', []).append(NAK); S[0] = base64.b64encode(zlib.compress(b''.join(buf), 9)).decode(); json.dump(S, open(PS, 'w')); json.dump(I, open(PI, 'w'), separators=(',', ':')); print(N, '-', NAK, 'usunięte ściany', ile[0], 'dodane na styku', ile[1])
+I.setdefault('wyciete', []); JUZ or I['wyciete'].append(NAK); S[0] = base64.b64encode(zlib.compress(b''.join(buf), 9)).decode(); json.dump(S, open(PS, 'w')); json.dump(I, open(PI, 'w'), separators=(',', ':')); print(N, '-', NAK, 'usunięte ściany', ile[0], 'dodane na styku', ile[1])

@@ -1,6 +1,6 @@
 """Arkusz własnych obrazków sektora: tabliczki, znaki, drzwi, firanki. Wykonywany przez pogodna.py; daje ZN = {nazwa: (u0, v0, u1, v1)}."""
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
-ARK = 1024; ark = Image.new('RGB', (ARK, ARK), (128, 128, 128)); ZN = {}; _p = [0, 0, 0]
+ARK = 1024 if globals().get('NAZWA', 'pogodna') in ('pogodna', 'narvil', 'zatoka', 'odwiert') else 2048; ark = Image.new('RGB', (ARK, ARK), (128, 128, 128)); ZN = {}; _p = [0, 0, 0]
 def _f(r):
     for s in ('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf'):
         if Path(s).exists(): return ImageFont.truetype(s, r)
