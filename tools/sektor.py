@@ -17,7 +17,7 @@ def wez(plik, *nazwy):
     assert not zost, zost
 # ================= wysokości: poziom Narwi = 0 =================
 W_ = D['dem']; WZ = np.array(W_['z']).reshape(W_['ny'], W_['nx']); _t = zlib.decompress(base64.b64decode(json.load(open(A / 'teren.json'))[0])); _i = json.load(open(A / 'street.json'))['teren']; _n = _i['nx'] * _i['ny']; _v = np.frombuffer(_t[:2 * _n], 'u1').reshape(2, -1); MIA = (np.cumsum((_v[0].astype(int) + (_v[1].astype(int) << 8)).reshape(_i['ny'], _i['nx']), 1) & 65535) / 200 - 5
-RZEKA = unary_union([Polygon(w['p']).buffer(0) for w in D['woda']]); BUD = [Polygon(b['p'], b.get('d') or []).buffer(0) for b in D['bud']]; BUD = [b if b.geom_type == 'Polygon' else max(b.geoms, key=lambda g_: g_.area) for b in BUD]; NR = {b['i']: k for k, b in enumerate(D['bud'])}; DOMY_ZR = set()
+RZEKA = unary_union([Polygon(w['p']).buffer(0) for w in D['woda']]) if D['woda'] else Point(9e3, 9e3).buffer(2); BUD = [Polygon(b['p'], b.get('d') or []).buffer(0) for b in D['bud']]; BUD = [b if b.geom_type == 'Polygon' else max(b.geoms, key=lambda g_: g_.area) for b in BUD]; NR = {b['i']: k for k, b in enumerate(D['bud'])}; DOMY_ZR = set()
 dem = lambda x, y: map_coordinates(WZ, [(np.asarray(y, float) - W_['y']) / W_['d'], (np.asarray(x, float) - W_['x']) / W_['d']], order=1, mode='nearest') - 5.9
 gladko = lambda k: np.clip(k, 0, 1) ** 2 * (3 - 2 * np.clip(k, 0, 1)); miasto_z = lambda x, j: np.interp(x, _i['x'] + 2 * np.arange(_i['nx']), MIA[j])
 PLASKO = []      # (wielokąt, wysokość albo f(x, y), szerokość przejścia): place, parkingi, nabrzeża, most

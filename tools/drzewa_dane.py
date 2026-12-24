@@ -33,7 +33,7 @@ def wezly(P, w, r0, r1):
 def jest(C, t): return (abs(C[:, 0, :3] * 127.5 - np.array(t) * 127.5) < .8).all(1)
 if __name__ == '__main__':
     WY = {}
-    for naz in ('miasto', 'pogodna', 'narvil', 'zatoka', 'odwiert'):
+    for naz in ('miasto', 'pogodna', 'narvil', 'zatoka', 'odwiert', *[q for q in ('marina', 'retmanska', 'szkola', 'zakupy', 'lotnisko') if (A / f'{q}-siatka.json').exists()]):
         W = wczytaj(naz); me = [w for w in W if w['mat'] == 'metal']; C = np.concatenate([w['C'] for w in me]); P = np.concatenate([w['P'] for w in me]); I_ = np.concatenate([np.stack([np.full(len(w['P']), w['i']), np.arange(len(w['P']))], 1) for w in me]); D = []
         for t in TINT[:3]:
             m = jest(C, t); L = wezly(P[m], None, .03, .7) if m.any() else []
@@ -62,7 +62,7 @@ if __name__ == '__main__':
             if t > .5: g = 9 if u < {'miasto': .2, 'pogodna': .25, 'narvil': .55, 'odwiert': .35}.get(naz, .3) else 8
             elif naz == 'miasto' and abs(X) < 80 and -70 < Yp < 80 and h < 8.6: g = 0
             elif h < 6.3: g = 7 if u < .75 else 4
-            else: r_ = {'miasto': (.24, .30, .10, .14, .10, .12) if X > 200 else (.30, .36, .14, .16, 0, .04), 'pogodna': (.22, .22, .16, .30, 0, .10), 'narvil': (.18, .16, .26, .30, 0, .10), 'zatoka': (.12, .08, .06, .22, .28, .24), 'odwiert': (.2, .1, .15, .3, .05, .2)}[naz]; g = 1 + int(np.searchsorted(np.cumsum(r_), u * .9999))
+            else: r_ = {'miasto': (.24, .30, .10, .14, .10, .12) if X > 200 else (.30, .36, .14, .16, 0, .04), 'pogodna': (.22, .22, .16, .30, 0, .10), 'narvil': (.18, .16, .26, .30, 0, .10), 'zatoka': (.12, .08, .06, .22, .28, .24), 'odwiert': (.2, .1, .15, .3, .05, .2)}.get(naz, (.16, .10, .10, .26, .18, .20)); g = 1 + int(np.searchsorted(np.cumsum(r_), u * .9999))
             hn = h * (1.0 if t > .5 else 1.02); T_.append([round(x, 2), round(y, 2), round(z, 2), round(hn, 2), g, round(float(LG[m, 0].mean()), 1)] + [round(v, 4) for v in S6])
         bity = {}
         for part, q in zak.items(): n = I_parts[naz][part]; b = np.zeros(n, 'u1'); b[q] = 1; bity[part] = base64.b64encode(zlib.compress(np.packbits(b, bitorder='little').tobytes(), 9)).decode()
