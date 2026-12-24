@@ -170,10 +170,12 @@ def sklep(plik, tlo, wys=.62, jasn=.62):
     w, h = 640, 190; L = Image.open(Path(__file__).parent / 'loga' / plik).convert('RGBA'); L = L.crop(L.getbbox()); k = min(h * wys / L.height, (w - 80) / L.width); L = L.resize((round(L.width * k), round(L.height * k)), Image.LANCZOS)
     im = Image.new('RGBA', (w, h), '#' + tlo); im.alpha_composite(L, ((w - L.width) // 2, (h - L.height) // 2)); im = np.asarray(im, np.float32)[..., :3] / 255
     yy, xx = np.mgrid[0:h, 0:w]; e = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy)); add('h', w, h, im * ((.8 + .2 * ss(0, 40, e)) * ss(5, 7, e))[..., None] * jasn + .02)
-for plik, tlo, napis in (('zabka.png', 'ffffff', ('Żabka', '小青蛙 24H', '7dff3a', 'eaffd0', 'neon', 'Tilt', 205)), ('dino.png', 'ffffff', ('DINO', '恐龙 市场', 'd01818', 'fff2dc', 'box', 'Bebas', 280, .7)),
-                         ('biedronka.png', 'ffffff', ('Biedronka', '瓢虫 超市', 'ffd21a', 'b00808', 'box', 'Tilt', 230, .62)), ('netto.png', '1a1a1a', ('NETTO', '超市', 'ffd000', 'ffffff', 'neon', 'Bebas', 280))):
-    sklep(plik, tlo, .9 if plik[0] == 'b' else .62) if (Path(__file__).parent / 'loga' / plik).exists() else horizontal(*napis)
-horizontal('U Włada', '弗瓦德 小店', 'ffa24a', '5affc0', 'neon', 'Tilt', 250)
+sklep('zabka.png', 'ffffff') if (Path(__file__).parent / 'loga/zabka.png').exists() else horizontal('Żabka', '小青蛙 24H', '7dff3a', 'eaffd0', 'neon', 'Tilt', 205)
+# Dino, Biedronka, Netto i „U Włada” stoją w prawdziwych miejscach (sektor_netto.py, sektor_warszawska.py, sektor_wlad.py); w ich dawnych lokalach w centrum są zwykłe sklepiki
+horizontal('KSIĘGARNIA', '书店', '8a1a14', 'ffe9c8', 'box', 'Bebas', 250, .8)
+horizontal('PIEKARNIA', '面包房', 'e6c48a', '5a2a10', 'box', 'Bebas', 260, .8)
+horizontal('Cukiernia', '甜品店', 'ff7ab0', 'ffe9a0', 'neon', 'Tilt', 230)
+horizontal('Kawiarnia', '咖啡馆', 'ffa24a', '5affc0', 'neon', 'Tilt', 230)
 horizontal('NARVIL', '纳维尔 酒店', '5fd0ff', 'ffffff', 'neon')
 Image.fromarray((np.clip(atlas, 0, 1) * 255).astype('uint8')).save(OUT / 'signs.webp', quality=90)
 json.dump(meta, open(OUT / 'signs.json', 'w'))
