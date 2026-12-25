@@ -13,7 +13,7 @@ def czesci(naz):
         for j in range(3): N[:, j] = raw[k:k + n].astype('i1') / 127; k += n
         P = P.reshape(-1, 4, 3); ok = N.reshape(-1, 4, 3)[:, :, 1].mean(1) > .6; yield p['mat'], P[ok]
 WY = {}
-for naz in ('miasto', 'pogodna', 'narvil', 'zatoka', 'odwiert', *[q for q in ('marina', 'retmanska', 'szkola', 'lotnisko', 'wlad', 'netto', 'warszawska', 'nasielska', 'polana', 'szwagier') if (A / f'{q}-siatka.json').exists()]):
+for naz in ('miasto', 'pogodna', 'narvil', 'zatoka', 'odwiert', *[q for q in ('park', 'plaza', 'marina', 'retmanska', 'szkola', 'lotnisko', 'wlad', 'netto', 'warszawska', 'nasielska', 'polana', 'szwagier') if (A / f'{q}-siatka.json').exists()]):
     C = list(czesci(naz)); al = np.concatenate([q.reshape(-1, 3) for _, q in C]); x0, z0 = al[:, 0].min() - 2, al[:, 2].min() - 2; W, H = int((al[:, 0].max() - x0) / K) + 9, int((al[:, 2].max() - z0) / K) + 9; ma = np.zeros((H, W), 'u1'); wy = np.full((H, W), -99., 'f4')
     for mat, Q in C:      # najwyższa płaska powierzchnia w każdym polu 25 cm
         t = TW.get(mat, 5)
