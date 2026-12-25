@@ -35,3 +35,5 @@ Nagrania użyte w grze (skrócone, wyrównane i zapętlone). Klipy pochodzą ze 
 „Dirt & Rocks Footsteps SFX #3.wav", AdamWayneGistarb, http://www.freesound.org/people/AdamWayneGistarb/sounds/243025/, licencja CC BY 3.0
 „Diesel-drive.wav", fastson, http://www.freesound.org/people/fastson/sounds/243783/, licencja CC0
 „Cat meow", philsapphire, http://www.freesound.org/people/philsapphire/sounds/256452/, licencja CC0
+„Fire Crackling 01.wav", kingsrow, http://www.freesound.org/people/kingsrow/sounds/181563/, licencja CC0
+„Fire Crackling 01.mp3", kingsrow, http://www.freesound.org/people/kingsrow/sounds/182369/, licencja CC0

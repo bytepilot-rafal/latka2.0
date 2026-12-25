@@ -47,6 +47,7 @@ kn = [ciecie('1-103999-A-30', a, a + .12, lo=80, wyj=.05) for a in (.0, .23, .45
 def rown(y, rms=.13): y = y * rms / np.sqrt((y ** 2).mean()); return np.tanh(y / .9) * .9
 pet('bruk', rown(grad(kn, 74, 2.4, .22, 70, 1500)), v0=8); pet('deski', rown(grad(dr + kn, 40, 2.4, .08, 60, 2600)), v0=8)
 g = pas(wcz('5-243025-A-25'), 250); g2 = pas(wcz('3-94344-A-25'), 250); n = min(len(g), len(g2)); s = sum(np.roll(g[:n], int(R * q)) * m for q, m in ((0, 1), (.37, .9), (.71, 1), (1.13, .8), (1.9, .9))) * 3 + sum(np.roll(g2[:n], int(R * q)) for q in (0, .29, .83)) * .4; pet('zwir', petla(s, zs=.6), v0=8)
+o1, o2 = pas(wcz('4-181563-A-12'), 90), pas(wcz('4-182369-A-12'), 90); n = min(len(o1), len(o2)); pet('ogien', petla(o1[:n] + np.roll(o2[:n], int(R * 1.7)) * .8, 0, 4.9, .7, .13))      # trzask płonącej choinki
 json.dump(W, open(WY + '/dzwieki.json', 'w')); T = ['Nagrania użyte w grze (skrócone, wyrównane i zapętlone). Klipy pochodzą ze zbioru ESC-50 (Karol J. Piczak), oryginały z freesound.org.', '']
 for n in sorted(UZ): a = AUT[n]; T.append(f'„{a[0]}", {a[2]}, {a[1]}, licencja {"CC0" if a[3] == "CC0" else "CC BY 3.0"}')
 open(WY + '/dzwieki-autorzy.txt', 'w').write('\n'.join(T) + '\n'); print(os.path.getsize(WY + '/dzwieki.json') // 1000, 'kB')

@@ -52,6 +52,10 @@ Potrzebny Python 3.13 z pakietami `bpy==5.3.1 pillow scipy scikit-image pyoidn t
 | `tools/rider.py` | motor i Łatka, umaszczenie według jej zdjęć |
 | `tools/modele.py` | auta (maski szyb, lamp i szczelin w `auta.webp`), łódki, przechodnie, pachołki; węzły z tyldą to lżejsze wersje z daleka |
 | `tools/zycie.py` | dane dla ruchomej części miasta: lampy, trasy przechodniów, włazy z parą |
+| `tools/auto_mondeo.py` | szare kombi w garażu, z lekko wgniecioną maską |
+| `tools/barierki.py`, `web/barierki.js` | poręcze kładek łamane jak drewno; skrypt powtórzyć po każdym wypaleniu plaży, potem `drzewa_dane.py` i `trawa_brzeg.py` |
+| `tools/woda_dziury.py` | łaty na tafli wody między sektorami |
+| `web/ogien.js` | płonąca choinka: zwęglanie, płomienie, dym i światło |
 | `web/fizyka.js` | nawierzchnie, zawieszenie, poślizg, biegi, przewracane przedmioty |
 | `web/zycie.js` | auta, łódki, przechodnie, para, rozbryzgi spod kół |
 | `web/game.js` | wczytywanie, jazda, kamera, dźwięk, dopasowanie jakości do telefonu |
