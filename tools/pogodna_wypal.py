@@ -57,12 +57,13 @@ def nodes(name):
 for n in MATS:
     m, t, o = nodes(n); NW, L = t.nodes.new, t.links.new; vc = NW('ShaderNodeVertexColor'); vc.layer_name = 'Col'; uvn = NW('ShaderNodeUVMap'); uvn.uv_map = 'uv0'
     if n in LIT:
-        bs = NW('ShaderNodeBsdfPrincipled'); tx = NW('ShaderNodeTexImage'); tx.image = bpy.data.images.load(str(WORK / 'znak_c.png' if n == 'znak' else A / f'{dict(piach="paving", plot="metal", brama="metal").get(n, n)}_c.webp')); L(uvn.outputs[0], tx.inputs[0])
+        bs = NW('ShaderNodeBsdfPrincipled'); tx = NW('ShaderNodeTexImage'); tx.image = bpy.data.images.load(str(WORK / 'znak_c.png' if n == 'znak' else A / f'{dict(piach="paving", plot="metal", brama="metal", tynk="plaster").get(n, n)}_c.webp')); L(uvn.outputs[0], tx.inputs[0])
         mx = NW('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1; L(tx.outputs[0], mx.inputs[6]); L(vc.outputs[0], mx.inputs[7]); L(mx.outputs[2], bs.inputs['Base Color'])
         bs.inputs['Roughness'].default_value = .16 if n in ('asphalt', 'paving', 'deck', 'cobble') else .55; L(bs.outputs[0], o.inputs[0]); lm = NW('ShaderNodeTexImage'); lm.image = img; t.nodes.active = lm
     elif n in ('lisc', 'krzew'):      # w wypalaniu liście tylko rzucają ażurowy cień i widać je w odbiciach
         tx = NW('ShaderNodeTexImage'); tx.image = bpy.data.images.load(str(A / 'pogodna-liscie.webp')); mp = NW('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1, -1, 1); mp.inputs['Location'].default_value = (0, 1, 0); L(uvn.outputs[0], mp.inputs[0]); L(mp.outputs[0], tx.inputs[0])
         df = NW('ShaderNodeBsdfDiffuse'); L(vc.outputs[0], df.inputs[0]); tr_ = NW('ShaderNodeBsdfTransparent'); ms = NW('ShaderNodeMixShader'); L(tx.outputs[1], ms.inputs[0]); L(tr_.outputs[0], ms.inputs[1]); L(df.outputs[0], ms.inputs[2]); L(ms.outputs[0], o.inputs[0])
+    elif n == 'szyba': tr_ = NW('ShaderNodeBsdfTransparent'); tr_.inputs[0].default_value = (.90, .92, .91, 1); L(tr_.outputs[0], o.inputs[0])      # przezroczysta tafla: światło przechodzi na obie strony
     else:
         em = NW('ShaderNodeEmission'); L(em.outputs[0], o.inputs[0])
         if n in ('sign', 'obraz'): tx = NW('ShaderNodeTexImage'); tx.image = bpy.data.images.load(str(WORK / 'znak_c.png')); mp = NW('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1, -1, 1); mp.inputs['Location'].default_value = (0, 1, 0); L(uvn.outputs[0], mp.inputs[0]); L(mp.outputs[0], tx.inputs[0]); L(tx.outputs[0], em.inputs[0]); em.inputs[1].default_value = 1.4
@@ -93,6 +94,8 @@ np.savez(WORK / 'geo.npz', rect=np.array([(*best[i][:2], best[i][2], best[i][3])
 # ================= eksport =================
 dl_ = TRASA.length; SO = _g.get('SO') or [5, 110, 230, 350, 470, 590, 720, 850, 980, 1100, 1210, 1290, 1318, 1345, 1370, 1395, 1415, 1435, 1452, 1470, 1500, dl_ - 5]; SO = [min(s, dl_ - 5 - (21 - k) * .5) for k, s in enumerate(SO)]
 _, ni = None, shapely.line_locate_point(TRASA, shapely.points(co[..., 0].ravel(), co[..., 1].ravel())); R3 = np.stack([ni, np.full(nq * 4, 50.), g(co[..., 0].ravel(), co[..., 1].ravel())], -1).reshape(nq, 4, 3); R3[mi == MATS.index('plot'), :, :2] = co[mi == MATS.index('plot')][..., :2]; R3[list(PODST)] = np.array(list(PODST.values()))[:, None]; hdr, buf, ile = [], [], 0
+if 'STREFY' in _g:      # cała strefa bierze odbicia z tej samej sondy: rzut na trasę przeskakiwał między sąsiednimi kawałkami gruntu
+    for P_, s_ in _g['STREFY']: R3[shapely.contains_xy(P_, CEN[:, 0], CEN[:, 1]), :, 0] = s_
 if 'odl_osi' in _g: I_ = mi == MATS.index('piach'); R3[I_, :, 1] = _g['odl_osi'](co[I_][..., :2].astype(float))
 def u16(a):
     lo = a.min(0); sk = np.maximum(a.max(0) - lo, 1e-6) / 65535; v = np.round((a - lo) / sk).astype('<u2'); d = np.diff(v, axis=0, prepend=np.zeros((1, v.shape[1]), '<u2')).astype('<u2'); b = d.T.copy().view('u1').reshape(v.shape[1], -1, 2); return [round(float(x), 7) for x in lo], [float('%.7g' % x) for x in sk], b.transpose(0, 2, 1).tobytes()
