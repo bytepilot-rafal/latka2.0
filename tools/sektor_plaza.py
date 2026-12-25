@@ -365,4 +365,4 @@ print('całość', len(Q), flush=True)
 # ================= dane dla gry =================
 WODA = RZEKA; OBSZ = LAD.intersection(TER); BUD = [b for k, b in enumerate(BUD) if D['bud'][k]['i'] not in (8, 10, 11)] + [BUDK]; NAWY = [(unary_union([PIAB, PIAG, PZAB, ZWI]), 6), (unary_union([CZP, ZOS, CZS, SLS, SCH, PLAC, PARK, CZPAS, BRUK, BOISKO]), 2), (unary_union([KLP, PDK, SHK]), 2)]; KOR_ = PODJ = Polygon()
 CZYSTE = unary_union([KLP.buffer(-.15), PDK, SHK, ZOS.buffer(-.1), CZP, CZPAS, SCH.buffer(-.1), sbox(230, 224.6, 235, 226.5), PWOD.intersection(sbox(234, 225, 245, 227))])
-SO = list(np.linspace(4, TRASA.length - 4, 22)); SZER = lambda s: 12; MAPA = [XG[0], YG[0], XG[1], YG[1]]; META = dict(miejsce=['Plaża', [247.5, 234, 0.2]]); NAPISY = [('Plaża', 262, 262, 0, 10), ('Boisko', 258, 327, 50, 8)]
+SO = list(np.linspace(4, TRASA.length - 4, 22)); SZER = lambda s: 12; MAPA = [XG[0], YG[0], XG[1], YG[1]]; META = dict(miejsce=['Boisko', [205, 331.1, 1.571]]); NAPISY = [('Plaża', 262, 262, 0, 10), ('Boisko', 258, 327, 50, 8)]

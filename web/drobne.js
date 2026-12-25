@@ -5,7 +5,7 @@ export function drobne({ pc, app, touch, wOdbiciu }) {
   const pomin = m => { let v = znane.get(m); if (v === undefined) znane.set(m, v = ZOSTAJE.test(m.nazwa || m.name || '')); return v; };
   app.scene.on('precull', () => { ost = null; });
   pr._isVisible = function (c) { if (!this.visible) return false; if (this.isVisibleFunc) return this.isVisibleFunc(c); const a = this.aabb;
-    if (c !== ost) { ost = c; prog = 0; if (on && c.projection === 0 && c.node) { const p = c.node.getPosition(); X = p.x; Y = p.y; Z = p.z; prog = wOdbiciu(c) ? .010 : touch ? .0032 : .0019; prog *= prog; } }
+    if (c !== ost) { ost = c; prog = 0; if (on && c.projection === 0 && c.node) { const p = c.node.getPosition(); X = p.x; Y = p.y; Z = p.z; prog = wOdbiciu(c) ? .010 : c.node.name === 'lustro' ? .009 : touch ? .0032 : .0019; prog *= prog; } }
     if (prog > 0 && this.material) { const h = a.halfExtents, s = a.center, dx = s.x - X, dy = s.y - Y, dz = s.z - Z; if (h.x * h.x + h.y * h.y + h.z * h.z < prog * (dx * dx + dy * dy + dz * dz) && !pomin(this.material)) return false; }
     return c.frustum.containsAabb(a); };
   return { set on(v) { on = v; }, get on() { return on; } }; }
