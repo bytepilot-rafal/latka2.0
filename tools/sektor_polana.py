@@ -15,7 +15,7 @@ def ZNAKI():
     for n in range(1, 10): im, d = _im(110, 80, (24, 62, 132)); d.rectangle([3, 3, 106, 76], outline=(240, 240, 240), width=2); _txt(d, 110, 12, str(n), 46); _wstaw(f'nr{n}', im)
 # ==== SCENA
 exec((TU / 'sklepy_wspolne.py').read_text().split('# ==== CZESC 2')[1]); exec((TU / 'domy_parterowe.py').read_text()); los = random.Random(57); wez('sektor_odwiert.py', 'GRF')
-CZARNE, ANTR, MATA_S, MATA_C = (.022, .023, .026), (.060, .064, .072), (.36, .33, .28), (.10, .105, .115); GRAT, CZEDA, POMD, BRDA = (.44, 1.32, 2.15), (1.05, .58, .48), (1.45, 1.0, .80), (.80, .95, .95); KOSTKA = (.70, .70, .73)
+CZARNE, ANTR, MATA_S, MATA_C = (.022, .023, .026), (.060, .064, .072), (.36, .33, .28), (.10, .105, .115); GRAT, CZEDA, POMD, BRDA = (.36, 1.14, 2.0), (1.05, .58, .48), (1.45, 1.0, .80), (.80, .95, .95); KOSTKA = (.70, .70, .73)
 obr = lambda x, y, *r: Polygon([(x + u * .9563 - v * .2924 * -1, y + u * -.2924 + v * .9563) for u, v in r])      # obrys w osi Bajkowej: u na wschód wzdłuż ulicy, v na północ
 DOD = dict(A=obr(-2056, 781, (-8, -4), (8, -4), (8, 5), (2, 5), (2, 7), (-3, 7), (-3, 5), (-8, 5)), B=obr(-2028, 765, (-5, -9), (5, -9), (5, 3), (8, 3), (8, 9), (-3, 9), (-3, 3), (-5, 3)), C=obr(-2000, 757, (-4.5, -10), (4.5, -10), (4.5, 10), (-1.5, 10), (-1.5, 3), (-4.5, 3)), D=obr(-1992, 795, (-9, -5), (9, -5), (9, 5), (0, 5), (0, 7), (-6, 7), (-6, 5), (-9, 5)), E=obr(-1938, 777, (-8, -7), (-1, -7), (-1, -4), (8, -4), (8, 6), (-8, 6)), F=obr(-1950, 742, (-9, -7), (9, -7), (9, 3), (3, 3), (3, 8), (-4, 8), (-4, 3), (-9, 3)), G=obr(-1922, 735, (-8, -6), (8, -6), (8, 4), (0, 4), (0, 7), (-6, 7), (-6, 4), (-8, 4)))
 BU = {b_['i']: Polygon(b_['p']).buffer(0) for b_ in D['bud']}; POMIJ = {7, 15, 24, 35, 36, 37, 38, 40, 31, 32, 45, 46, 43}; BUD = [BUD[NR[i]] for i in BU if i not in POMIJ] + list(DOD.values()); NR = {i: k for k, i in enumerate([i for i in BU if i not in POMIJ] + list(DOD))}; HD = unary_union([b.buffer(.1) for b in BUD])
@@ -35,7 +35,7 @@ DZ += rzad(BAJ, -1, 42, [(39, r, GRAF, BIALY, BRAZ, 1, 'pret', MATA_S), (23, r, 
 DZ += rzad(BAJ, 1, 35.5, [(34, r, GRAF, BIALY, BRAZ, 1, 'pret', MATA_C), (25, h, GRAT, BIALY, GRAF, 1, 'pret', MATA_C), (20, r, GRAF, BIALY, GRAF, 1, 'lamele', MATA_C), (21, h, GRAT, BIALY, BRAZ, 1, 'pret', None), (18, r, GRAF, BIALY, BRAZ, 1, 'panel', MATA_C), (17, h, GRAT, BIALY, GRAF, 1, 'lamele', None)], brzegi=(15, 13))
 DZ += rzad(WEW, -1, 28, [(26, r, GRAF, BIALY, BRAZ, 1, 'panel', MATA_C), (27, r, GRAF, BIALY, GRAF, 1, 'lamele', MATA_C), (19, h, GRAT, BIALY, BRAZ, 1, 'pret', None), (16, r, GRAF, BIALY, GRAF, 1, 'panel', MATA_C)], 4.0, 24, (15, 18))
 DZ += rzad(BAJ, -1, 36, [(10, h, BRDA, (1.22, 1.12, .95), BRAZ, 1, 'panel', None), (11, h, GRAT, BIALY, GRAF, 1, 'lamele', None), (3, r, GRAF, BIALY, GRAF, 1, 'panel', MATA_C), (2, h, GRAT, BIALY, BRAZ, 1, 'pret', None), ('E', r, GRAF, BIALY, GRAF, 1, 'panel', None), ('D', h, GRAT, (1.2, 1.18, 1.1), BRAZ, 2, 'panel', None)])
-DZ += rzad(BAJ, 1, 36, [(0, h, GRAT, BIALY, GRAF, 1, 'panel', None), (1, h, POMD, (1.28, 1.18, .95), BRAZ, 1, 'pret', None), ('G', h, CZEDA, (1.28, 1.2, 1.0), BRAZ, 1, 'pret', None), ('F', h, (.95, 1.9, 2.7), BIALY, GRAF, 1, 'panel', None), ('C', r, GRAF, BIALY, GRAF, 1, 'panel', None), ('B', r, GRAF, BIALY, BRAZ, 1, 'panel', None), ('A', h, GRAT, BIALY, GRAF, 1, 'siatka', None)])
+DZ += rzad(BAJ, 1, 36, [(0, h, GRAT, BIALY, GRAF, 1, 'panel', None), (1, h, POMD, (1.28, 1.18, .95), BRAZ, 1, 'pret', None), ('G', h, CZEDA, (1.28, 1.2, 1.0), BRAZ, 1, 'pret', None), ('F', h, (.52, 1.25, 2.0), BIALY, GRAF, 1, 'panel', None), ('C', r, GRAF, BIALY, GRAF, 1, 'panel', None), ('B', r, GRAF, BIALY, BRAZ, 1, 'panel', None), ('A', h, GRAT, BIALY, GRAF, 1, 'siatka', None)])
 DZ += rzad(SLP, 1, 40, [(29, r, GRAF, BIALY, BRAZ, 2, 'pret', MATA_C)], 4.6, 17, (13.5, 14.5)); DZ += rzad(SLP, 1, 38, [(42, r, GRAF, BIALY, GRAF, 1, 'panel', None), (41, h, GRAT, BIALY, BRAZ, 1, 'panel', None)], 4.8, 20, (15, 15))
 for d in DZ: o_ = d['os']; f = lambda t, o: o_.pt(min(max(t, .2), o_.L - .2), d['s'] * o)[:2]; n = max(2, int((d['t1'] - d['t0']) / 6)); d['P'] = Polygon([f(d['t0'] + (d['t1'] - d['t0']) * i / n, d['li']) for i in range(n + 1)] + [f(d['t1'] - (d['t1'] - d['t0']) * i / n, d['gl'] + d['li']) for i in range(n + 1)]).buffer(0)
 _rog = unary_union([SLP.l.buffer(LINIA), *[l.buffer(3.9) for l, w in DROGI_G]]); zaj = Polygon()
@@ -43,7 +43,7 @@ for d in DZ: P_ = d['P'].difference(_rog).difference(zaj); P_ = max(getattr(P_, 
 POLA = unary_union([d['P'] for d in DZ])
 # ================= nawierzchnie: piaszczyste drogi z koleinami, podjazdy, trawniki
 SZG = unary_union([nier(l.buffer(w).intersection(TER.buffer(6)), .35, 1.0) if l.buffer(w).intersection(TER.buffer(6)).geom_type == 'Polygon' else l.buffer(w) for l, w in DROGI_G] + [SLP.l.interpolate(SLP.l.project(Point(-1576, 633))).buffer(5.6), Point(-1584, 607).buffer(4.5), Point(-1597, 568).buffer(4.2), Point(-2074, 802).buffer(4.6), Point(-1757, 621).buffer(6)]).difference(JEZ.buffer(-.4)).difference(HD); KOLG = unary_union([l.parallel_offset(o, 'left').buffer(.34) for l, w in DROGI_G for o in (-1.35, -.1, 1.25)]).intersection(SZG)
-LES_ = unary_union([nier(l.intersection(TER.buffer(4)).buffer(1.3), .3, 1.1) for l in LESNE if l.intersection(TER.buffer(4)).geom_type == 'LineString' and l.intersection(TER).length > 5]).difference(unary_union([SZG, JEZ])); JAS, UBI = (1.36, 1.27, 1.10), (1.16, 1.09, .97)
+LES_ = unary_union([nier(l.intersection(TER.buffer(4)).buffer(1.3), .3, 1.1) for l in LESNE if l.intersection(TER.buffer(4)).geom_type == 'LineString' and l.intersection(TER).length > 5]).difference(unary_union([SZG, JEZ])); JAS, UBI = (.80, .73, .62), (.70, .64, .55)
 DOMY = {}; HOUSE = []
 for d in DZ:      # domy
     b = BUD[NR[d['id']]]; da, kol, sc_, st, ga, pl_, pr_ = d['st']; c = b.centroid; cel = d['os'].l.interpolate(d['os'].l.project(c)).coords[0]; g_ = _skos(b); f_ = np.array(cel) - (c.x, c.y); W = dom_parter(b, cel, da, kol, sc_, st, ga); DOMY[d['id']] = W; d['W'] = W; DOMY_ZR.add(d['id'])
@@ -54,7 +54,15 @@ for d in DZ:      # podjazd od bramy garażowej do ulicy, chodnik do drzwi, tara
     if 'drzwi' in W: POD.append(LineString([W['drzwi'][:2], (g_[0] - u[0] * 1.6, g_[1] - u[1] * 1.6)]).buffer(.8, cap_style='square'))
     POD.append(W['DA'].buffer(.55, join_style='mitre')); d['u'] = u
 PODJ = unary_union(POD).difference(unary_union([SZG, HD, JEZ])); TRW = POLA.difference(unary_union([PODJ, HD]))
-_u = ukladaj; _u(SZG.difference(KOLG).intersection(TER.buffer(4)), 'piach', JAS, 2.2, 1.0, .035, .10); _u(KOLG.intersection(TER.buffer(4)), 'piach', UBI, 2.2, 1.0, .012, .08); _u(LES_, 'piach', (.98, .86, .66), 2.5, .8, .035, .10); _u(PODJ, 'paving', KOSTKA, 2, 1.0, .06, .04, True); _u(TRW.intersection(BLISKO), 'grass', (.80, 1.08, .62), 4, .8, .05, .06); print('teren', len(Q), flush=True); LAKI = TR_[0].difference(unary_union([SZG.buffer(-.12), LES_.buffer(-.1), PODJ, TRW.intersection(BLISKO), HD])); trawa(LAKI)
+def odl_osi(xy):
+    """dla punktów piaszczystej drogi: 100 + odległość od osi ze znakiem (koleiny rysuje materiał w grze); każdy czworokąt trzyma się jednej drogi"""
+    P_ = shapely.points(xy.mean(1)); D_ = np.stack([shapely.distance(l, P_) - w for l, w in DROGI_G]); k = D_.argmin(0); o = np.full(xy.shape[:2], 50.)
+    for j, (l, w) in enumerate(DROGI_G):
+        I = np.where((k == j) & (D_[j] < 1.2))[0]
+        if not len(I): continue
+        p = xy[I].reshape(-1, 2); t = shapely.line_locate_point(l, shapely.points(p)); A_, B_ = [shapely.get_coordinates(shapely.line_interpolate_point(l, np.clip(t + e, 0, l.length))) for e in (-.6, .6)]; u = B_ - A_; u /= np.maximum(1e-6, np.hypot(*u.T))[:, None]; m = (A_ + B_) / 2; o[I] = (100 + np.clip(u[:, 0] * (p[:, 1] - m[:, 1]) - u[:, 1] * (p[:, 0] - m[:, 0]), -9, 9)).reshape(-1, 4)
+    return o
+_u = ukladaj; _u(SZG.simplify(.09).intersection(TER.buffer(4)), 'piach', JAS, 3, 1.0, .035); _u(LES_, 'piach', (.68, .59, .46), 2.5, .8, .035); _u(PODJ, 'paving', KOSTKA, 2, 1.0, .06, .04, True); _u(TRW.intersection(BLISKO), 'grass', (.80, 1.08, .62), 4, .8, .05, .06); print('teren', len(Q), flush=True); LAKI = TR_[0].difference(unary_union([SZG.buffer(-.12), LES_.buffer(-.1), PODJ, TRW.intersection(BLISKO), HD])).buffer(-.16, join_style='mitre').buffer(.16, join_style='mitre'); trawa(LAKI)
 # ================= ogrodzenia
 def pas_(p0, p1, kol, h0, h1, d=0, dens=.35, m='metal'):
     za, zb = g1(*p0), g1(*p1); L = math.dist(p0, p1); n = ((p1[1] - p0[1]) / L, (p0[0] - p1[0]) / L)
@@ -163,7 +171,7 @@ with ramka(*SLP.pt(7, -6.4)[:2], g1(*SLP.pt(7, -6.4)[:2]), -1.9): [box('deck', -
 for i, x, y, a in ((2, -1556, 708, -.9), (3, -2068, 794, .4), (0, -2066, 797, -.8), (4, -1580, 602, 2.6), (5, -1621, 470.5, 1.2), (6, -1521, 428, 1.3)): znak(x, y, a, [(f'ul{i}', 1.05, .22)], 2.6, (.20, .21, .23))
 # ================= budowy przy Współczesnej
 PUS = (.95, .93, .88); nowy = obr(-2052, 706, (-7, -6), (7, -6), (7, 6), (1, 6), (1, 4), (-7, 4)); W = dom_parter(nowy, (-2098, 700), tint=(.95, .92, .86), stan=1, garaz=1); BUD.append(nowy); PLB = [Polygon([(-2088, 700), (-2066, 694), (-2038, 696), (-2036, 716), (-2060, 722), (-2084, 730)]), Polygon([(-2070, 807), (-2064, 832), (-2030, 824), (-2016, 800), (-2030, 797)])]
-for P_ in PLB: _u(nier(P_, .5, 1.6).difference(unary_union([SZG, HD, nowy])), 'piach', (1.18, 1.02, .74), 2.5, .8, .06, .12)
+for P_ in PLB: _u(nier(P_, .5, 1.6).difference(unary_union([SZG, HD, nowy])), 'piach', (.77, .66, .49), 2.5, .8, .06)
 with ramka(-2046.7, 819.2, g1(-2046.7, 819.2), -.297):      # fundamenty z bloczków
     for x0, x1, y0, y1 in ((-9, 9, -7, -6.6), (-9, 9, 6.6, 7), (-9, -8.6, -7, 7), (8.6, 9, -7, 7), (1, 1.4, -7, 7), (1, 9, 0, .4), (4.6, 5, .4, 7)): box('plaster', x0, x1, y0, y1, -.4, .62, (.72, .72, .71), dens=.5)
     for i in range(3): box('plaster', 11 + i * 1.3, 12.1 + i * 1.3, -4, -3, 0, .95, (.78, .77, .74), dens=.5)
@@ -194,7 +202,7 @@ for i in (17, 25):
 LAS = [Polygon(p).buffer(0).difference(POLA.buffer(2)) for p in D['las']]; LAS += [sbox(-1560, 640, -1425, 705).difference(SZG.buffer(6)).intersection(TER)] if unary_union(LAS).intersection(sbox(-1540, 645, -1440, 700)).area < 2000 else []
 ZA = unary_union([JEZ, CHOD, PARK, HD.buffer(2.5), POLA, SZG.buffer(1.4), LES_.buffer(.6), *PLB, *[Point(p[0][0], p[0][1]).buffer(1.6) for p in ST]]).buffer(1.2); kr_ = unary_union([TRASA, WEW.l, SLP.l]).buffer(66); las([p.intersection(kr_) for p in LAS], ZA, 62, 22, .85); n1 = len(Q); las([p.difference(kr_).intersection(unary_union([TRASA, SLP.l]).buffer(120)) for p in LAS], ZA, 105, 22, .82); las([p.difference(unary_union([TRASA, SLP.l]).buffer(120)) for p in LAS], ZA, 260, 22, .82); print('las', n1, len(Q), flush=True)
 ogrody(46, ZA.buffer(.4), TER.buffer(-3).intersection(sbox(-1640, 330, -1420, 600)))
-SUCHE = [(.26, .20, .10), (.30, .235, .12), (.22, .19, .09), (.17, .18, .07)]; ZIELS = [(.12, .16, .05), (.15, .18, .06)]; zp = shapely.prepared.prep(unary_union([SZG.buffer(.15), PODJ.buffer(.5), HD, JEZ, CHOD, POLA.buffer(-.4)])); n2 = 0
+SUCHE = [(.34, .235, .12), (.38, .275, .145), (.29, .21, .105), (.24, .19, .08)]; ZIELS = [(.12, .16, .05), (.15, .18, .06)]; zp = shapely.prepared.prep(unary_union([SZG.buffer(.15), PODJ.buffer(.5), HD, JEZ, CHOD, POLA.buffer(-.4)])); n2 = 0
 for (l, w), g_ in zip(DROGI_G, [1.] * 9):      # wysokie, zeschnięte chwasty wzdłuż piaszczystych dróg
     for t in np.arange(0, l.length, .55):
         p = l.interpolate(t)

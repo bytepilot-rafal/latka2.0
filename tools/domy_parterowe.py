@@ -47,7 +47,7 @@ def dom_parter(P_, cel, dach_='rabek', kol=GRAF, tint=BIALY, stol=BRAZ, garaz=2,
     X, Y, K = _siatka(shapely.transform(P_, lambda v: np.array([L_(p) for p in v]))); OB = unary_union([sbox(X[i], Y[j], X[i + 1], Y[j + 1]) for i in range(len(K)) for j in range(len(K[0])) if K[i][j]]); OB = max(getattr(OB, 'geoms', [OB]), key=lambda p: p.area); OB = shapely.geometry.polygon.orient(Polygon(OB.exterior).simplify(.01))
     DA = Polygon(OB.buffer(1.7, join_style='mitre').buffer(-1.7, join_style='mitre').exterior).simplify(.01) if not stan else OB; z = max(g1(*W_(*p)) for p in OB.exterior.coords) + .16; f = np.array(cel) - (c.x, c.y); f = f / np.linalg.norm(f); f = (f[0] * ca + f[1] * sa, -f[0] * sa + f[1] * ca); W = dict(z=z, a=a, f=f)
     kr = [(a_, b_) for a_, b_ in zip(OB.exterior.coords, OB.exterior.coords[1:])]; nn = lambda e: np.array((e[1][1] - e[0][1], e[0][0] - e[1][0])) / math.dist(*e); fr = [e for e in kr if nn(e) @ f > .75 and math.dist(*e) > 3.2]; ga = max(fr, key=lambda e: float((np.array(e[0]) + e[1]) @ f) / 2 + (2 if 3.6 < math.dist(*e) < 8.5 else 0)) if fr and garaz else None
-    dr = max([e for e in kr if e is not ga and math.dist(*e) > 1.5], key=lambda e: 3 * float(nn(e) @ f) - (.12 * float(np.linalg.norm((np.array(e[0]) + e[1]) / 2 - (np.array(ga[0]) + ga[1]) / 2)) if ga else 0) + min(1, math.dist(*e) / 3)); klocki.RAMA[0] = stol if stol is not BRAZ else (.17, .085, .045); mt = 'plaster' if not stan else 'brick'
+    dr = max([e for e in kr if e is not ga and math.dist(*e) > 1.5], key=lambda e: 3 * float(nn(e) @ f) - (.12 * float(np.linalg.norm((np.array(e[0]) + e[1]) / 2 - (np.array(ga[0]) + ga[1]) / 2)) if ga else 0) + min(1, math.dist(*e) / 3)); klocki.RAMA[0] = stol if stol is not BRAZ else (.17, .085, .045); mt = 'plaster'
     for e in kr:
         A_, B_ = W_(*e[0]), W_(*e[1]); w = math.dist(A_, B_); n = float(nn(e) @ f); O_ = []      # otwory: (y0, y1, z0, z1, rodzaj); y rośnie od B do A
         if e is ga:
@@ -126,7 +126,7 @@ def dom_parter(P_, cel, dach_='rabek', kol=GRAF, tint=BIALY, stol=BRAZ, garaz=2,
                     for s_ in getattr(l, 'geoms', [l]):
                         if s_.geom_type != 'LineString' or s_.length < .3: continue
                         (xa, ya), (xb, yb) = s_.coords[0], s_.coords[-1]; za, zb = ZZ(pl, xa, ya), ZZ(pl, xb, yb); u = (.013 * abs(gd_[1]), .013 * abs(gd_[0]))
-                        for s in (-1, 1): q('metal', [LX(xa + u[0] * s, ya + u[1] * s, za), LX(xb + u[0] * s, yb + u[1] * s, zb), LX(xb, yb, zb + .04), LX(xa, ya, za + .04)], NX((abs(gd_[1]) * s, abs(gd_[0]) * s, .5)), tuple(v * 1.12 for v in kol), dens=.12)
+                        for s in (-1, 1): q('metal', [LX(xa + u[0] * s, ya + u[1] * s, za), LX(xb + u[0] * s, yb + u[1] * s, zb), LX(xb, yb, zb + .04), LX(xa, ya, za + .04)], NX((abs(gd_[1]) * s, abs(gd_[0]) * s, .5)), tuple(v * 1.12 for v in kol), uv=[(.13, .13), (.14, .13), (.14, .14), (.13, .14)], dens=.12)
     for i in range(len(V)):      # kalenice, narożniki i kosze
         for j in range(i + 1, len(V)):
             l = V[i][0].buffer(.01).intersection(V[j][0].buffer(.01))
@@ -144,7 +144,8 @@ def dom_parter(P_, cel, dach_='rabek', kol=GRAF, tint=BIALY, stol=BRAZ, garaz=2,
         for (xa, ya), (xb, yb) in zip(e, e[1:]):
             if math.hypot(xb - xa, yb - ya) < .25: continue
             u = ((xb - xa), (yb - ya)); l = math.hypot(*u); no = (u[1] / l, -u[0] / l); zz = lambda x, y: max(ZZ(pl, x, y) for p, pl in V if p.buffer(.08).contains(Point(x, y))) if any(p.buffer(.08).contains(Point(x, y)) for p, pl in V) else z0; ia, ib = (xa + u[0] / l * .03 - no[0] * .03, ya + u[1] / l * .03 - no[1] * .03), (xb - u[0] / l * .03 - no[0] * .03, yb - u[1] / l * .03 - no[1] * .03); za, zb = zz(*ia), zz(*ib); mi_ = ((xa + xb) / 2 - no[0] * .03, (ya + yb) / 2 - no[1] * .03); zm = zz(*mi_)
-            od = [((xa, ya), za), ((mi_[0] + no[0] * .03, mi_[1] + no[1] * .03), zm), ((xb, yb), zb)] if abs(zm - (za + zb) / 2) > .08 else [((xa, ya), za), ((xb, yb), zb)]
+            ts = sorted({round(max(0, min(1, ((x_ - xa) * u[0] + (y_ - ya) * u[1]) / l / l)), 3) for p, _ in V for x_, y_ in p.exterior.coords if LineString([(xa, ya), (xb, yb)]).distance(Point(x_, y_)) < .06}); ts = [0] + [t for t in ts if .02 < t < .98] + [1]      # załamania okapu dokładnie tam, gdzie spotykają się połacie
+            od = [((xa + u[0] * t, ya + u[1] * t), za if t == 0 else zb if t == 1 else zz(xa + u[0] * t - no[0] * .03, ya + u[1] * t - no[1] * .03)) for t in ts] if len(ts) > 2 else [((xa, ya), za), ((mi_[0] + no[0] * .03, mi_[1] + no[1] * .03), zm), ((xb, yb), zb)] if abs(zm - (za + zb) / 2) > .08 else [((xa, ya), za), ((xb, yb), zb)]
             for (p0, h0), (p1, h1) in zip(od, od[1:]): q('metal', [LX(*p0, h0 - .20), LX(*p1, h1 - .20), LX(*p1, h1 + .02), LX(*p0, h0 + .02)], NX((*no, 0)), GRAF, dens=.3)
             if abs(za - zb) < .05 and l > 1.5 and len(od) == 2:
                 tube('metal', [LX(xa + no[0] * .07, ya + no[1] * .07, za - .06), LX(xb + no[0] * .07, yb + no[1] * .07, zb - .06)], .065, GRAF, 7, .25)

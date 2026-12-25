@@ -104,7 +104,7 @@ void main(void){
     vec2 w = vP.xz; float od = length(view_position-vP), bl = 1.-smoothstep(25.,60.,od), e = .035+od*.0025; float h0 = piach(w); vec2 gr = vec2(piach(w+vec2(e,0.))-h0,piach(w+vec2(0.,e))-h0)/e; float mo = smoothstep(1.05,.20,vP.y+.25*vn(w*.6)); n = normalize(g+vec3(-gr.x,0.,-gr.y)*.105*bl*mix(1.,.35,mo));
     float zi = h21(floor(w*420.)); alb = vec3(.235,.170,.098)*(.80+.13*h0*.6+.25*vn(w*.21))*(.86+.28*mix(.5,zi,1.-smoothstep(3.,11.,od))); alb *= mix(1.,.40,mo); alb = mix(alb,vec3(.05,.045,.03),.6*smoothstep(.72,.80,vn(w*2.3+50.)*.7+vn(w*9.)*.3));
     vec3 L = lm()*cienM(vP); L *= clamp(1.+1.7*(dot(n,normalize(v+vec3(.3,.45,0)))-dot(g,normalize(v+vec3(.3,.45,0)))),.30,1.9); vec3 c = alb*L+env(vP,reflect(-v,n),mix(.7,.12,mo))*(.02+.5*pow(1.-max(dot(n,v),0.),4.))*mix(.25,1.,mo)*clamp(dot(L,vec3(.33))*2.+.2,0.,1.); c += head(vP,n,v,mix(10.,60.,mo),alb,.10*mo)+trikeGlow(vP,n,alb); outC(fog(c,vP)); return; }
-  if (uPia<-.5 && g.y>.6){ vec2 w = vP.xz; float od = length(view_position-vP); vec3 t2 = pow(texture2D(uTex,mat2(.80,.60,-.60,.80)*w*.31+.37).rgb,vec3(2.2)); alb = mix(alb,t2*vC.rgb,.45)*(.70+.55*vn(w*.55)+.25*(vn(w*4.3)-.5)); alb *= mix(vec3(1.),vec3(1.18,1.02,.70),smoothstep(.50,.78,vn(w*.8+13.))); } // trawnik: kępy, żółknące miejsca, bez powtórek kafla
+  if (uPia<-.5 && g.y>.6){ vec2 w = vP.xz; float od = length(view_position-vP); float dl = smoothstep(4.,30.,od); vec3 t2 = pow(texture2D(uTex,mat2(.80,.60,-.60,.80)*w*.31+.37,dl*6.).rgb,vec3(2.2)); alb = mix(alb,t2*vC.rgb*(1.+dl*vec3(.62,.50,.30)),max(.45,dl*.94))*(.60+.40*vn(mat2(.83,.56,-.56,.83)*w*.037+7.)+.30*vn(mat2(.47,.88,-.88,.47)*w*.16)+.20*vn(mat2(.96,-.29,.29,.96)*w*.63)+.25*(vn(w*4.3)-.5)); alb *= mix(vec3(1.),vec3(1.18,1.02,.70),smoothstep(.42,.80,vn(mat2(.62,.78,-.78,.62)*w*.09+13.)*.55+vn(mat2(.90,.44,-.44,.90)*w*.71+5.)*.45)); } // trawnik: kępy, żółknące miejsca, bez powtórek kafla
   if (uWear>0. && abs(g.y)<.5){ // zużycie: zacieki, brud od ziemi, rysy, odpadający tynk
     vec2 h = vec2(dot(vP.xz,vec2(g.z,-g.x)),ht); float dl = 1.-smoothstep(30.,70.,length(view_position-vP));
     float zc = smoothstep(.52,.88,vn(vec2(h.x*6.,h.y*.35+7.))*.6+vn(vec2(h.x*17.,h.y*.6))*.4)*(.3+.7*vn(vec2(h.x*.45,h.y*.22))); alb *= 1.-.44*zc*uWear;
@@ -144,6 +144,9 @@ void main(void){
   float ph = texture2D(uPud,w*.052).r+.22*(texture2D(uPud,w*.19+.3).r-.5);
   float edge = mix((smoothstep(3.1,4.5,abs(vR.y))*.10+.05*exp(-pow((abs(vR.y)-1.6)*1.7,2.)))*step(abs(vR.y),4.6),0.,uPave);
   float szc = uGle.x>0. ? .62-gWys : 0.; if (uGle.x>0.) alb *= .66+.48*gWys; float water = smoothstep(.565,.68,ph+edge-uPave*.02+szc*.16)*up; float damp = smoothstep(.30,.58,ph+edge+uPave*.06);
+  if (vR.y>90.) { // piaszczysta droga: ubite koleiny, jaśniejszy luźny piasek środkiem i po bokach, żwir
+    float o = vR.y-100.+(vn(w*.23)-.5)*.55+(vn(w*1.7)-.5)*.22, k1 = exp(-pow((abs(o)-1.28)/.40,2.)), zn = vn(w*.31+4.)*.6+vn(w*2.9)*.4; float zw = smoothstep(.62,.80,vn(w*13.)*.55+vn(w*29.)*.45);
+    alb *= mix(1.,.74+.12*zn,k1)*(1.+.13*exp(-o*o*5.)+.10*smoothstep(1.7,2.6,abs(o)))*(.84+.30*zn); alb *= mix(1.,.80+.45*h21(floor(w*31.)),zw*.55); alb = mix(alb,alb*vec3(.92,1.,.80),.5*exp(-o*o*6.)*smoothstep(.45,.7,vn(w*.6+21.))); }
   if (uPave<.5) { // pasy, przejście dla pieszych
     float wear = smoothstep(.30,.62,vn(w*9.)*.45+vn(w*2.3)*.55); float dash = step(abs(vR.y),.09)*step(fract(vR.x/6.),.5); float zb = 0.; for (int i=0;i<5;i++) zb += step(abs(vR.x-uZeb[i]),1.5); zb = min(zb,1.); dash *= 1.-zb; zb *= step(fract(vR.y/1.25+.25),.5)*step(abs(vR.y),4.3);
     alb = mix(alb,vec3(.52,.5,.46),clamp(dash+zb,0.,1.)*step(abs(vR.y),4.6)*wear*.8); }

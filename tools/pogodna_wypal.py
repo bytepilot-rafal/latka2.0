@@ -93,6 +93,7 @@ np.savez(WORK / 'geo.npz', rect=np.array([(*best[i][:2], best[i][2], best[i][3])
 # ================= eksport =================
 dl_ = TRASA.length; SO = _g.get('SO') or [5, 110, 230, 350, 470, 590, 720, 850, 980, 1100, 1210, 1290, 1318, 1345, 1370, 1395, 1415, 1435, 1452, 1470, 1500, dl_ - 5]; SO = [min(s, dl_ - 5 - (21 - k) * .5) for k, s in enumerate(SO)]
 _, ni = None, shapely.line_locate_point(TRASA, shapely.points(co[..., 0].ravel(), co[..., 1].ravel())); R3 = np.stack([ni, np.full(nq * 4, 50.), g(co[..., 0].ravel(), co[..., 1].ravel())], -1).reshape(nq, 4, 3); R3[mi == MATS.index('plot'), :, :2] = co[mi == MATS.index('plot')][..., :2]; R3[list(PODST)] = np.array(list(PODST.values()))[:, None]; hdr, buf, ile = [], [], 0
+if 'odl_osi' in _g: I_ = mi == MATS.index('piach'); R3[I_, :, 1] = _g['odl_osi'](co[I_][..., :2].astype(float))
 def u16(a):
     lo = a.min(0); sk = np.maximum(a.max(0) - lo, 1e-6) / 65535; v = np.round((a - lo) / sk).astype('<u2'); d = np.diff(v, axis=0, prepend=np.zeros((1, v.shape[1]), '<u2')).astype('<u2'); b = d.T.copy().view('u1').reshape(v.shape[1], -1, 2); return [round(float(x), 7) for x in lo], [float('%.7g' % x) for x in sk], b.transpose(0, 2, 1).tobytes()
 KOM = 60; cel = np.floor(CEN[:, :2] / KOM).astype(int); WYD = np.array([i not in HOST for i in range(nq)])
