@@ -95,18 +95,20 @@ np.savez(WORK / 'geo.npz', rect=np.array([(*best[i][:2], best[i][2], best[i][3])
 dl_ = TRASA.length; SO = _g.get('SO') or [5, 110, 230, 350, 470, 590, 720, 850, 980, 1100, 1210, 1290, 1318, 1345, 1370, 1395, 1415, 1435, 1452, 1470, 1500, dl_ - 5]; SO = [min(s, dl_ - 5 - (21 - k) * .5) for k, s in enumerate(SO)]
 _, ni = None, shapely.line_locate_point(TRASA, shapely.points(co[..., 0].ravel(), co[..., 1].ravel())); R3 = np.stack([ni, np.full(nq * 4, 50.), g(co[..., 0].ravel(), co[..., 1].ravel())], -1).reshape(nq, 4, 3); R3[mi == MATS.index('plot'), :, :2] = co[mi == MATS.index('plot')][..., :2]; R3[list(PODST)] = np.array(list(PODST.values()))[:, None]; hdr, buf, ile = [], [], 0
 if 'STREFY' in _g:      # cała strefa bierze odbicia z tej samej sondy: rzut na trasę przeskakiwał między sąsiednimi kawałkami gruntu
-    for P_, s_ in _g['STREFY']: R3[shapely.contains_xy(P_, CEN[:, 0], CEN[:, 1]), :, 0] = s_
+    gie_ = (mi == MATS.index('plot')) | np.isin(np.arange(nq), list(PODST))      # rośliny i płoty trzymają tu podstawę, wokół której się uginają
+    for P_, s_ in _g['STREFY']: R3[shapely.contains_xy(P_, CEN[:, 0], CEN[:, 1]) & ~gie_, :, 0] = s_
 if 'odl_osi' in _g: I_ = mi == MATS.index('piach'); R3[I_, :, 1] = _g['odl_osi'](co[I_][..., :2].astype(float))
 def u16(a):
     lo = a.min(0); sk = np.maximum(a.max(0) - lo, 1e-6) / 65535; v = np.round((a - lo) / sk).astype('<u2'); d = np.diff(v, axis=0, prepend=np.zeros((1, v.shape[1]), '<u2')).astype('<u2'); b = d.T.copy().view('u1').reshape(v.shape[1], -1, 2); return [round(float(x), 7) for x in lo], [float('%.7g' % x) for x in sk], b.transpose(0, 2, 1).tobytes()
 KOM = 60; cel = np.floor(CEN[:, :2] / KOM).astype(int); WYD = np.array([i not in HOST for i in range(nq)])
-for i, n in enumerate(MATS):
+_ob, _in = _g.get('OBJ', {}), _g.get('INNE', {}); NAZ = np.array([_in.get(i) or MATS[mi[i]] for i in range(nq)])      # rzeczy ruszane osobno mają własne części, a rośliny uginane inny materiał
+for n in [*MATS, *sorted(set(NAZ) - set(MATS))]:
     grupy = {}
-    for k in np.where((mi == i) & WYD)[0]: grupy.setdefault(tuple(cel[k]), []).append(k)
+    for k in np.where((NAZ == n) & WYD)[0]: grupy.setdefault((_ob.get(k, ''), *(tuple(cel[k]) if k not in _ob else ())), []).append(k)
     for c, k in grupy.items():
         k = np.array(k); k = k[np.lexsort((CEN[k, 0] // 4, CEN[k, 1] // 4))]
         for a in range(0, len(k), 16000):
-            kk = k[a:a + 16000]; f = lambda A_: A_[kk].reshape(len(kk) * 4, -1).astype(float); PP = f(co)[:, [0, 2, 1]] * [1, 1, -1]; NN = f(nrm)[:, [0, 2, 1]] * [1, 1, -1]; h = dict(mat=n, quads=len(kk), off=ile); b = b''
+            kk = k[a:a + 16000]; f = lambda A_: A_[kk].reshape(len(kk) * 4, -1).astype(float); PP = f(co)[:, [0, 2, 1]] * [1, 1, -1]; NN = f(nrm)[:, [0, 2, 1]] * [1, 1, -1]; h = dict(mat=n, quads=len(kk), off=ile, **(dict(o=c[0]) if c[0] else {})); b = b''
             for nm, arr in (('p', PP), ('u', f(uv0) - (np.floor(f(uv0).min(0)) if n in LIT and n != 'znak' else 0)), ('l', f(uv1)), ('r', f(R3))): lo, sk, by = u16(arr); h[nm] = [lo, sk]; b += by
             b += (np.clip(NN, -1, 1) * 127).round().astype('i1').T.tobytes() + (np.clip(np.repeat(col_e[kk], 4, 0) / 2, 0, 1) * 255).round().astype('u1').T.tobytes(); hdr.append(h); buf.append(b); ile += len(b)
 blob = b''.join(buf); pak = zlib.compress(blob, 9); json.dump([base64.b64encode(pak).decode()], open(A / f'{NAZWA}-siatka.json', 'w')); print('siatka', nq, len(blob) // 1024, 'KB, po spakowaniu', len(pak) // 1024, 'KB, części', len(hdr), flush=True)

@@ -9,7 +9,7 @@ TINT = np.array([(.20, .16, .13), (.16, .14, .13), (.26, .23, .2), (.2, .15, .1)
 def wczytaj(naz):
     m = naz == 'miasto'; I = json.load(open(A / ('street.json' if m else naz + '.json'))); raw = np.frombuffer(zlib.decompress(base64.b64decode(json.load(open(A / ('street-mesh.json' if m else naz + '-siatka.json')))[0])), 'u1'); W = []; I_parts[naz] = [p['quads'] for p in I['parts']]
     for ip, p in enumerate(I['parts']):
-        if p['mat'] not in ('metal', 'lisc', 'grass') or p.get('dyn'): continue
+        if p['mat'] not in ('metal', 'lisc', 'grass') or p.get('dyn') or p.get('o'): continue
         n = p['quads'] * 4; k = p['off']; O = []
         for h, c in ((p['p'], 3), (p['u'], 2), (p['l'], 2), (p['r'], 3)):
             a = np.empty((n, c))

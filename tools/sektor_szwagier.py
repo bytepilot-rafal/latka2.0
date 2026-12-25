@@ -36,6 +36,20 @@ LIT.append('tynk'); TILE['tynk'] = 4; HOST = set(); los = random.Random(12); DAC
 BIEL, GRAF, CZARNY, SOFIT, OSC = (1.30, 1.29, 1.24), (.125, .140, .168), (.035, .036, .040), (.095, .106, .128), (1.22, 1.21, 1.17)
 DOSW = []; UK = lambda: ramka(*dom_(0, 0), ZF, KD); PT = 40; TG = math.tan(math.radians(PT)); ZK = 4.25; sof = lambda b: ZK + TG * min(b, G - b)
 SC = dict(N=(lambda s, z, o: (s, -o, z), (0, -1, 0), W), S=(lambda s, z, o: (s, G + o, z), (0, 1, 0), W), E=(lambda s, z, o: (-o, s, z), (-1, 0, 0), G), Z=(lambda s, z, o: (W + o, s, z), (1, 0, 0), G)); GR = .42
+OBJ, INNE, MEB, OTW = {}, {}, [], []      # OBJ: czworokąt -> rzecz, którą gra rusza osobno; INNE: czworokąt -> materiał tylko w grze (światło wypala się po staremu); MEB, OTW: opis rzeczy i otworów okiennych
+class mebel:
+    """wszystko w środku to jedna ruchoma rzecz: masa względem motoru, kąt osi x w bieżącym układzie, z = całość złożona z kawałków, na które się łamie"""
+    def __init__(s, id_, m, kat=0., z=None): s.a = (id_, m, kat, z)
+    def __enter__(s): s.n = len(Q)
+    def __exit__(s, *a):
+        id_, m, kat, z = s.a; k = math.atan2(FR[4], FR[3]) + kat; c, d = cos(k), sin(k); P_ = np.array([p for i in range(s.n, len(Q)) for p in Q[i][1]]); OBJ.update({i: id_ for i in range(s.n, len(Q))}); U_ = np.stack([P_[:, 0] * c + P_[:, 1] * d, -P_[:, 0] * d + P_[:, 1] * c, P_[:, 2]], -1); lo, hi = U_.min(0), U_.max(0); s_ = (lo + hi) / 2
+        MEB.append(dict(id=id_, m=m, a=round(math.degrees(k), 3), p=[round(float(v), 4) for v in (s_[0] * c - s_[1] * d, lo[2], -(s_[0] * d + s_[1] * c))], pol=[round(float(max(v, .004)), 4) for v in ((hi[0] - lo[0]) / 2, (hi[2] - lo[2]) / 2, (hi[1] - lo[1]) / 2)], **(dict(z=z) if z else {})))
+class gietkie:
+    """drzewo albo tuja, która kładzie się przed motorem: ugina się całe wokół podstawy (x, y)"""
+    def __init__(s, x, y): s.b = (x, y, g1(x, y))
+    def __enter__(s): s.n = len(Q)
+    def __exit__(s, *a):
+        for i in range(s.n, len(Q)): INNE[i] = dict(lisc='krzew', grass='ggrass', metal='gmetal')[Q[i][0]]; PODST[i] = s.b
 def bx(F, mat, s0, s1, z0, z1, o0, o1, col, skip='', dens=.8): p, r = F(s0, z0, o0), F(s1, z1, o1); box(mat, min(p[0], r[0]), max(p[0], r[0]), min(p[1], r[1]), max(p[1], r[1]), z0, z1, col, skip, dens)
 def lico(F, n, L, top, otw, z0, mat, col, o=0., dens=1., s_0=0., zal=()):
     """płaszczyzna ściany z otworami (s0, s1, z0, z1); top(s) = góra"""
@@ -59,13 +73,17 @@ def okno(F, n, s0, s1, z0, z1, pol=1, o=-.19, r=.065, sk=.055, skrz=True, klam=N
     """grafitowa rama, słupki, skrzydła i przezroczysta tafla"""
     for a in ((s0, s0 + r), (s1 - r, s1)): bx(F, 'metal', *a, z0, z1, o - .08, o, GRAF)
     for z in ((z0, z0 + r), (z1 - r, z1)): bx(F, 'metal', s0 + r, s1 - r, *z, o - .08, o, GRAF)
-    A_ = s0 + r; B_ = s1 - r
+    A_ = s0 + r; B_ = s1 - r; par = z0 < 2.6; nr = len(OTW); (p_, r_) = F(s0, 0, 0), F(s1, 0, 0); m_ = fp(F((s0 + s1) / 2, (z0 + z1) / 2, o - .03)); w_ = fn(n); par and OTW.append(dict(ab=[round(float(v), 3) for v in (*p_[:2], *r_[:2])], z=[z0, z1], n=[round(w_[0], 4), round(-w_[1], 4)], sz=[], ra=[]))
     for k in range(pol):
-        a, b = A_ + (B_ - A_) * k / pol, A_ + (B_ - A_) * (k + 1) / pol; e = sk if skrz else 0
+        a, b = A_ + (B_ - A_) * k / pol, A_ + (B_ - A_) * (k + 1) / pol; e = sk if skrz else 0; kat = math.atan2(F(1, 0, 0)[1] - F(0, 0, 0)[1], F(1, 0, 0)[0] - F(0, 0, 0)[0])
         if skrz:
-            for u in ((a, a + e), (b - e, b)): bx(F, 'metal', *u, z0 + r, z1 - r, o - .07, o + .015, GRAF)
-            for z in ((z0 + r, z0 + r + e), (z1 - r - e, z1 - r)): bx(F, 'metal', a + e, b - e, *z, o - .07, o + .015, GRAF)
-        tafla(F, n, a + e, b - e, z0 + r + e, z1 - r - e, o - .03)
+            with mebel(f'r{nr}.{k}', .5, kat) if par else ramka(0, 0):
+                for u in ((a, a + e), (b - e, b)): bx(F, 'metal', *u, z0 + r, z1 - r, o - .07, o + .015, GRAF)
+                for z in ((z0 + r, z0 + r + e), (z1 - r - e, z1 - r)): bx(F, 'metal', a + e, b - e, *z, o - .07, o + .015, GRAF)
+            par and OTW[-1]['ra'].append(f'r{nr}.{k}')
+        if par:
+            with mebel(f's{nr}.{k}', .2, kat): tafla(F, n, a + e, b - e, z0 + r + e, z1 - r - e, o - .03); OTW[-1]['sz'].append(f's{nr}.{k}')
+        else: tafla(F, n, a + e, b - e, z0 + r + e, z1 - r - e, o - .03)
 def balustrada(F, s0, s1, z, h=1.02):
     s0, s1 = s0 - .13, s1 + .13; o0, o1 = .075, .115
     for zz, g in ((z + .02, .035), (z + h - .13, .025), (z + h, .04)): bx(F, 'metal', s0, s1, zz, zz + g, o0, o1, GRAF, dens=.5)
@@ -204,14 +222,14 @@ with UK():
     pokoj(GR, 6.65, GR, j1, -.2, 2.5, (.92, .92, .90), 'l', .4, False); inn('E', OE, GR, j1, 2.5, -.2, .5); q('tynk', [(GR, GR, -.2), (6.65, GR, -.2), (6.65, j1, -.2), (GR, j1, -.2)], (0, 0, 1), (.42, .42, .42), dens=.4); [box('metal', 6.2, 6.62, 3 + 0 * z, 6.5, z, z + .03, (.35, .36, .38), dens=.4) for z in (.3, .8, 1.3, 1.8)]; [box('metal', 6.25, 6.58, 3.2 + k * .62, 3.62 + k * .62, z + .03, z + .30, los.choice([(.5, .36, .22), (.16, .24, .36), (.34, .35, .36), (.55, .53, .48)]), dens=.4) for z in (.3, .8, 1.3) for k in range(5)]
     # stół z zielonym bieżnikiem i sześć krzeseł z toczonymi szczebelkami
     def krzeslo(x, y, a):
-        with ramka(x, y, 0, a):
+        with ramka(x, y, 0, a), mebel(f'krzeslo{len(MEB)}', .45):
             dbx('mebel', -.21, .21, -.205, .205, .435, .468, (1.05, 1.05, 1.0), dens=1.2)
             for sx in (-1, 1):
                 for sy in (-1, 1): tube('znak', [(sx * .15, sy * .15, .44), (sx * .215, sy * .20, 0)], [.017, .012], (1, 1, 1), 5, .8)
             for k in range(7): yy = -.17 + k * .34 / 6; tube('znak', [(-.18, yy, .46), (-.265, yy * 1.12, .90)], .0075, (1, 1, 1), 4, .7)
             dbx('mebel', -.295, -.255, -.235, .235, .865, .925, (1.05, 1.05, 1.0), dens=1.2)
-    n_ = len(Q); tx, ty = 12.45, 7.05; dbx('blat', tx - .46, tx + .46, ty - .88, ty + .88, .722, .76, dens=1.6); [dbx('mebel', tx + sx * .41 - .035, tx + sx * .41 + .035, ty + sy * .82 - .035, ty + sy * .82 + .035, 0, .722, dens=1) for sx in (-1, 1) for sy in (-1, 1)]; [dbx('mebel', tx + sx * .41 - .012, tx + sx * .41 + .012, ty - .8, ty + .8, .63, .722, dens=.8) for sx in (-1, 1)]; [dbx('mebel', tx - .4, tx + .4, ty + sy * .82 - .012, ty + sy * .82 + .012, .63, .722, dens=.8) for sy in (-1, 1)]
-    box('tynk', tx - .19, tx + .19, ty - .86, ty + .86, .76, .765, (.045, .13, .115), 'd', 1.2); tube('tynk', [(tx, ty - .2, .765), (tx, ty - .2, .80), (tx, ty - .2, .85)], [.05, .075, .07], (1.2, 1.2, 1.15), 12, 1); tube('tynk', [(tx + .02, ty + .28, .765), (tx + .02, ty + .28, .90)], .035, (1.35, 1.32, 1.2), 10, 1)
+    n_ = len(Q); tx, ty = 12.45, 7.05; MS_ = mebel('stol', 1.5); MS_.__enter__(); dbx('blat', tx - .46, tx + .46, ty - .88, ty + .88, .722, .76, dens=1.6); [dbx('mebel', tx + sx * .41 - .035, tx + sx * .41 + .035, ty + sy * .82 - .035, ty + sy * .82 + .035, 0, .722, dens=1) for sx in (-1, 1) for sy in (-1, 1)]; [dbx('mebel', tx + sx * .41 - .012, tx + sx * .41 + .012, ty - .8, ty + .8, .63, .722, dens=.8) for sx in (-1, 1)]; [dbx('mebel', tx - .4, tx + .4, ty + sy * .82 - .012, ty + sy * .82 + .012, .63, .722, dens=.8) for sy in (-1, 1)]
+    box('tynk', tx - .19, tx + .19, ty - .86, ty + .86, .76, .765, (.045, .13, .115), 'd', 1.2); MS_.__exit__(); MS_ = mebel('misa', .12); MS_.__enter__(); tube('tynk', [(tx, ty - .2, .765), (tx, ty - .2, .80), (tx, ty - .2, .85)], [.05, .075, .07], (1.2, 1.2, 1.15), 12, 1); MS_.__exit__(); MS_ = mebel('swieca', .08); MS_.__enter__(); tube('tynk', [(tx + .02, ty + .28, .765), (tx + .02, ty + .28, .90)], .035, (1.35, 1.32, 1.2), 10, 1); MS_.__exit__()
     for x, y, a in ((tx + .62, ty - .42, pi), (tx + .60, ty + .40, pi + .08), (tx - .62, ty - .40, 0), (tx - .60, ty + .44, -.06), (tx + .02, ty - 1.12, pi / 2), (tx - .03, ty + 1.14, -pi / 2)): krzeslo(x, y, a)
     u0, v0, u1, v1 = ZN['mebel']      # toczone nogi: próbka drewna z arkusza
     for i in range(n_, len(Q)):
@@ -220,7 +238,7 @@ with UK():
     # wyspa z dębowym frontem, jasnym blatem i dwoma hokerami
     wx0, wx1 = 9.25, 9.95; dbx('blat', wx0, wx1, 5.55, 7.85, .08, .88, (1.0, 1.0, .98), 'd', 1.0, 3.2); box('metal', wx0 + .05, wx1 - .05, 5.6, 7.8, 0, .08, CZARNY, 'du', .4); box('tynk', wx0 - .03, wx1 + .30, 5.48, 7.92, .88, .925, (1.42, 1.42, 1.40), dens=1.3); tube('metal', [(9.45, 6.1, .925), (9.45, 6.1, 1.24), (9.52, 6.1, 1.28), (9.62, 6.1, 1.26), (9.64, 6.1, 1.20)], .013, CZARNY, 7, .6); tube('tynk', [(9.6, 7.3, .925), (9.6, 7.3, .99), (9.6, 7.3, 1.02)], [.10, .15, .155], (.95, .9, .8), 14, .9)
     for y, a in ((6.15, .15), (7.15, -.2)):
-        with ramka(10.72, y, 0, a):
+        with ramka(10.72, y, 0, a), mebel(f'hoker{len(MEB)}', .5):
             tube('metal', [(0, 0, 0), (0, 0, .015), (0, 0, .03)], [.21, .21, .03], CZARNY, 16, .6); tube('metal', [(0, 0, .02), (0, 0, .62)], .022, CZARNY, 8, .5); tube('metal', [(.13 * cos(t), .13 * sin(t), .28) for t in np.linspace(0, 2 * pi, 11)], .008, CZARNY, 5, .3)
             pr = [(-.20, .66, .20), (-.05, .635, .215), (.12, .65, .215), (.21, .74, .20), (.245, .88, .17), (.25, .985, .13)]; [(q('tynk', [(a_[0], -a_[2], a_[1]), (b_[0], -b_[2], b_[1]), (b_[0], b_[2], b_[1]), (a_[0], a_[2], a_[1])], nn, (1.32, 1.31, 1.27), dens=1.1)) for a_, b_ in zip(pr, pr[1:]) for nn in ((-(b_[1] - a_[1]), 0, b_[0] - a_[0]), (b_[1] - a_[1], 0, -(b_[0] - a_[0])))]
             [q('tynk', [(a_[0], s * a_[2], a_[1]), (b_[0], s * b_[2], b_[1]), (b_[0] - .02, s * (b_[2] + .035), b_[1] + .05), (a_[0] - .02, s * (a_[2] + .035), a_[1] + .05)], (0, nn * s, .3 * -nn), (1.25, 1.24, 1.2), dens=.8) for a_, b_ in zip(pr, pr[1:]) for s in (-1, 1) for nn in (-1, 1)]
@@ -235,11 +253,11 @@ with UK():
     mb(11.62, 14.50, .50, 1.42, .10, .30, SOF); mb(13.60, 14.50, 1.40, 2.35, .10, .30, SOF); [mb(11.64 + k * .98, 11.64 + (k + 1) * .98 - .012, .72, 1.44, .30, .46, (.56, .56, .55), .05) for k in range(2)]; mb(13.60, 14.48, .72, 2.33, .30, .46, (.56, .56, .55), .05); mb(11.62, 14.50, .46, .70, .28, .74, SOF, .06); mb(11.50, 11.64, .50, 1.42, .10, .60, SOF, .05)
     for x, y, a, c in ((12.0, .86, .1, (.62, .62, .60)), (12.75, .84, -.08, (.36, .37, .38)), (13.45, .86, .15, (.62, .62, .60)), (14.1, .95, .7, (.85, .83, .78))):
         with ramka(x, y, .46, a): mb(-.23, .23, -.08, .08, .0, .42, c, .055)
-    dbx('mebel', 12.15, 13.15, 2.05, 2.65, .34, .375, (.40, .27, .20), dens=1.1); [dbx('mebel', x - .02, x + .02, y - .02, y + .02, 0, .34, (.40, .27, .20), dens=.6) for x in (12.21, 13.09) for y in (2.11, 2.59)]; dbx('mebel', 12.2, 13.1, 2.1, 2.6, .14, .16, (.40, .27, .20), dens=.6); tube('tynk', [(12.5, 2.35, .375), (12.5, 2.35, .43), (12.5, 2.35, .45)], [.06, .11, .115], (.35, .42, .40), 12, .8)
+    MS_ = mebel('stolik', .7); MS_.__enter__(); dbx('mebel', 12.15, 13.15, 2.05, 2.65, .34, .375, (.40, .27, .20), dens=1.1); [dbx('mebel', x - .02, x + .02, y - .02, y + .02, 0, .34, (.40, .27, .20), dens=.6) for x in (12.21, 13.09) for y in (2.11, 2.59)]; dbx('mebel', 12.2, 13.1, 2.1, 2.6, .14, .16, (.40, .27, .20), dens=.6); MS_.__exit__(); MS_ = mebel('miska', .12); MS_.__enter__(); tube('tynk', [(12.5, 2.35, .375), (12.5, 2.35, .43), (12.5, 2.35, .45)], [.06, .11, .115], (.35, .42, .40), 12, .8); MS_.__exit__()
     dbx('mebel', h1 + .02, h1 + .42, 1.75, 3.75, .15, .48, dens=1.0); box('metal', h1 + .02, h1 + .06, 1.98, 3.42, .88, 1.70, (.012, .012, .014), 'l', 1.0); obraz('grafika', [(11.2, hj + .02, 1.25), (10.62, hj + .02, 1.25), (10.62, hj + .02, 2.02), (11.2, hj + .02, 2.02)], (0, 1, 0))
     # choinka przy wąskim oknie: jodła, bombki i ciepłe lampki
     CHX, CHY = 13.78, 4.02; n_ = len(Q)
-    with ramka(CHX, CHY, 0, .3):
+    with ramka(CHX, CHY, 0, .3), mebel('choinka', .6):
         H_ = 2.28; tube('tynk', [(0, 0, 0), (0, 0, .22)], [.16, .20], (.55, .52, .46), 12, .8); tube('metal', [(0, 0, .2), (0, 0, 1.1), (0, 0, H_ * .97)], [.03, .02, .006], (.21, .16, .115), 6, .3)
         for k in range(17):
             f = k / 16; zz = .30 + (H_ - .42) * f; sr = .72 * (1 - f) ** .85 + .07; m = max(4, round(2 * pi * sr / .24))
@@ -283,9 +301,14 @@ with UK():
     box('metal', x0 + .1, x1 - .02, y0 + .05, y1 - .05, -.40, -.09, (.07, .045, .035), 'd', .6); [box('deck', x1 - .04, x1 + .02, a, b, -.30, -.10, (.8, .36, .24), 'd', .9) for a, b in zip(cz, cz[1:])]
     with ramka(W + 1.15, 9.05, -.05, 0):
         DR_ = (.62, .36, .27); bd = lambda a, b, c, d, e, f, k=1.: box('metal', a, b, c, d, e, f, tuple(v * k * los.uniform(.9, 1.1) for v in DR_), dens=1.1)
-        [bd(-.85, .85, -.30 + k * .085, -.235 + k * .085, .40, .425) for k in range(8)]; [bd(-.85, .85, .36 + k * .012, .385 + k * .012, .50 + k * .115, .58 + k * .115) for k in range(4)]
-        for x in (-.92, .87): bd(x, x + .06, -.36, -.30, 0, 1.0); bd(x, x + .06, .38, .44, 0, 1.0); bd(x, x + .06, -.36, .44, .95, 1.0); bd(x, x + .06, -.30, .38, .33, .40); bd(x, x + .06, -.30, .38, .62, .67)
-        bd(-.92, .93, .40, .46, .97, 1.03); bd(-.86, .87, -.34, -.30, .32, .40)
+        for j in range(4):
+            with mebel(f'lawka.{j}', .12, 0., 'lawka'): [bd(-.85, .85, -.30 + k * .085, -.235 + k * .085, .40, .425) for k in (2 * j, 2 * j + 1)]
+        for k in range(4):
+            with mebel(f'lawka.{4 + k}', .1, 0., 'lawka'): bd(-.85, .85, .36 + k * .012, .385 + k * .012, .50 + k * .115, .58 + k * .115)
+        for x in (-.92, .87):
+          with mebel('lawka.8' if x < 0 else 'lawka.9', .4, 0., 'lawka'): bd(x, x + .06, -.36, -.30, 0, 1.0); bd(x, x + .06, .38, .44, 0, 1.0); bd(x, x + .06, -.36, .44, .95, 1.0); bd(x, x + .06, -.30, .38, .33, .40); bd(x, x + .06, -.30, .38, .62, .67)
+        with mebel('lawka.10', .15, 0., 'lawka'): bd(-.92, .93, .40, .46, .97, 1.03)
+        with mebel('lawka.11', .15, 0., 'lawka'): bd(-.86, .87, -.34, -.30, .32, .40)
     for k in range(6): box('metal', W - 2.35 + k * .165, W - 2.35 + k * .165 + .14, G + .12, G + .82, -.19, -.165, (.78, .52, .33), 'd', .9)
     [box('metal', W - 2.35 + .02, W - 2.35 + .95, y, y + .09, -.36, -.19, (.60, .40, .26), 'd', .5) for y in (G + .14, G + .42, G + .70)]
 for i, k in enumerate(Q):      # malowana stolarka, obróbki i podbitka są gładkie: bez rysunku blachy, który został tylko na modułach dachu
@@ -325,17 +348,23 @@ def sucha(u, d, h, r0, n0=5, gleb=4, kol=(.23, .195, .165), igly=False, jabl=0, 
             for j in range(3): a = rn.uniform(0, 6.28); s = rn.uniform(.17, .30); kepa(tuple(np.array(p) + np.array((cos(a), sin(a), rn.uniform(-.3, .6))) * .12), s, (cos(a), sin(a), .4), tuple(v * rn.uniform(.8, 1.25) for v in (.045, .072, .042)), 'sw', (cos(a) * .6, sin(a) * .6, .7), (cos(a) * .7 + k[0] * .5, sin(a) * .7 + k[1] * .5, .35), .4)
     for p, k in rn.sample(KON, min(jabl, len(KON))): r = .036; x, y, z = p; tube('metal', [(x, y, z - 2 * r), (x, y, z - 1.5 * r), (x, y, z - .5 * r), (x, y, z)], [r * .3, r * .95, r * .95, r * .3], rn.choice([(.95, .42, .10), (.75, .30, .10), (.42, .16, .10)]), 7, .5)
     return KON
+_sucha = sucha; GD_ = gietkie(*hx(46.6, -1.9))
+def sucha(u, d, *a, **k):
+    with gietkie(*hx(u, d)): _sucha(u, d, *a, **k)
 sucha(46.6, -1.9, 7.0, .105, 5, 5, ziarno=4, roz=.62); sucha(21.5, .9, 4.6, .085, 4, 4, (.20, .165, .14), jabl=11, ziarno=7, roz=.8); sucha(21.3, -3.7, 4.8, .10, 4, 5, (.18, .15, .13), jabl=16, ziarno=9, roz=.85); sucha(22.3, -13.2, 6.2, .13, 6, 4, (.34, .21, .14), igly=True, ziarno=5, roz=.72)
-x, y = hx(46.0, -1.35); z = g1(x, y) + 2.15; box('metal', x - .10, x + .10, y - .08, y + .08, z, z + .02, (.55, .36, .22), dens=.6); box('metal', x - .09, x - .075, y - .07, y + .07, z, z + .16, (.55, .36, .22), dens=.5); box('metal', x + .075, x + .09, y - .07, y + .07, z, z + .16, (.55, .36, .22), dens=.5); [q('metal', [(x + s * .13, y - .11, z + .14), (x + s * .13, y + .11, z + .14), (x, y + .11, z + .23), (x, y - .11, z + .23)], (s, 0, 1), (.42, .20, .13), dens=.6) for s in (-1, 1)]; tube('metal', [(x, y, z + .22), (x + .02, y, z + .75)], .004, (.3, .3, .3), 4, .2)      # karmnik
+GD_.__enter__(); x, y = hx(46.0, -1.35); z = g1(x, y) + 2.15; box('metal', x - .10, x + .10, y - .08, y + .08, z, z + .02, (.55, .36, .22), dens=.6); box('metal', x - .09, x - .075, y - .07, y + .07, z, z + .16, (.55, .36, .22), dens=.5); box('metal', x + .075, x + .09, y - .07, y + .07, z, z + .16, (.55, .36, .22), dens=.5); [q('metal', [(x + s * .13, y - .11, z + .14), (x + s * .13, y + .11, z + .14), (x, y + .11, z + .23), (x, y - .11, z + .23)], (s, 0, 1), (.42, .20, .13), dens=.6) for s in (-1, 1)]; tube('metal', [(x, y, z + .22), (x + .02, y, z + .75)], .004, (.3, .3, .3), 4, .2); GD_.__exit__()      # karmnik
 for u, d, h in ((44.0, .55, 1.02), (43.3, -11.4, .34)):      # studzienki z karbowanej rury z czarną pokrywą
     x, y = hx(u, d); z = g1(x, y); n = round(h / .042); tube('metal', [(x, y, z - .05 + k * (h + .05) / n) for k in range(n + 1)], [.315 if k % 2 else .288 for k in range(n + 1)], (1.05, .36, .20), 22, .5); tube('metal', [(x, y, z + h), (x, y, z + h + .035), (x, y, z + h + .036), (x, y, z + h + .037)], [.325, .325, .30, .01], (.05, .052, .056), 22, .8); [box('metal', x - .22 + i * .085, x - .185 + i * .085, y - .2, y + .2, z + h + .036, z + h + .044, (.075, .078, .083), 'd', .3) for i in range(6)]
 x, y = hx(22.7, -8.3); z = g1(x, y); tube('metal', [(x, y, z - .02), (x, y, z + .065), (x, y, z + .066)], [.36, .36, .01], (.075, .078, .085), 20, .8)
 # tuje: gęsty rząd od ulicy i od zachodu, rozłożysta kępa przy podjeździe, drewniany panel w rogu
 def rzadt(p, r, n, h, w):
     for k in range(n): t = k / (n - 1); u, d = p[0] + (r[0] - p[0]) * t, p[1] + (r[1] - p[1]) * t; x, y = hx(u + los.uniform(-.08, .08), d + los.uniform(-.1, .1)); tuja(x, y, h * los.uniform(.88, 1.08), w * los.uniform(.9, 1.1))
+_tuja = tuja
+def tuja(x, y, *a):
+    with gietkie(x, y): _tuja(x, y, *a)
 rzadt((40.5, 2.95), (48.9, 2.95), 13, 4.5, .62); rzadt((48.95, 1.6), (48.95, -13.6), 22, 4.7, .64)
-for u, d, h, r in ((37.2, 2.75, 6.3, 1.05), (38.5, 2.35, 6.9, 1.15), (39.5, 2.9, 5.8, .85)): x, y = hx(u, d); tuja(x, y, h, r, g1(x, y) + .45); tube('metal', [(x, y, g1(x, y) - .1), (x + .04, y, g1(x, y) + 1.2)], [.10, .075], (.27, .175, .12), 7, .5); x2, y2 = hx(u + .22, d - .15); tube('metal', [(x2, y2, g1(x2, y2) - .1), (x2, y2, g1(x2, y2) + 1.2)], [.06, .05], (.27, .175, .12), 6, .5)
-with ramka(*hx(47.6, 1.9), g1(*hx(47.6, 1.9)), KD + .5): [box('metal', -.8 + k * .13, -.8 + k * .13 + .122, 0, .025, .05, 1.85, tuple(v * los.uniform(.85, 1.15) for v in (.44, .19, .11)), 'd', .8) for k in range(12)]; [box('metal', -.8, .76, .025, .06, z, z + .08, (.34, .15, .09), dens=.4) for z in (.4, 1.4)]
+for u, d, h, r in ((37.2, 2.75, 6.3, 1.05), (38.5, 2.35, 6.9, 1.15), (39.5, 2.9, 5.8, .85)): x, y = hx(u, d); tuja(x, y, h, r, g1(x, y) + .45); GT_ = gietkie(x, y); GT_.__enter__(); tube('metal', [(x, y, g1(x, y) - .1), (x + .04, y, g1(x, y) + 1.2)], [.10, .075], (.27, .175, .12), 7, .5); x2, y2 = hx(u + .22, d - .15); tube('metal', [(x2, y2, g1(x2, y2) - .1), (x2, y2, g1(x2, y2) + 1.2)], [.06, .05], (.27, .175, .12), 6, .5); GT_.__exit__()
+with gietkie(*hx(47.6, 1.9)), ramka(*hx(47.6, 1.9), g1(*hx(47.6, 1.9)), KD + .5): [box('metal', -.8 + k * .13, -.8 + k * .13 + .122, 0, .025, .05, 1.85, tuple(v * los.uniform(.85, 1.15) for v in (.44, .19, .11)), 'd', .8) for k in range(12)]; [box('metal', -.8, .76, .025, .06, z, z + .08, (.34, .15, .09), dens=.4) for z in (.4, 1.4)]
 # ogrodzenia: siatka od domu do kępy tuj, siatka z suchym pnączem i świerkami od południa, zielona mata przy sosnie, sztachety od ulicy przy granicy z numerem 5
 RDZ = (.52, .13, .10); siatka(hx(36.5, -.15), hx(36.75, 3.3), 1.35, (.50, .47, .40), 1.7, RDZ); siatka(hx(20.2, -14.7), hx(49.4, -14.7), 1.5, (.36, .36, .35), 2.4, (.34, .24, .19)); siatka(hx(49.45, -14.7), hx(49.45, 3.9), 1.5, (.30, .40, .32), 2.6)
 for a, b in ((20.3, 22.7), (22.7, 25.1)):
@@ -363,6 +392,7 @@ for i in [i for i, k in enumerate(Q) if k[0] == 'metal' and k[4][:3] == (.2, .15
 for x, y, z, c in ((-344.1, 1261.1, 29.8, (45.6, 33.7, 20.5)), (-353.3, 1266.0, 29.9, (45.6, 32.8, 19.1)), (-353.1, 1291.0, 29.9, (85.1, 68.1, 47.7))): LIGHTS.append(((x, y, z), None, .18, .18, tuple(v / max(c) for v in c), max(c) / .0152))      # latarnie z sąsiedniego sektora
 print('działka', len(Q), {m: sum(k[0] == m for k in Q) for m in MATS if any(k[0] == m for k in Q)}, flush=True)
 # ================= dane dla gry =================
-BUD = [DOM.difference(OD((REC[0], -.3), (REC[1], -.3), (REC[1], REC[2] - .1), (REC[0], REC[2] - .1)))]; WODA = Polygon(); OBSZ = ODZ.buffer(1.5); NAWY = [(WJ.union(PLYP).buffer(1.2).difference(ODZ), 1), (TARP, 2), (WJ.union(PLYP), 1), (OD((REC[0], 0), (REC[1], 0), (REC[1], REC[2]), (REC[0], REC[2])), 2)]; KOR_ = Polygon(); CZYSTE = unary_union([WJ.buffer(-.4)] + [Point(hx(*p)).buffer(1.35).difference(Point(hx(*p)).buffer(.22)) for p in ((46.6, -1.9), (21.5, .9), (21.3, -3.7), (22.3, -13.2))])      # z drzew blokuje tylko pień, nie gałęzie
-      # OBSZ szerszy niż działka: pola co 1 m przecięte skośną granicą nie mogą być ścianą
-STREFY = [(OKR(*p), TRASA.project(Point(hx(*s)))) for p, s in ((((19.5, -.6), (39.7, -.6), (39.7, 5), (15, 5), (15, 3)), (30, 4.8)), (((39.7, 5), (50, 5), (50, -18), (39.7, -18)), (43.8, -3)))]; SO = list(np.linspace(1.5, TRASA.length - 1.5, 22)); SZER = lambda s: 9; MAPA = [XG[0], YG[0], XG[1], YG[1]]; _s = hx(20.8, 6.2); _c = hx(31.5, -1.5); META = dict(doswietl=[[round(float(v), 2) for v in k] for k in DOSW], miejsce=['Dom szwagra', [round(_s[0], 1), round(_s[1], 1), round(math.atan2(_c[0] - _s[0], _c[1] - _s[1]), 3)]], granica=[[round(x, 2), round(-y, 2)] for x, y in ODZ.exterior.coords[:-1]]); NAPISY = []
+BUD = [DOM.difference(OD((REC[0], -.3), (REC[1], -.3), (REC[1], REC[2] - .1), (REC[0], REC[2] - .1)))]; WODA = Polygon(); OBSZ = ODZ.buffer(1.5); NAWY = [(WJ.union(PLYP).buffer(1.2).difference(ODZ), 1), (TARP, 2), (WJ.union(PLYP), 1), (OD((REC[0], 0), (REC[1], 0), (REC[1], REC[2]), (REC[0], REC[2])), 2)]; KOR_ = Polygon(); CZYSTE = ODZ.difference(unary_union([Point(hx(20.75, 3.55)).buffer(.45), Point(hx(44.0, .55)).buffer(.5)]))      # stoi tylko skrzynka gazowa i wysoka studzienka: drzewa, tuje i płoty się uginają, a ściany domu liczy web/wnetrze.js
+STREFY = [(OKR(*p), TRASA.project(Point(hx(*s)))) for p, s in ((((19.5, -.6), (39.7, -.6), (39.7, 5), (15, 5), (15, 3)), (30, 4.8)), (((39.7, 5), (50, 5), (50, -18), (39.7, -18)), (43.8, -3)))]; SO = list(np.linspace(1.5, TRASA.length - 1.5, 22)); SZER = lambda s: 9; MAPA = [XG[0], YG[0], XG[1], YG[1]]; _s = hx(20.8, 6.2); _c = hx(31.5, -1.5); META = dict(doswietl=[[round(float(v), 2) for v in k] for k in DOSW], miejsce=['Dom szwagra', [round(_s[0], 1), round(_s[1], 1), round(math.atan2(_c[0] - _s[0], _c[1] - _s[1]), 3)]], granica=[[round(x, 2), round(-y, 2)] for x, y in ODZ.exterior.coords[:-1]],
+    wnetrze=dict(o=[round(float(v), 4) for v in dom_(0, 0)], ea=[round(float(a - b), 5) for a, b in zip(dom_(1, 0), dom_(0, 0))], eb=[round(float(a - b), 5) for a, b in zip(dom_(0, 1), dom_(0, 0))], zf=ZF, gr=GR, w=W, g=G, otwory=OTW, meble=MEB,      # ściany i ciężkie rzeczy: a0, a1, b0, b1
+    mury=[[0, 6.85, 0, G], [6.85, 11.35, 1.5, 4.35], [6.85, 7.4, 0, 1.5], [11.2, 11.35, 0, 1.5], [11.35, W, 0, GR], [W - GR, W, 0, G], [6.85, W, G - GR, G]], graty=[[11.35, 11.77, 1.75, 3.75], [11.5, 14.5, .42, 1.42], [13.6, 14.5, 1.4, 2.35], [6.85, 7.47, 4.42, 8.98], [6.85, 9.38, 8.4, 8.98], [9.22, 10.25, 5.48, 7.92]])); NAPISY = []

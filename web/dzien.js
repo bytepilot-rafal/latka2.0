@@ -79,6 +79,7 @@ const uObj = s => { const i = s.indexOf('void main(void){ gS = uGS;'); return s.
 const UKRYTE = new Set(['snop', 'rain', 'splash']);
 const WLASNE = {
   trawa: [[/vec3 c = alb\*\(max\(vC\.rgb,vec3\(0\.\)\)\*1\.5\+vec3\(\.075,\.08,\.105\)\*\.8\)/, 'vec3 c = (alb*2.6+vec3(.02,.03,.004))*(envDiff(vP,vec3(0.,1.,0.))*.62+SLK*slonce(vP,vec3(0.))*(.42+.55*gx*pow(max(dot(-v,SLO),0.),3.))+max(vC.rgb,vec3(0.))*.55*uNoc.x)']],
+  p_rlisc: [['envDiff(vP,normalize(n+vec3(0.,.8,0.)))*.62', 'envDiff(vP,vec3(0.,1.,0.))*.85'], ['(.70+.45*n.y)', '(.92+.20*n.y)']],      // przewrócona choinka ma igły odwrócone od okna
   kepki: [[/float ao = mix[^;]+;/, 'float ao = mix(.70,1.,smoothstep(0.,.30,vH)); a = a*3.4*vec3(1.05,1.12,.80)+vec3(.012,.020,.004);'], [/vec3 l = vS\*vS[^;]+;/, 'vec3 l = (envDiff(vP,vec3(0.,1.,0.))*.62+SLK*slonce(vP,vec3(0.))*.62)*.42+vS*vS*vec3(1.,.82,.62)*.30*uNoc.x;']],
   kukurydza: [[/vec3 l = vS\*vS[^;]+;/, 'vec3 l = (envDiff(vP,vec3(0.,1.,0.))*.50*(.6+.4*n.y)+SLK*slonce(vP,vec3(0.))*(.30+.55*abs(dot(n,SLO))))*.34+vS*vS*vec3(1.,.82,.62)*.25*uNoc.x;']], kukBryla: [['a*vec3(.10,.11,.13)*2.4', 'a*vec3(1.95,1.85,1.5)*POR']],
   p_flaga: [[/vec3 l = vec3\(\.11,\.12,\.17\)[^;]+;/, 'vec3 l = envDiff(vP,n)*.8+SLK*slonce(vP,n)*(.12+.75*abs(dot(n,SLO)));']],
