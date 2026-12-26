@@ -53,7 +53,7 @@ function przesuwna(q, n, grunt) { const [P, U, U1, R, N, C] = q, A = [0, 0, 0], 
 const FLV = `attribute vec3 aPosition; attribute vec2 aUv0; uniform mat4 matrix_viewProjection; uniform float uTime; uniform vec4 uWiatr; uniform vec3 uFa; uniform vec3 uFb; uniform vec4 uFd; varying vec3 vP; varying vec3 vN; varying vec2 vUv;
 vec3 T(vec2 u){ vec3 p = mix(uFa,uFb,u.x); float f = u.y, w = .35+uWiatr.z, s = sin(uTime*2.6+f*5.+u.x*3.+uFd.w)*.075+sin(uTime*4.3+f*9.-u.x*4.)*.03; vec3 n = vec3(-uFd.z,0.,uFd.x); return p+vec3(uFd.x,0.,uFd.z)*f*(.30-.10*u.x+.05*sin(uTime*1.1+uFd.w))+vec3(0.,-1.,0.)*f*(.80-.10*w*sin(uTime*1.3+uFd.w))+n*(s*w*1.4+.10*sin(u.x*9.+f*3.5))*f; }
 void main(void){ vUv = aUv0; vec3 a = T(aUv0); vN = normalize(cross(T(aUv0+vec2(.03,0.))-a,T(aUv0+vec2(0.,.03))-a)); vP = a; gl_Position = matrix_viewProjection*vec4(a,1.); }`;
-export function pogodna({ LUD, glebie, drzD, pc, dev, app, set, mats, mat, S, A, T, M, lis, pud, rooms, roomsD, AR, add, PAK, WET, world, L_WET, L_FX, touch, ZY, lampy, env, DN, cienS, cienD, baza = './assets/', wsp = {} }, C_) {
+export function pogodna({ szybaMiasta, LUD, glebie, drzD, pc, dev, app, set, mats, mat, S, A, T, M, lis, pud, rooms, roomsD, AR, add, PAK, WET, world, L_WET, L_FX, touch, ZY, lampy, env, DN, cienS, cienD, baza = './assets/', wsp = {} }, C_) {
   const N_ = C_.nazwa, O_POM = C_.pomosty, wlasna = N_ === 'pogodna';      // C_: opis sektora z sektory.js; wsp: tekstury wspólne dla sektorów
   const Z = { gotowe: false, blad: null, postep: 0, pilne: false, nazwaS: N_, miejsce: [...C_.miejsce, 1e9], samolot: null, mapka: null, lampy: [] }; let I = null, TE, H, MK, ZD, W, L, w0 = false, obiet = null, TR = [], TL = 0, TX = [], raz = false; const kaw = [], obi = [], jed = [];
   /** oddaje wątek grze: w czasie jazdy jeden kawałek pracy na klatkę */
@@ -79,6 +79,7 @@ export function pogodna({ LUD, glebie, drzD, pc, dev, app, set, mats, mat, S, A,
   Z.obrys = () => [TE.x + .5, TE.y + .5, TE.x + W - .5, TE.y + L - .5];
   /** bit dokładnej siatki przeszkód: odczyt albo zapis */
   Z.bit = (px, pz, v) => { const i = Math.floor((px - TE.x) * 4), j = Math.floor((-pz - TE.y) * 4); if (i < 0 || j < 0 || i >= W * 4 || j >= L * 4) return Z.maska(px, pz) === 2 ? 0 : 1; const k = j * W * 4 + i, m = 1 << (k & 7); if (v === undefined) return ZD[k >> 3] & m; if (v) ZD[k >> 3] |= m; else ZD[k >> 3] &= ~m; };
+  Z.gole ||= (px, pz) => Z.wn?.golo(px, pz);
   Z.maska = (px, pz) => { const m = pole(px, pz) & 3; if (m === 1 && Z.wn?.nisko) return 0; return m === 2 && !wlasna && teren_(px, pz) > .3 ? 0 : m; };      // skarpa wystająca z wody jest lądem
   Z.naw = (px, pz) => Z.wn?.wSrodku(px, pz) ? 2 : pole(px, pz) >> 4 || 1;
   Z.stale = (px, pz) => { const m = Z.maska(px, pz); if (m === 1 || m === 3) return true; if (Z.wn) { const d = Z.wn.zajete(px, pz); if (d !== null) return d; } for (const g of BRY) if (g.x && Math.abs(px - g.x) + Math.abs(pz - g.z) < 9) { const [a, b] = odBramy(px, pz, g); if (g.skrz ? g.k < .3 && a > 0 && a < g.l && b > -.15 && b < .15 : a > g.k * g.D && a < g.l && b > -.12 && b < .40) return true; } const i = Math.floor((px - TE.x) * 4), j = Math.floor((-pz - TE.y) * 4); if (i < 0 || j < 0 || i >= W * 4 || j >= L * 4) return false; const k = j * W * 4 + i; return (ZD[k >> 3] >> (k & 7) & 1) === 1; };
@@ -151,6 +152,7 @@ export function pogodna({ LUD, glebie, drzD, pc, dev, app, set, mats, mat, S, A,
     for (const p of I.parts) { Z.postep = .3 + .6 * ++nrP / I.parts.length;
       const dziel = p.mat === 'plot' || p.mat === 'mata', wB = dziel && I.brama2 && p.mat === 'plot', n = p.quads * 4, od = await nast; { const j = I.parts[nrP]; nast = j ? daj(j) : null; nast?.catch(() => {}); } let [pos, u0, u1, ar, nr, col] = od.d;
       if (p.o) { wn.dodaj(p.o, p.mat, [pos, u0, u1, ar, nr, col], n); continue; }
+      if (p.mat === 'glass' && !raz) szybaMiasta?.(pos, nr, u1, n, teren_);
       const nq = p.mat === 'plot' && I.brama2 ? wytnijBrame([pos, u0, u1, ar, nr, col], n, I.brama2) : n;
       let cz = p.quads; if (dziel) { const q = wB ? plot([pos, u0, u1, ar, nr, col], nq) : od; for (const g of q.gora) (Z.wierzchy ||= []).push(g); cz = q.m / 4; [pos, u0, u1, ar, nr, col] = q.g; for (let i = 0; i < pos.length; i += 3) { const k = siatkaPl(pos[i], pos[i + 2]); if (k >= 0) PG[k] = 1; } }
       if (p.mat === 'brama' && I.skrzydla) { const { a: [x0, y0], b: [x1, y1] } = I.skrzydla, l = Math.hypot(x1 - x0, y1 - y0); Object.assign(BR, { skrz: true, x: (x0 + x1) / 2, z: -(y0 + y1) / 2, D: 0, A: [x0, y0], u: [(x1 - x0) / l, (y1 - y0) / l], l }); } else if (p.mat === 'brama') { const b = przesuwna([pos, u0, u1, ar, nr, col], n, Z.grunt); [pos, u0, u1, ar, nr, col] = b.d; cz = pos.length / 12; for (const n of ['x', 'z', 'D', 'A', 'u', 'l']) BR[n] = b[n]; }

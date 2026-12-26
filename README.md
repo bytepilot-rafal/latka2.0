@@ -61,6 +61,9 @@ Potrzebny Python 3.13 z pakietami `bpy==5.3.1 pillow scipy scikit-image pyoidn t
 | `tools/zycie.py` | dane dla ruchomej części miasta: lampy, trasy przechodniów, włazy z parą |
 | `tools/auto_mondeo.py` | szare kombi w garażu, z lekko wgniecioną maską |
 | `tools/barierki.py`, `web/barierki.js` | poręcze kładek łamane jak drewno; skrypt powtórzyć po każdym wypaleniu plaży, potem `drzewa_dane.py` i `trawa_brzeg.py` |
+| `tools/szczeliny.py` | łaty w szczelinach nawierzchni i pokładu molo (`laty.json`); powtórzyć po zmianie siatki miasta lub sektora |
+| `tools/sektor_szkola_srodek.py`, `web/podjazdy.js` | wnętrze szkoły; rampy, odskocznia i salta w locie |
+| `tools/szkola_ton.py` | przygasza nocne światło we wnętrzu szkoły; po każdym wypaleniu szkoły, potem `pogodna_koniec.py` |
 | `tools/woda_dziury.py` | łaty na tafli wody między sektorami |
 | `web/ogien.js` | płonąca choinka: zwęglanie, płomienie, dym i światło |
 | `web/fizyka.js` | nawierzchnie, zawieszenie, poślizg, biegi, przewracane przedmioty |
