@@ -185,7 +185,7 @@ for i, l in enumerate(PR):
         a, b = l.coords[0], l.coords[-1]; k = math.atan2(b[1] - a[1], b[0] - a[0]); m = l.interpolate(.35, True); x, y = m.x - s * 2.3 * sin(k), m.y + s * 2.3 * cos(k)
         if wol(x, y, 2) and POMP.distance(Point(x, y)) > 1.5 and los.random() < .8: OBI.append(dict(t=los.choice(['lodka', 'lodka', 'lodkap']), p=[round(x, 3), round(y, 3), .02], a=round(k + los.uniform(-.08, .08), 4), c=los.choice([[.05, .16, .30], [.42, .03, .03], [.70, .71, .70], [.20, .30, .12]])))
 for n_, x, y, a in (('uczeska', -54, 1152.2, 0), ('umarina', -38, 1147, 0), ('uretman', 163, 1006, pi), ('ucicha', -50, 1021, 0)): znak(x, y, a, [(n_, 1.0, .24)], 2.3)
-for x, y, a in ((-27, 1190, 1.9), (-44, 1205, 1.6), (-44.4, 1213, 1.55), (-46, 1228, 1.6), (22, 1231, 1.0), (66, 1143, 0), (-90, 1155.6, -.18)): zaparkuj(x, y, a)
+for x, y, a in ((-27, 1190, 1.9), (-44, 1205, 1.6), (-44.4, 1213, 1.55), (-46, 1228, 1.6), (26, 1229.1, 1.13), (66, 1143, 0), (-90, 1155.6, -.18)): zaparkuj(x, y, a)
 for x, y, a in ((108, 1330, 0), (121, 1262, 0), (127, 1200, 0)): lawka(x, y, g1(x, y) + .03, a)
 ZA = unary_union([JEZ, CHOD, PGR, BLOTO, HD, RZEKA, CMEN]).buffer(1.6); nl = las([Polygon(p).buffer(0) for p in D['las']] + [Polygon([(96, 1286), (112, 1282), (106, 1330), (92, 1370), (70, 1400), (60, 1395), (92, 1364)]).buffer(0), Polygon([(-30, 1300), (-20, 1296), (-24, 1360), (-14, 1390), (-34, 1380), (-42, 1350)]).buffer(0)], ZA, 62)
 ogrody(110, ZA.buffer(.5), TER.buffer(-3)); nt = brzeg(sbox(90, 981, 195, 1423), 2.4, unary_union([POMP, Point(146, 1042).buffer(3)])); print('zieleń', nl, nt, len(Q), flush=True)

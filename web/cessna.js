@@ -32,14 +32,14 @@ void main(void){ miejsce(); float k8 = vC.a*255.+.25, id = floor(k8/32.), ao = c
   c += F*pow(max(dot(n,normalize(normalize(vLa)+v)),0.),mix(160.,10.,r))*vec3(1.,.70,.40)*uKab.x*(1.-r)*2.2/(.3+d2)*a2; c += env(vP,reflect(-v,n),max(r,.35))*F*(.16+me*.35)*a2*(1.-r*.6)+D*F*me*.8;` : /* glsl */`
   if (id<.5) n = krople(n,vO,no,44.,(1.-smoothstep(6.,15.,od))*smoothstep(-.55,-.10,no.y),mok); float brud = vn(vO.zy*vec2(3.,7.))*.6+vn(vO.xz*vec2(9.,5.))*.4; if (id<.5) alb *= .93+.10*brud; // ślady deszczu i codziennego latania
   vec3 bl; vec3 sk = lampy(n,v,.25,mix(260.,14.,r),bl); vec3 D = (uE0*(.72+.38*n.y)+envDiff(vP,n)*.60+sk*1.05)*a2+wlasne(no)*(.4+.6*a2);
-  float nv = max(dot(n,v),0.); vec3 rf = reflect(-v,n); float so = mix(a2,1.,.3); vec3 F = mix(vec3(.04),alb,me); F += (1.-F)*pow(1.-nv,5.)*(1.-r*.8); vec3 c = alb*(1.-me)*D+F*me*D*.35; c += env(vP,rf,r)*F*so*(1.-lak*.5)+bl*mix(.035,.5,me)*(1.-r)*so;
+  float nv = clamp(dot(n,v),0.,1.); vec3 rf = reflect(-v,n); float so = mix(a2,1.,.3); vec3 F = mix(vec3(.04),alb,me); F += (1.-F)*pow(1.-nv,5.)*(1.-r*.8); vec3 c = alb*(1.-me)*D+F*me*D*.35; c += env(vP,rf,r)*F*so*(1.-lak*.5)+bl*mix(.035,.5,me)*(1.-r)*so;
   if (lak>.5) c += (env(vP,rf,.03)*(.045+.85*pow(1.-nv,4.8))+bl*.05)*so;
   vec3 hl = head(vP,n,v,mix(18.,160.,1.-r),alb,.5*(1.-r)); hl /= 1.+1.5*dot(hl,vec3(.333)); c += hl*(.3+.7*a2)+trikeGlow(vP,n,alb+.01)*a2;`) + /* glsl */`
   outC(fog(c,vP)); }`;
 const SZYBA = (C, m) => C + SWI(m) + /* glsl */`uniform float uDal; uniform sampler2D uTlo;
 void main(void){ miejsce(); vec3 n = normalize(vN), no = normalize(vNo), v = normalize(view_position-vP); if (dot(n,v)<0.) { n = -n; no = -no; } float od = length(view_position-vP), ds = 1.-smoothstep(5.,13.,od), k1, k2; vec3 n0 = n; n = krople(n,vO,no,58.,ds,k1); n = krople(n,vO+7.3,no,23.,ds,k2);
   { vec2 p = vec2((abs(no.x)>.6?vO.z:vO.x)*19.+vn(vO.yy*5.)*.7,vO.y*2.2+uTime*.11); float kol = floor(p.x), h = h11(kol+31.); float y = fract(p.y*(.5+h)+h*9.), st = smoothstep(.16,.03,abs(fract(p.x)-.5+(vn(vec2(vO.y*22.,kol))-.5)*.5))*step(.66,h)*smoothstep(.0,.75,y)*step(y,.96)*ds; k2 = max(k2,st*.8); n = normalize(n+vec3(0.,.0,1.)*st*(fract(p.x)-.5)*2.); } // strużki
-  float kr = clamp(max(k1,k2),0.,1.), nv = max(dot(n,v),0.); vec3 rf = reflect(-v,n), bl; vec3 L = lampy(n,v,.2,420.,bl); float F = .045+.92*pow(1.-max(dot(n0,v),0.),4.6); vec3 od_ = env(vP,reflect(-v,n0),.03)*F+bl*.05;
+  float kr = clamp(max(k1,k2),0.,1.), nv = clamp(dot(n,v),0.,1.); vec3 rf = reflect(-v,n), bl; vec3 L = lampy(n,v,.2,420.,bl); float F = .045+.92*pow(1.-clamp(dot(n0,v),0.,1.),4.6); vec3 od_ = env(vP,reflect(-v,n0),.03)*F+bl*.05;
   vec3 kro = env(vP,normalize(-v+n*.9*vec3(1.,-1.,1.)),.10)*.62+env(vP,rf,.03)*.25+bl*.10+L*.03; vec3 tlo = vec3(.010,.013,.013)+L*.012+vec3(1.,.62,.32)*uDal*uKab.x*.05*(.6+.4*sin(vO.z*5.));
   float a = mix(.13,.95,uDal); a = max(a,F); a = max(a,kr*.62); vec3 c = mix(tlo*max(a,.3)+od_,kro,kr*.75); c += trikeGlow(vP,n,vec3(.03))+wlasne(no)*.012; outC(fog(c/max(a,.2),vP)); gl_FragColor.a = a; }`;
 const DETAL = (C, m) => C + SWI(m) + /* glsl */`
@@ -65,7 +65,7 @@ void main(void){ miejsce(); vec2 uv = vC.rg*255./256., px = uv*vec2(2048.,1024.)
     t.rgb *= 1.-.6*cie; t.rgb = mix(t.rgb,ik,ig); t.rgb *= smoothstep(1.02,.90,length(l))*.75+.25; }
   else t = textureGrad(uAt,uv,dFdx(uv),dFdy(uv));
   vec3 alb = t.rgb*t.rgb, n = normalize(vN), v = normalize(view_position-vP), no = normalize(vNo); vec3 l = ${N3(m.lampka)}-vO; float d2 = dot(l,l); vec3 D = uE0*.35+vec3(1.,.70,.40)*uKab.x*max(dot(no,l)/sqrt(d2),0.)/(.3+d2)*.5; float ek = smoothstep(.55,.95,t.a);
-  vec3 c = alb*D+alb*uKab.y*mix(vec3(1.,.62,.36)*.62,vec3(1.5),ek)*(.35+.65*smoothstep(.08,.0,t.a-.16)+ek); float F = .04+.8*pow(1.-max(dot(n,v),0.),5.); c += env(vP,reflect(-v,n),.12)*F*.45; outC(fog(c,vP)); }`;
+  vec3 c = alb*D+alb*uKab.y*mix(vec3(1.,.62,.36)*.62,vec3(1.5),ek)*(.35+.65*smoothstep(.08,.0,t.a-.16)+ek); float F = .04+.8*pow(1.-clamp(dot(n,v),0.,1.),5.); c += env(vP,reflect(-v,n),.12)*F*.45; outC(fog(c,vP)); }`;
 // poświaty: tablice zwrócone ku kamerze i plamy na mokrej ziemi; aNormal = kolor, aColor = (rozmiar/16, kanał, rodzaj, rozmiar 2/16); rodzaj 3 to cień pod samolotem
 const GV = /* glsl */`attribute vec3 aPosition; attribute vec3 aNormal; attribute vec2 aUv0; attribute vec4 aColor; uniform mat4 matrix_model; uniform mat4 matrix_viewProjection; uniform vec3 view_position; uniform vec4 uSwi; uniform vec2 uKab; varying vec2 vUv; varying vec3 vK; varying vec3 vP; varying float vR;
 void main(void){ float ka = floor(aColor.g*255.+.5), s = aColor.r*16., s2 = aColor.a*16.; vR = floor(aColor.b*255.+.5); vec2 q = aUv0*2.-1.; vUv = q; float m = ka<1.5?uSwi.x:ka<2.5?uSwi.y:ka<3.5?uSwi.z:ka<4.5?uSwi.w:uKab.x; vec3 p;
