@@ -7,7 +7,7 @@ precision highp float; precision highp int;
 #include "tonemappingPS"
 uniform vec3 view_position;
 uniform sampler2D uEnvS; uniform sampler2D uEnvB;
-uniform float uTime; uniform vec3 uHeadPos; uniform vec3 uHeadDir; uniform vec3 uTrike; uniform vec2 uTrikeDir; uniform float uBrake; uniform vec3 uNeon; uniform float uCof; uniform vec4 uWiatr; uniform vec4 uOgien; uniform vec4 uStrumien; // błysk z rur i łuna silników wodnych: położenie i moc
+uniform float uTime; uniform vec3 uHeadPos; uniform vec3 uHeadDir; uniform vec3 uTrike; uniform vec2 uTrikeDir; uniform float uBrake; uniform vec3 uNeon; uniform float uCof; uniform vec4 uWiatr; uniform vec4 uOgien; uniform vec4 uStrumien; uniform vec4 uSwG[5]; uniform vec4 uSwK[5]; uniform float uSwN; // błysk z rur i łuna silników wodnych: położenie i moc
 float h11(float p){ p = fract(p*.1031); p *= p+33.33; p *= p+p; return fract(p); }
 float h21(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 vec2 h22(vec2 p){ vec3 q = fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q += dot(q,q.yzx+33.33); return fract((q.xx+q.yz)*q.zy); }
@@ -56,7 +56,9 @@ vec3 trikeGlow(vec3 p, vec3 n, vec3 alb){
   vec3 f = vec3(uTrikeDir.x,0.,uTrikeDir.y); vec3 l = uTrike+f*.1+vec3(0,.25,0)-p; float d2 = dot(l,l); vec3 c = uNeon*.55*max(dot(n,normalize(l)),0.)/(.12+d2*2.2);
   l = uTrike-f*1.05+vec3(0,.7,0)-p; d2 = dot(l,l); c += vec3(1.,.015,.02)*(.5+2.2*uBrake)*max(dot(n,normalize(l)),0.)/(.3+d2*1.6);
   if (uCof>0.){ l = uTrike-f*1.0+vec3(0,.74,0)-p; d2 = dot(l,l); l /= sqrt(d2); c += uCof*vec3(1.,.96,.88)*7.*smoothstep(.15,.75,dot(l,f))*max(dot(n,l),0.)/(.5+d2*.55); }
-  if (uOgien.w>0.){ l = uOgien.xyz-p; d2 = dot(l,l); c += vec3(1.,.42,.10)*uOgien.w*(.25+.75*max(dot(n,normalize(l)),0.))/(.25+d2*.5); } if (uStrumien.w>0.){ l = uStrumien.xyz-p; d2 = dot(l,l); c += vec3(.05,.70,1.)*uStrumien.w*(.3+.7*max(dot(n,normalize(l)),0.))/(.4+d2*.6); } return c*alb; }
+  if (uOgien.w>0.){ l = uOgien.xyz-p; d2 = dot(l,l); c += vec3(1.,.42,.10)*uOgien.w*(.25+.75*max(dot(n,normalize(l)),0.))/(.25+d2*.5); } if (uStrumien.w>0.){ l = uStrumien.xyz-p; d2 = dot(l,l); c += vec3(.05,.70,1.)*uStrumien.w*(.3+.7*max(dot(n,normalize(l)),0.))/(.4+d2*.6); }
+  if (uSwN>.5) for (int i=0;i<5;i++){ l = uSwG[i].xyz-p; d2 = dot(l,l); float zs = uSwG[i].w; if (d2<zs*zs){ float f_ = 1.-d2/(zs*zs); c += uSwK[i].rgb*f_*f_*(.30+.70*max(dot(n,normalize(l)),0.))/(1.+d2*.10); } } // światła trybów gry: łuki, roboty, znaczniki
+  return c*alb; }
 void outC(vec3 c){ gl_FragColor = vec4(gammaCorrectOutput(toneMap(min(max(vec3(0.),c),vec3(6e4)))),1.); }
 `;
 export const CIENV = `attribute vec3 aPosition; uniform mat4 matrix_model; uniform mat4 matrix_viewProjection; void main(void){ gl_Position = matrix_viewProjection*(matrix_model*vec4(aPosition,1.)); }`;

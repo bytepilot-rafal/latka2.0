@@ -4,15 +4,15 @@ import sys, json, heapq, math, numpy as np
 from pathlib import Path
 from scipy import ndimage as nd
 D = Path(sys.argv[1]); A = Path(__file__).resolve().parent.parent / 'web/assets'; X0, Y0, K, W, H = -300, -330, .5, 1280, 1360
-h = np.fromfile(D / 'g_h.bin', 'i2').reshape(H, W) / 100; r = np.fromfile(D / 'g_m.bin', 'u1').reshape(H, W); m = r & 7; st = (r & 8) > 0; naw = r >> 4
-gx, gy = np.gradient(nd.gaussian_filter(h, .8), K); sp = np.hypot(gx, gy); zle = (m != 0) | st | (sp > .75); odl = nd.distance_transform_edt(~zle) * K
+h = np.fromfile(D / 'g_h.bin', 'i2').reshape(H, W) / 100; r = np.fromfile(D / 'g_m.bin', 'u1').reshape(H, W); m = r & 7; st = (r & 8) > 0; naw = r >> 4; pl = np.fromfile(D / 'g_p.bin', 'u1').reshape(H, W) > 0      # płoty i żywopłoty: da się przejechać, ale trasa je omija
+gx, gy = np.gradient(nd.gaussian_filter(h, .8), K); sp = np.hypot(gx, gy); zle = (m != 0) | st | pl | (sp > .75); odl = nd.distance_transform_edt(~zle) * K
 zle[int((186.5 - Y0) / K):int((237 - Y0) / K), int((286 - X0) / K):int((309 - X0) / K)] &= ((m != 0) | st)[int((186.5 - Y0) / K):int((237 - Y0) / K), int((286 - X0) / K):int((309 - X0) / K)]; odl = nd.distance_transform_edt(~zle) * K      # molo: krawędź pokładu to nie zbocze
-KOSZT = np.where(naw == 5, 2.2, np.where(naw == 6, 3., 1.))
+asf = naw == 1; odA = nd.distance_transform_edt(asf | (naw == 0)) * K; KOSZT = np.where(naw == 5, 2.2, np.where(naw == 6, 3., np.where(asf, 1 + .8 * np.clip(2.6 - odA, 0, 2.6) / 2.6, 1.45))); odA[~asf] = 0; odA = nd.gaussian_filter(odA, 1)      # jezdnia przed chodnikiem, najlepiej jej środkiem
 TRASY = {
-    'rynek': dict(nazwa='Pętla Serocka', petla=True, p=[(-20, 38.5), (39, 49.6), (110, 96), (150, 178), (181, 200), (187, 212), (232, 209), (262, 214), (279, 226), (290, 232), (302, 232), (305, 222), (305.5, 200), (305, 190), (296, 188.6), (286, 188), (285, 160), (270, 66), (235, -20), (220, -120), (185, -190), (165, -211), (159, -170), (158, -138), (110, -127), (69, -110), (56, -33), (0, -43), (-42, -51), (-49, -10), (-56, 32)]),
+    'rynek': dict(nazwa='Pętla Serocka', petla=True, p=[(-20, 38.5), (39, 49.6), (110, 96), (150, 178), (181, 200), (187, 212), (232, 209), (277, 205), (285, 160), (281.5, 124), (276, 112), (264, 92), (263, 66), (235, -20), (222, -138), (203, -174), (172, -213), (160, -180), (156, -130), (62, -30), (0, -43), (-42, -51), (-49, -10), (-56, 32)]),
 }
 def ij(x, y): return int((y - Y0) / K), int((x - X0) / K)
-def szukaj(a, b, lim=1.0):
+def szukaj(a, b, lim=.9):
     s, e = ij(*a), ij(*b)
     def bl(q):
         if odl[q] >= lim: return q
@@ -27,7 +27,7 @@ def szukaj(a, b, lim=1.0):
         for dj, di in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1), (1, 2), (2, 1), (-1, 2), (-2, 1), (1, -2), (2, -1), (-1, -2), (-2, -1)):
             v = u[0] + dj, u[1] + di
             if not (0 <= v[0] < H and 0 <= v[1] < W) or odl[v] < lim: continue
-            l = math.hypot(dj, di) * K; g = G[u] + l * KOSZT[v] * (1 + 1.6 * max(0, 2.6 - odl[v]) / 2.6) * (1 + 3 * abs(h[v] - h[u]) / l * (abs(h[v] - h[u]) / l > .25))
+            l = math.hypot(dj, di) * K; g = G[u] + l * KOSZT[v] * (1 + 2.4 * max(0, 3.4 - odl[v]) / 3.4) * (1 + 16 * max(0, abs(h[v] - h[u]) / l - .22))
             if g < G.get(v, 1e18): G[v] = g; P[v] = u; heapq.heappush(Q, (g + math.hypot(v[0] - e[0], v[1] - e[1]) * K, v))
     if e not in P: return None
     o = [e]
@@ -40,12 +40,12 @@ wyn = {}
 for n, T in TRASY.items():
     P, L = [], T['p'] + ([T['p'][0]] if T['petla'] else [])
     for a, b in zip(L, L[1:]):
-        o = szukaj(a, b) or szukaj(a, b, .75)
+        o = (szukaj(a, b, 1.7) if a == (156, -130) else None) or szukaj(a, b) or szukaj(a, b, 1.1) or szukaj(a, b, .75)
         if not o: print(n, 'BRAK PRZEJAZDU', a, b); continue
         P += o[1:] if P else o
     p, dl = rowno(np.array(P, float), 1., T['petla']); md = 'wrap' if T['petla'] else 'nearest'
     for k in range(260):      # wygładzenie: ciągnie do średniej sąsiadów, odpycha od przeszkód
-        q = p + .5 * (nd.uniform_filter1d(p, 9, axis=0, mode=md) - p); o = pr(odl, q); g = np.stack([pr(odl, q + [.5, 0]) - pr(odl, q - [.5, 0]), pr(odl, q + [0, .5]) - pr(odl, q - [0, .5])], 1); q += g * np.clip(2.3 - o, 0, 1)[:, None] * .30; ok = pr(odl, q) > np.minimum(.9, pr(odl, p)) - .02; p = np.where(ok[:, None], q, p)
+        q = p + .5 * (nd.uniform_filter1d(p, 9, axis=0, mode=md) - p); o = pr(odl, q); g = np.stack([pr(odl, q + [.5, 0]) - pr(odl, q - [.5, 0]), pr(odl, q + [0, .5]) - pr(odl, q - [0, .5])], 1); q += g * np.clip(2.9 - o, 0, 1)[:, None] * .30; a = pr(odA, q); ga = np.stack([pr(odA, q + [.5, 0]) - pr(odA, q - [.5, 0]), pr(odA, q + [0, .5]) - pr(odA, q - [0, .5])], 1); q += ga * ((a > .1) & (a < 2.6))[:, None] * .22; ok = pr(odl, q) > np.minimum(1.35, pr(odl, p)) - .02; p = np.where(ok[:, None], q, p)
         if k % 40 == 39: p, dl = rowno(p, 1., T['petla'])
     p, dl = rowno(p, 2., T['petla']); f = np.roll(p, -1, 0) - np.roll(p, 1, 0) if T['petla'] else np.gradient(p, axis=0); f /= np.hypot(*f.T)[:, None]; bok = np.stack([f[:, 1], -f[:, 0]], 1); sz = np.zeros((len(p), 2))
     for s, zn in ((0, -1), (1, 1)):      # wolne miejsce w lewo i w prawo

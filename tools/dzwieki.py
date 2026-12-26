@@ -48,6 +48,11 @@ def rown(y, rms=.13): y = y * rms / np.sqrt((y ** 2).mean()); return np.tanh(y /
 pet('bruk', rown(grad(kn, 74, 2.4, .22, 70, 1500)), v0=8); pet('deski', rown(grad(dr + kn, 40, 2.4, .08, 60, 2600)), v0=8)
 g = pas(wcz('5-243025-A-25'), 250); g2 = pas(wcz('3-94344-A-25'), 250); n = min(len(g), len(g2)); s = sum(np.roll(g[:n], int(R * q)) * m for q, m in ((0, 1), (.37, .9), (.71, 1), (1.13, .8), (1.9, .9))) * 3 + sum(np.roll(g2[:n], int(R * q)) for q in (0, .29, .83)) * .4; pet('zwir', petla(s, zs=.6), v0=8)
 o1, o2 = pas(wcz('4-181563-A-12'), 90), pas(wcz('4-182369-A-12'), 90); n = min(len(o1), len(o2)); pet('ogien', petla(o1[:n] + np.roll(o2[:n], int(R * 1.7)) * .8, 0, 4.9, .7, .13))      # trzask płonącej choinki
+# tryby gry: odliczanie, publiczność, fajerwerki, puszka, tykanie, szum poduszkowca i syrena robotów
+raz('pik', ciecie('3-148297-A-37', .15, .32, wyj=.03)); raz('brawa', ciecie('5-221567-A-22', 0, 3.8, wej=.05, wyj=1.6), ciecie('5-221568-A-22', 0, 3.4, wej=.05, wyj=1.4))
+raz('fajerwerk', ciecie('2-117615-C-48', 3.32, 3.95, wyj=.3), ciecie('2-117615-B-48', .28, .60, wyj=.2), ciecie('1-115545-B-48', .18, 1.3, wyj=.6))
+raz('puszka', ciecie('1-69165-A-34', .68, 1.0), ciecie('1-43764-A-34', .58, .75), ciecie('3-147343-A-34', 0, .14), ciecie('3-147343-A-34', .52, .70)); raz('tik', ciecie('4-181035-A-38', .09, .27), ciecie('4-181035-A-38', 1.18, 1.34))
+pet('hum', petla(pas(wcz('1-60460-A-36'), 120, 5200), 0, 4.9, .6, .12)); pet('syrena', petla(pas(wcz('5-117122-A-42'), 200), 1.4, 4.9, .5, .12))
 json.dump(W, open(WY + '/dzwieki.json', 'w')); T = ['Nagrania użyte w grze (skrócone, wyrównane i zapętlone). Klipy pochodzą ze zbioru ESC-50 (Karol J. Piczak), oryginały z freesound.org.', '']
 for n in sorted(UZ): a = AUT[n]; T.append(f'„{a[0]}", {a[2]}, {a[1]}, licencja {"CC0" if a[3] == "CC0" else "CC BY 3.0"}')
 open(WY + '/dzwieki-autorzy.txt', 'w').write('\n'.join(T) + '\n'); print(os.path.getsize(WY + '/dzwieki.json') // 1000, 'kB')
