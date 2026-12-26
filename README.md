@@ -34,6 +34,9 @@ Potrzebny Python 3.13 z pakietami `bpy==5.3.1 pillow scipy scikit-image pyoidn t
 | Motor i Łatka | `python tools/rider.py FONTY web/assets ROBOCZY` |
 | Pływający na e-foilu | `python tools/foil.py FONTY web/assets ROBOCZY` |
 | Liście | `python tools/liscie.py web/assets` |
+| Łatka na czterech łapach | `python tools/latka4.py FONTY web/assets ROBOCZY` |
+| Kotka Mila | `python tools/mila.py FONTY web/assets ROBOCZY` |
+| Kajaki, łodzie i załogi na zalewie | `python tools/wodniacy.py FONTY web/assets ROBOCZY` |
 | Auta, łódki, przechodnie, przedmioty | `python tools/modele.py FONTY web/assets ROBOCZY` |
 | Mapka w rogu | `python tools/mapka.py FONTY web/assets` (po wypaleniu) |
 
@@ -50,6 +53,10 @@ Potrzebny Python 3.13 z pakietami `bpy==5.3.1 pillow scipy scikit-image pyoidn t
 | `tools/wnetrza.py` | wnętrza widoczne za szybami |
 | `tools/miasto.py` | wieżowce w tle, w trzech planach |
 | `tools/rider.py` | motor i Łatka, umaszczenie według jej zdjęć |
+| `tools/lapy.py` | odgłosy psich łap |
+| `web/pies4.js`, `web/spacer.js` | chód Łatki na czterech łapach; spacer: zejście z motoru, zachowania, pływanie |
+| `tools/mila.py`, `web/mila.js` | kotka Mila, postać pomocnicza: model i kocie zachowania; w planszach `MIL.postaw`, `MIL.idz`, `MIL.rob` |
+| `tools/wodniacy.py`, `web/lodzie.js` | łodzie, kajaki i ich załogi; pływanie po zalewie i fale |
 | `tools/modele.py` | auta (maski szyb, lamp i szczelin w `auta.webp`), łódki, przechodnie, pachołki; węzły z tyldą to lżejsze wersje z daleka |
 | `tools/zycie.py` | dane dla ruchomej części miasta: lampy, trasy przechodniów, włazy z parą |
 | `tools/auto_mondeo.py` | szare kombi w garażu, z lekko wgniecioną maską |

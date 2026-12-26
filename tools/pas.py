@@ -1,20 +1,20 @@
-"""Pływający pas startowy na Narwi: stalowe pontony, pokład z oznaczeniami 36/18 i wybiciem jak na lotniskowcu, oprawy świateł, PAPI, rękaw.
+"""Pływający pas startowy na Narwi: stalowe pontony, betonowy pokład z oznaczeniami 36/18 i wybiciem jak na lotniskowcu, oprawy świateł, PAPI, rękaw.
 Użycie: python pas.py <fonty> <web/assets> <roboczy>. Bryły, farby i zapis siatek pochodzą z rekwizyty.py. Północny koniec (wybicie) to +Y."""
 import sys
 from pathlib import Path
 _r = (Path(__file__).parent / "rekwizyty.py").read_text(); exec(_r[:_r.index("# ================= dron")])
 TYL = None; OX = {'pas': 0.}
 L, B, H, D, WYB, DWYB = 78., 9., .9, -.5, 1.3, 9.      # długość, szerokość, wysokość pokładu, zanurzenie, wysokość i długość wybicia
-def pokl(v):      # poszycie przeciwpoślizgowe: ciemne płaty, spoiny modułów, ślady opon, sól i rdza przy krawędziach
-    x, y = v[:, 0], v[:, 1]; c = farba((.060, .066, .072), .30, 5, 1.9, (.060, .040, .028))(v) * (.72 + .5 * szum(v * (2.2, .35, 1)))[:, None]
-    m = np.abs((y + L / 2) % 6.5 - 3.25); sp = np.clip(1 - np.abs(m - 3.25) / .16, 0, 1); sl = sum(np.clip(1 - np.abs(x - a + .25 * np.sin(y * .11 + a * 5)) / w, 0, 1) * s for a, w, s in ((-.55, .28, .75), (.55, .28, .75), (0, .17, .45), (-1.5, .22, .3), (1.7, .20, .28))) * szum(v * (4, .16, 1)) * np.clip(1.25 - np.abs(y + 14) / 33, 0, 1)
-    kr = np.clip((np.abs(x) - B / 2 + .8) / .8, 0, 1) * szum(v * 2.3 + 4); c = c * (1 - .75 * np.clip(sl, 0, 1))[:, None]; c = c * (1 - .55 * sp)[:, None] + np.array((.075, .034, .016)) * (.5 * sp * szum(v * 3))[:, None]; return c * (1 - .5 * kr)[:, None] + np.array((.085, .055, .038)) * (.6 * kr)[:, None]
+def pokl(v):      # beton: jasnoszare płyty z odcieniami, ślady opon w strefie przyziemienia, zacieki i brud przy krawędziach (drobną fakturę dodaje shader)
+    x, y = v[:, 0], v[:, 1]; c = np.array((.215, .208, .192))[None] * (.80 + .30 * szum(v * (.55, .30, 1)) + .16 * szum(v * 2.7 + 5))[:, None]
+    sl = sum(np.clip(1 - np.abs(x - a + .25 * np.sin(y * .11 + a * 5)) / w, 0, 1) * s for a, w, s in ((-.55, .28, .75), (.55, .28, .75), (0, .17, .45), (-1.5, .22, .3), (1.7, .20, .28))) * szum(v * (4, .16, 1)) * np.clip(1.25 - np.abs(y + 14) / 33, 0, 1)
+    kr = np.clip((np.abs(x) - B / 2 + .8) / .8, 0, 1) * szum(v * 2.3 + 4); pl = np.clip((szum(v * 1.1 + 9) - .66) * 5, 0, 1); c = c * (1 - .72 * np.clip(sl, 0, 1))[:, None] * (1 - .30 * pl)[:, None]; return c * (1 - .42 * kr)[:, None] + np.array((.05, .042, .028)) * (.5 * kr)[:, None]
 def farbaPas(kol, z=0):      # zużyta farba drogowa: przetarcia odsłaniają poszycie
     return lambda v: (lambda q: np.array(kol) * (.62 + .5 * szum(v * 1.3 + z))[:, None] * (1 - q)[:, None] + pokl(v) * q[:, None])(np.clip((szum(v * (5, 1.4, 1) + z) * .6 + szum(v * 17 + z) * .4 - .56) * 6, 0, .9))
 BIEL, ZOLT = (.62, .63, .60), (.62, .39, .02)
 def znak(x0, y0, x1, y1, kol, z=0, sk=0.):      # prostokąt farby na siatce co ok. 18 cm; sk pochyla (szewrony)
     x0, x1 = min(x0, x1), max(x0, x1); nx, ny = max(1, round(abs(x1 - x0) / .18)), max(1, round(abs(y1 - y0) / .18)); V = [(x0 + (x1 - x0) * i / nx, y0 + (y1 - y0) * j / ny + sk * (x0 + (x1 - x0) * i / nx), H + .006) for j in range(ny + 1) for i in range(nx + 1)]
-    return maluj(siatka('pas', 'lakb', V, [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(ny) for i in range(nx)], (1, 1, 1)), farbaPas(kol, z))
+    return maluj(siatka('pas', 'beton', V, [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(ny) for i in range(nx)], (1, 1, 1)), farbaPas(kol, z))
 CYF = {'1': [(1, 0, 2, 5), (.2, 4, 1, 5)], '8': [(0, 0, .8, 5), (2.2, 0, 3, 5), (.8, 0, 2.2, .8), (.8, 2.1, 2.2, 2.9), (.8, 4.2, 2.2, 5)], '3': [(2.2, 0, 3, 5), (0, 0, 2.2, .8), (.6, 2.1, 2.2, 2.9), (0, 4.2, 2.2, 5)], '6': [(0, 0, .8, 5), (2.2, 0, 3, 2.9), (.8, 0, 2.2, .8), (.8, 2.1, 2.2, 2.9), (.8, 4.2, 3, 5)]}
 def numer(t, yc, obr):
     for k, c in enumerate(t):
@@ -22,7 +22,7 @@ def numer(t, yc, obr):
             u = .62; X0, X1 = [(x * u - .93 + (k - .5) * 2.35) * obr for x in (x0, x1)]; Y0, Y1 = [yc + (y - 2.5) * u * obr for y in (y0, y1)]; znak(min(X0, X1), min(Y0, Y1), max(X0, X1), max(Y0, Y1), BIEL, k * 3 + yc)
 def pas(n):
     NX, NY = 50, 390; xs, ys = np.linspace(-B / 2 + .06, B / 2 - .06, NX + 1), np.linspace(-L / 2 + .06, L / 2 - .06, NY + 1); V = np.array([(x, y, H + .0035 * sin(x * 4 + y * 1.7)) for y in ys for x in xs])
-    maluj(siatka(n, 'lakb', V, [(j * (NX + 1) + i, j * (NX + 1) + i + 1, (j + 1) * (NX + 1) + i + 1, (j + 1) * (NX + 1) + i) for j in range(NY) for i in range(NX)], (1, 1, 1)), pokl)
+    maluj(siatka(n, 'beton', V, [(j * (NX + 1) + i, j * (NX + 1) + i + 1, (j + 1) * (NX + 1) + i + 1, (j + 1) * (NX + 1) + i) for j in range(NY) for i in range(NX)], (1, 1, 1)), pokl)
     for x in (-3.55, -2.75, -1.95, -1.15, .57, 1.37, 2.17, 2.97): znak(x, -L / 2 + 1.0, x + .58, -L / 2 + 4.6, BIEL, x); znak(x, L / 2 - 4.6, x + .58, L / 2 - 1.6, BIEL, x + 9)      # progi
     numer('36', -L / 2 + 7.3, 1); numer('18', L / 2 - 7.6, -1)
     for y in np.arange(-L / 2 + 10.6, L / 2 - 11, 4.2): znak(-.13, y, .13, y + 2.4, BIEL, y)
