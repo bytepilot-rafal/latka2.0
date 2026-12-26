@@ -33,7 +33,7 @@ def wezly(P, w, r0, r1):
 def jest(C, t): return (abs(C[:, 0, :3] * 127.5 - np.array(t) * 127.5) < .8).all(1)
 if __name__ == '__main__':
     WY = {}
-    for naz in ('miasto', 'pogodna', 'narvil', 'zatoka', 'odwiert', *[q for q in ('park', 'plaza', 'marina', 'retmanska', 'szkola', 'lotnisko', 'wlad', 'netto', 'warszawska', 'nasielska', 'polana', 'szwagier') if (A / f'{q}-siatka.json').exists()]):
+    for naz in ('miasto', 'pogodna', 'narvil', 'zatoka', 'odwiert', *[q for q in ('park', 'plaza', 'marina', 'retmanska', 'szkola', 'lotnisko', 'wlad', 'netto', 'warszawska', 'nasielska', 'polana', 'szwagier', 'nr9c') if (A / f'{q}-siatka.json').exists()]):
         W = wczytaj(naz); me = [w for w in W if w['mat'] == 'metal']; C = np.concatenate([w['C'] for w in me]); P = np.concatenate([w['P'] for w in me]); I_ = np.concatenate([np.stack([np.full(len(w['P']), w['i']), np.arange(len(w['P']))], 1) for w in me]); D = []
         for t in TINT[:3]:
             m = jest(C, t); L = wezly(P[m], None, .03, .7) if m.any() else []
@@ -59,7 +59,7 @@ if __name__ == '__main__':
             x, y, z, h, t = D[j]; m = dobre & (best == j); c = LP[m] - LP[m].mean(0); lu = (LC[m] ** 2) @ (.3, .6, .1); c /= np.linalg.norm(c, axis=1, keepdims=True) + 1e-6; S6 = []
             for k, s_ in ((0, 1), (0, -1), (1, 1), (1, -1), (2, 1), (2, -1)): w_ = np.clip(c[:, k] * s_, 0, 1) ** 2 + 1e-4; S6.append(float((lu * w_).sum() / w_.sum()))
             u = los.random(); X, Yp = x, -z
-            if t > .5: g = 9 if u < {'miasto': .2, 'pogodna': .25, 'narvil': .55, 'odwiert': .35}.get(naz, .3) else 8
+            if t > .5: g = 9 if u < {'miasto': .2, 'pogodna': .25, 'narvil': .55, 'odwiert': .35, 'nr9c': .95}.get(naz, .3) else 8
             elif naz == 'miasto' and abs(X) < 80 and -70 < Yp < 80 and h < 8.6: g = 0
             elif h < 6.3: g = 7 if u < .75 else 4
             else: r_ = {'miasto': (.24, .30, .10, .14, .10, .12) if X > 200 else (.30, .36, .14, .16, 0, .04), 'pogodna': (.22, .22, .16, .30, 0, .10), 'narvil': (.18, .16, .26, .30, 0, .10), 'zatoka': (.12, .08, .06, .22, .28, .24), 'odwiert': (.2, .1, .15, .3, .05, .2)}.get(naz, (.16, .10, .10, .26, .18, .20)); g = 1 + int(np.searchsorted(np.cumsum(r_), u * .9999))
