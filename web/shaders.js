@@ -59,7 +59,7 @@ vec3 trikeGlow(vec3 p, vec3 n, vec3 alb){
   if (uOgien.w>0.){ l = uOgien.xyz-p; d2 = dot(l,l); c += vec3(1.,.42,.10)*uOgien.w*(.25+.75*max(dot(n,normalize(l)),0.))/(.25+d2*.5); } if (uStrumien.w>0.){ l = uStrumien.xyz-p; d2 = dot(l,l); c += vec3(.05,.70,1.)*uStrumien.w*(.3+.7*max(dot(n,normalize(l)),0.))/(.4+d2*.6); }
   if (uSwN>.5) for (int i=0;i<5;i++){ l = uSwG[i].xyz-p; d2 = dot(l,l); float zs = uSwG[i].w; if (d2<zs*zs){ float f_ = 1.-d2/(zs*zs); c += uSwK[i].rgb*f_*f_*(.30+.70*max(dot(n,normalize(l)),0.))/(1.+d2*.10); } } // światła trybów gry: łuki, roboty, znaczniki
   return c*alb; }
-void outC(vec3 c){ gl_FragColor = vec4(gammaCorrectOutput(toneMap(min(max(vec3(0.),c),vec3(6e4)))),1.); }
+void outC(vec3 c){ float su = c.x+c.y+c.z; if (!(su<3e5&&su>-3e5)) c = vec3(0.); gl_FragColor = vec4(gammaCorrectOutput(toneMap(min(max(vec3(0.),c),vec3(400.)))),1.); } // nieliczba w jednym pikselu rozlewała się w białą plamę
 `;
 export const CIENV = `attribute vec3 aPosition; uniform mat4 matrix_model; uniform mat4 matrix_viewProjection; void main(void){ gl_Position = matrix_viewProjection*(matrix_model*vec4(aPosition,1.)); }`;
 export const VS = /* glsl */`
