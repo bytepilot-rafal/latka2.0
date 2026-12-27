@@ -16,7 +16,7 @@ export function skuterFiz(G) {
       const zw = 2.75 - 1.15 * cl(Math.abs(u) / VMAX, 0, 1.2), om = F.kr > 0 ? 0 : wej.s * zw * cl(Math.abs(u) / 2.6, 0, 1) * (u < -.3 ? -1 : 1) * (wL ? .55 : 1) * (wej.ham && u > 6 ? 1.35 : 1); F.r = wyg(F.r, om, 8.5, h); F.hd += F.r * h; w *= Math.exp(-(wL ? .3 : wej.ham && u > 5 ? 1.7 : 3.9) * h);
       const c2 = Math.sin(F.hd), s2 = -Math.cos(F.hd); // część pędu boki oddają od razu: skuter wchodzi w łuk, zamiast sunąć prosto
       const vx = c * u - s * w, vz = s * u + c * w; F.vx = vx; F.vz = vz; if (!wL) { const u2 = vx * c2 + vz * s2, w2 = -vx * s2 + vz * c2, e = Math.exp(-.8 * h); F.vx = c2 * (u2 + Math.abs(w2) * (1 - e) * .5) - s2 * w2 * e; F.vz = s2 * (u2 + Math.abs(w2) * (1 - e) * .5) + c2 * w2 * e; }
-      F.x += F.vx * h; F.z += F.vz * h; zderz(); }
+      F.x += F.vx * h; F.z += F.vz * h; F.brzeg?.(h); zderz(); }
     F.fx = Math.sin(F.hd); F.fz = -Math.cos(F.hd); F.v = F.vx * F.fx + F.vz * F.fz; F.vs = -F.vx * F.fz + F.vz * F.fx; F.sat = wyg(F.sat, cl(Math.abs(F.vs) / 4.5 - .15, 0, 1), 6, dt); if (F.kr > 0) F.kr -= dt;
     // poduszka powietrzna: nad ziemią sprężyna, nad skarpą wolny lot
     const a = ziem(F.x + F.fx * .8, F.z + F.fz * .8), b = ziem(F.x - F.fx * .8, F.z - F.fz * .8), gy = Math.max((a + b) / 2, ziem(F.x, F.z)) + .17 + .022 * Math.sin(F.t * 3.1); if (F.y > gy + .07) { F.vy -= 11.5 * dt; F.y += F.vy * dt; F.lot += dt; if (F.y < gy) { F.ud = cl(-F.vy * .12, 0, 1); F.y = gy; F.vy = 0; F.ug = .05 + F.ud * .16; } } else { if (F.lot > .12) F.ud = cl(-F.vy * .12, 0, 1); F.lot = 0; F.vy = Math.max(cl((gy - F.y) * 14, -5, 8), F.vy - 12 * dt); F.y += F.vy * dt; if (F.y < gy - .12) F.y = gy - .12; } F.ug = wyg(F.ug, 0, 7, dt);

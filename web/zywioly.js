@@ -1,5 +1,5 @@
 // Trzy żywioły: wyposażenie wody i nieba do wyścigu z przemianami. Bramki z boi na Zalewie, świetlna rampa z bramą LOT, pierścienie między wieżowcami,
-// brama WODA na końcu lotu, skrzydła robotów. Pilnuje też, kiedy Łatka ma wystartować i kiedy siąść na wodzie.
+// brama WODA na końcu lotu, skrzydła skuterów rywalek. Pilnuje też, kiedy Łatka ma wystartować i kiedy siąść na wodzie.
 const cl = (v, a, b) => Math.min(Math.max(v, a), b), los = Math.random;
 export const ZYWIOLY = ['Ląd', 'Woda', 'Powietrze'];
 /** odległości, w których zmienia się żywioł */
