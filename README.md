@@ -74,7 +74,7 @@ Potrzebny Python 3.13 z pakietami `bpy==5.3.1 pillow scipy scikit-image pyoidn t
 | `web/zycie.js` | auta, łódki, przechodnie, para, rozbryzgi spod kół |
 | `web/tryby.js` | rama trybów gry: karty w menu, odliczanie, pasek stanu, wyniki i rekordy |
 | `web/wyscig.js`, `web/rywale.js`, `web/trasa.js` | Neonowy Wyścig (solo albo podzielony ekran) i Trzy żywioły: reguły, rywalki na skuterach, trasa |
-| `web/tor.js` | krótkie barierki wyścigów na ciasnych zakrętach i przed latarnią w łuku; miasto zostaje takie samo jak w jeździe swobodnej |
+| `web/tor.js` | barierki wyścigów (30–60 m) na zakrętach i przy latarniach, na które wynosi z łuku albo po przyspieszaczu; miasto zostaje takie samo jak w jeździe swobodnej |
 | `tools/pieski.py`, `web/pieski_skuter.js` | Funia i Aqua: modele i jazda na skuterach |
 | `tools/zwin.py` | usuwa z gotowej siatki miasta drobną rzecz stojącą na przejeździe; potem `szczeliny.py` |
 | `web/zywioly.js`, `web/centrum.js`, `tools/centrum.py` | Trzy żywioły: przemiany pojazdu w ruchu, pierścienie; pełne centrum Warszawy z ulicami |
