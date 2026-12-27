@@ -27,7 +27,7 @@ krat(N_, (-SZ, 0, 5.30), (SZ, 0, 5.30), .42, 20)
 cube(N_, 'chrome', CZ_, (0, 0, 5.30), (7.7, .54, 1.30), .03); [cube(N_, 'chrome', (.012, .012, .016), (0, s * .271, 5.30), (7.5, .012, 1.12), .004) for s in (-1, 1)]
 for s in (-1, 1):
     m = T_((0, s * .283, 5.40)) @ (Matrix.Rotation(math.pi, 4, 'Z') if s > 0 else Matrix.Identity(4)) @ Rx(math.pi / 2)
-    tekst(N_, 'glow', 'NEONOWY WYŚCIG', m, 1.04, MA); tekst(N_, 'glow', 'START' if s < 0 else 'META', m @ T_((-3.05, -.46, 0)), .30, CY); tekst(N_, 'glow', 'SEROCK', m @ T_((3.05, -.46, 0)), .30, CY)
+    tekst(N_, 'glow', 'GRAND PRIX SEROCKA', m, .92, MA); tekst(N_, 'glow', 'START' if s < 0 else 'META', m @ T_((-3.05, -.46, 0)), .30, CY); tekst(N_, 'glow', 'SEROCK', m @ T_((3.05, -.46, 0)), .30, CY)
     for i in range(24):
         for j in range(2):
             if (i + j) % 2 == 0: cube(N_, 'glow', BIA_, (-1.72 + i * .15, s * .279, 4.86 + j * .085), (.15, .004, .085), 0)
