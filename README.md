@@ -74,11 +74,13 @@ Potrzebny Python 3.13 z pakietami `bpy==5.3.1 pillow scipy scikit-image pyoidn t
 | `web/zycie.js` | auta, łódki, przechodnie, para, rozbryzgi spod kół |
 | `web/tryby.js` | rama trybów gry: karty w menu, odliczanie, pasek stanu, wyniki i rekordy |
 | `web/wyscig.js`, `web/rywale.js`, `web/trasa.js` | Neonowy Wyścig (solo albo podzielony ekran) i Trzy żywioły: reguły, rywalki na skuterach, trasa |
-| `web/tor.js` | barierki wyścigów (30–60 m) na zakrętach i przy latarniach, na które wynosi z łuku albo po przyspieszaczu; miasto zostaje takie samo jak w jeździe swobodnej |
+| `web/tor.js` | neonowe listwy, które pokazują cały przebieg trasy, i barierki wyścigów (10–30 m) tam, gdzie wynosi z ostrego łuku, przy latarniach i po przyspieszaczu; miasto zostaje takie samo jak w jeździe swobodnej |
 | `tools/pieski.py`, `web/pieski_skuter.js` | Funia i Aqua: modele i jazda na skuterach |
 | `tools/zwin.py` | usuwa z gotowej siatki miasta drobną rzecz stojącą na przejeździe; potem `szczeliny.py` |
 | `web/zywioly.js`, `web/centrum.js`, `tools/centrum.py` | Trzy żywioły: przemiany pojazdu w ruchu, pierścienie; pełne centrum Warszawy z ulicami |
 | `web/drugi.js`, `web/mila_skuter.js`, `web/skuter_fiz.js`, `tools/mila_skuter.py` | drugi gracz na podzielonym ekranie: Mila na skuterze |
+| `web/rozpad.js` | przeszkody Serock Run rozpadają się na prawdziwe części: deski, pudła, opony, jabłka |
+| `tools/muzyka.py` | składa utwory CC0 do plików `web/assets/muz-*.json` (źródła w `dzwieki-autorzy.txt`) |
 | `web/bieg.js`, `tools/bieg.py` | Serock Run: bieg pieszo trzema pasami, rzędy przeszkód, bonusy, trzy życia; `bieg.py` modeluje i wypala przeszkody |
 | `web/kurier.js`, `tools/kurier.py` | Kurier Łatka: zlecenia spod sklepów, klienci (`mieszkancy.js`, rola `klient`), pole odległości do nawigacji, rzut paczką; `kurier.py` modeluje ładunki, torbę i strzałkę |
 | `tools/trasy.py` | przebieg tras trybów (`trasy.json`) z kontrolą szerokości i odstępu od budynków, latarni i słupków; najpierw `centrum.py` |
