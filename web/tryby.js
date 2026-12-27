@@ -35,7 +35,7 @@ export function tryby(G) {
   function faza(f) { T.faza = f; T.tf = 0; odl = 4; T.akt?.faza?.(f); }
   T.faza_ = faza; let odl = 4;
   T.jeszczeRaz = () => { if (T.akt) { $('trWynik').classList.remove('on'); od(T.akt); } };
-  T.zakoncz = () => { if (!T.on) return; T.swiatla(null); T.slupy(null); sektory([]); T.akt.sprzatnij?.(); T.on = false; T.akt = null; T.pusto = T.brzeg = null; T.faza = ''; T.gaz = null; document.body.classList.remove('tryb', 'trKoniec'); delete document.body.dataset.tryb; H1.czysc(); T.H2?.czysc(); $('trWynik').classList.remove('on'); $('big').textContent = ''; };
+  T.zakoncz = () => { if (!T.on) return; T.swiatla(null); T.slupy(null); sektory([]); T.akt.sprzatnij?.(); T.on = false; T.akt = null; T.brzeg = null; T.faza = ''; T.gaz = null; document.body.classList.remove('tryb', 'trKoniec'); delete document.body.dataset.tryb; H1.czysc(); T.H2?.czysc(); $('trWynik').classList.remove('on'); $('big').textContent = ''; };
   // ---------- wyniki ----------
   const W = el('div', 'okno', undefined, document.body); W.id = 'trWynik'; W.setAttribute('role', 'dialog'); W.setAttribute('aria-label', 'Wynik'); const wH = el('h2', '', '', W), wP = el('p', '', '', W), wT = el('div', '', undefined, W); wT.id = 'trTab'; const wR = el('div', 'rzad', undefined, W), w1 = el('button', '', 'Jeszcze raz', wR), w2 = el('button', '', 'Inne tryby', wR), w3 = el('button', '', 'Menu', wR); w1.onclick = T.jeszczeRaz; w2.onclick = () => { G.doMenu(); pokaz(true); }; w3.onclick = () => G.doMenu();
   /** tytuł, zdanie i tabela [[komórki], wyróżniony] */

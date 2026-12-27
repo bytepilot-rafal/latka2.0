@@ -70,14 +70,14 @@ Potrzebny Python 3.13 z pakietami `bpy==5.3.1 pillow scipy scikit-image pyoidn t
 | `web/zycie.js` | auta, łódki, przechodnie, para, rozbryzgi spod kół |
 | `web/tryby.js` | rama trybów gry: karty w menu, odliczanie, pasek stanu, wyniki i rekordy |
 | `web/wyscig.js`, `web/rywale.js`, `web/trasa.js` | Neonowy Wyścig (solo albo podzielony ekran) i Trzy żywioły: reguły, rywalki na skuterach, trasa |
-| `web/tor.js` | barierki wyścigów: odbijają na jezdnię, a latarnie, słupki i ławki między nimi znikają do końca wyścigu |
+| `web/tor.js` | krótkie barierki wyścigów na ciasnych zakrętach i przed latarnią w łuku; miasto zostaje takie samo jak w jeździe swobodnej |
 | `tools/pieski.py`, `web/pieski_skuter.js` | Funia i Aqua: modele i jazda na skuterach |
 | `tools/zwin.py` | usuwa z gotowej siatki miasta drobną rzecz stojącą na przejeździe; potem `szczeliny.py` |
 | `web/zywioly.js`, `web/centrum.js`, `tools/centrum.py` | Trzy żywioły: przemiany pojazdu w ruchu, pierścienie; pełne centrum Warszawy z ulicami |
 | `web/drugi.js`, `web/mila_skuter.js`, `web/skuter_fiz.js`, `tools/mila_skuter.py` | drugi gracz na podzielonym ekranie: Mila na skuterze |
 | `web/bieg.js`, `tools/bieg.py` | Serock Run: bieg pieszo trzema pasami, rzędy przeszkód, bonusy, trzy życia; `bieg.py` modeluje i wypala przeszkody |
 | `web/kurier.js`, `tools/kurier.py` | Kurier Łatka: zlecenia spod sklepów, klienci (`mieszkancy.js`, rola `klient`), pole odległości do nawigacji, rzut paczką; `kurier.py` modeluje ładunki, torbę i strzałkę |
-| `tools/trasy.py` | przebieg tras trybów (`trasy.json`) z kontrolą szerokości i odstępu od budynków; najpierw `centrum.py` |
+| `tools/trasy.py` | przebieg tras trybów (`trasy.json`) z kontrolą szerokości i odstępu od budynków, latarni i słupków; najpierw `centrum.py` |
 | `tools/skuter.py`, `rekwizyty.py`, `web/modele.js` | skuter, bramy, pierścienie, boje i skrzynki |
 | `web/game.js` | wczytywanie, jazda, kamera, dźwięk, dopasowanie jakości do telefonu |
 | `web/shaders.js` | mokra jezdnia, ściany, wnętrza za szybami, neony, deszcz, futro i lakier |
