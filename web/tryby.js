@@ -58,5 +58,5 @@ export function tryby(G) {
   T.kamera = (cp, lk, dt, port) => T.akt.kamera?.(cp, lk, dt, port) || 0; T.mapa = (g, px, m, pis) => T.akt.mapa?.(g, px, m, pis); T.punkty = (n, nz) => T.akt.punkty?.(n, nz); T.szczek = (x, y, z) => T.akt.szczek?.(x, y, z);
   for (const n of ['keydown', 'keyup']) addEventListener(n, e => { if (T.on && !G.pauza() && T.faza !== 'wynik' && T.akt.przejmij?.(e, n === 'keydown')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   addEventListener('keydown', e => { if (!T.on || e.repeat || G.pauza()) return; if (T.faza === 'gra') { if (e.code === 'KeyF') T.akt.uzyj?.(); if (e.code === 'KeyR') T.akt.wroc?.(); T.akt.klawisz?.(e.code); } });
-  T.dodaj = m => { m.T = T; LISTA.push(m); }; T.LISTA = LISTA; T.uruchom = (id, n = true, war) => { noc = n; return uruchom(LISTA.find(m => m.id === id), null, war); }; return T;
+  T.MO = MO; T.dodaj = m => { m.T = T; LISTA.push(m); }; T.LISTA = LISTA; T.uruchom = (id, n = true, war) => { noc = n; return uruchom(LISTA.find(m => m.id === id), null, war); }; return T;
 }

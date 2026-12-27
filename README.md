@@ -61,6 +61,10 @@ Potrzebny Python 3.13 z pakietami `bpy==5.3.1 pillow scipy scikit-image pyoidn t
 | `tools/zycie.py` | dane dla ruchomej części miasta: lampy, trasy przechodniów, włazy z parą |
 | `tools/auto_mondeo.py` | szare kombi w garażu, z lekko wgniecioną maską |
 | `tools/barierki.py`, `web/barierki.js` | poręcze kładek łamane jak drewno; skrypt powtórzyć po każdym wypaleniu plaży, potem `drzewa_dane.py` i `trawa_brzeg.py` |
+| `tools/naw_popraw.py web/assets` | mapa nawierzchni zgodna z tym, co leży na wierzchu (trawa nie wyrasta z kostki); po przebudowie miasta albo placu |
+| `tools/swiatlo_latka.py web/assets plaza paving 244.0 246.8 219.6 222.4` | zdejmuje z wypalonego światła cień po usuniętej rzeczy |
+| `tools/neon.py web/assets` | rozstawia listwy LED, szyldy, ekrany i moduły na elewacjach → `neon.json`; po zmianie domów |
+| `tools/neon_moduly.py`, `tools/neon_atlas.py <fonty> web/assets` | modele klimatyzatorów, kabli, anten i paneli; atlas neonowych szyldów (`web/neon.js` rysuje wszystko instancjami, `web/panele.js` to okładziny ścian) |
 | `tools/szczeliny.py` | łaty w szczelinach nawierzchni i pokładu molo (`laty.json`); powtórzyć po zmianie siatki miasta lub sektora |
 | `tools/sektor_szkola_srodek.py`, `web/podjazdy.js` | wnętrze szkoły; rampy, odskocznia i salta w locie |
 | `tools/szkola_ton.py` | przygasza nocne światło we wnętrzu szkoły; po każdym wypaleniu szkoły, potem `pogodna_koniec.py` |

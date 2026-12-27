@@ -4,7 +4,7 @@ import * as pc from 'playcanvas';
 import { COMMON } from './shaders.js';
 import { CHM_GL } from './chmury.js'; import { DZIEN_CENTRUM, DZIEN_WIEZE } from './centrum.js';
 import { DZIEN_DRZ } from './drzewa.js'; import { DZIEN_LUD } from './ludzie.js';
-import { DZIEN_LAKA, DZIEN_ZIEMIA } from './laka.js';
+import { DZIEN_LAKA, DZIEN_ZIEMIA } from './laka.js'; import { DZIEN_NEON } from './neon.js';
 export const SLO = [.5529, .6233, .5529];      // kierunek do słońca: południowy wschód, 38 stopni nad horyzontem
 const zam = (nazwa, s, pary) => { for (const [a, b, moze] of pary) { const n = typeof a === 'string' ? s.replaceAll(a, () => b) : s.replace(a, b); if (n === s && !moze) console.warn('dzień: brak fragmentu', nazwa, String(a).slice(0, 60)); s = n; } return s; };
 const odDo = (nazwa, s, a, b, c) => { const i = s.indexOf(a), j = s.indexOf(b, i); if (i < 0 || j < 0) { console.warn('dzień: brak zakresu', nazwa, a.slice(0, 50)); return s; } return s.slice(0, i) + c + s.slice(j); };
@@ -78,7 +78,7 @@ void main(void){ vec3 d`],[/vec3 c = mix\(vec3\(\.011[\s\S]*?outC\(c\);/, 'vec3 
   cessna: [[/vec3 lampy\(vec3 n, vec3 v, float zaw, float gl, out vec3 bl\)\{.*?return c; \}/, 'vec3 lampy(vec3 n, vec3 v, float zaw, float gl, out vec3 bl){ float s = slonce(vP,n), k = dot(n,SLO); bl = SLK*s*pow(max(dot(n,normalize(SLO+v)),0.),gl)*(gl+8.)*.018*smoothstep(-.05,.1,k); return SLK*.95*s*clamp((k+zaw*.35)/(1.+zaw*.35),0.,1.); }'], ['uniform vec3 uE0;', '\n#define uE0 (envDiff(vP,vec3(0.,1.,0.))*.62)\n'], [/vec3 krople\(vec3 n, vec3 o, vec3 no, float sk, float ds, out float m\)\{.*?\n/, 'vec3 krople(vec3 n, vec3 o, vec3 no, float sk, float ds, out float m){ m = 0.; return n; }\n'], ['*step(.66,h)*', '*0.*step(.66,h)*', true]] };
 const uObj = s => { const i = s.indexOf('void main(void){ gS = uGS;'); return s.slice(0, i) + s.slice(i).replace(/\buE\b/g, 'dE').replace(/\buK\b/g, 'dK').replace(/\buD\b/g, 'SLO').replace(/\buSw\b/g, 'dSw').replace('dSw = dSw', 'dSw = uSw').replace('NOCE', 'uE').replace('NOCK', 'uK'); };
 const UKRYTE = new Set(['snop', 'rain', 'splash']);
-const WLASNE = {
+const WLASNE = { neonL: DZIEN_NEON, neonH: DZIEN_NEON, neonZ: DZIEN_NEON, neonS: DZIEN_NEON,
   centrum: [DZIEN_CENTRUM], centrumW: DZIEN_WIEZE,
   trawa: [[/vec3 c = alb\*\(max\(vC\.rgb,vec3\(0\.\)\)\*1\.5\+vec3\(\.075,\.08,\.105\)\*\.8\)/, 'vec3 c = (alb*2.6+vec3(.02,.03,.004))*(envDiff(vP,vec3(0.,1.,0.))*.62+SLK*slonce(vP,vec3(0.))*(.42+.55*gx*pow(max(dot(-v,SLO),0.),3.))+max(vC.rgb,vec3(0.))*.55*uNoc.x)']],
   p_xlisc: [['envDiff(vP,normalize(n+vec3(0.,.8,0.)))*.62', 'envDiff(vP,vec3(0.,1.,0.))*.85'], ['(.70+.45*n.y)', '(.92+.20*n.y)']],
