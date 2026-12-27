@@ -72,6 +72,7 @@ Potrzebny Python 3.13 z pakietami `bpy==5.3.1 pillow scipy scikit-image pyoidn t
 | `web/wyscig.js`, `web/rywale.js`, `web/trasa.js` | Neonowy Wyścig i Łatka kontra Mila: reguły, roboty na skuterach, trasa |
 | `web/zywioly.js`, `web/centrum.js`, `tools/centrum.py` | Trzy żywioły: przemiany pojazdu w ruchu, pierścienie; pełne centrum Warszawy z ulicami |
 | `web/drugi.js`, `web/mila_skuter.js`, `web/skuter_fiz.js`, `tools/mila_skuter.py` | drugi gracz na podzielonym ekranie: Mila na skuterze |
+| `web/bieg.js`, `tools/bieg.py` | Serock Run: bieg pieszo trzema pasami, rzędy przeszkód, bonusy, pościg hycla; `bieg.py` modeluje i wypala przeszkody |
 | `tools/trasy.py` | przebieg tras trybów (`trasy.json`) z kontrolą szerokości i odstępu od budynków; najpierw `centrum.py` |
 | `tools/skuter.py`, `robot.py`, `rekwizyty.py`, `web/modele.js` | skuter, roboty, bramy, pierścienie, boje i skrzynki |
 | `web/game.js` | wczytywanie, jazda, kamera, dźwięk, dopasowanie jakości do telefonu |
