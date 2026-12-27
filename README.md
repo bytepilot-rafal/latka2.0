@@ -84,6 +84,7 @@ Potrzebny Python 3.13 z pakietami `bpy==5.3.1 pillow scipy scikit-image pyoidn t
 | `web/bieg.js`, `tools/bieg.py` | Serock Run: bieg pieszo trzema pasami, rzędy przeszkód, bonusy, trzy życia; `bieg.py` modeluje i wypala przeszkody |
 | `web/kurier.js`, `tools/kurier.py` | Kurier Łatka: zlecenia spod sklepów, klienci (`mieszkancy.js`, rola `klient`), pole odległości do nawigacji, rzut paczką; `kurier.py` modeluje ładunki, torbę i strzałkę |
 | `web/nos.js`, `web/zapach.js`, `tools/nos.py`, `tools/nos_dzwiek.py` | Nocny Nos: Łatka na łapach szuka zgub po zapachu; `nos.js` układa sprawy (właściciel, trop, fałszywe tropy, kryjówki, Mila), `zapach.js` rysuje wstęgi, odciski i falę węchu, `nos.py` modeluje zguby, `nos_dzwiek.py` dokłada nagrania |
+| `web/pierscienie.js`, `tools/pierscienie.py`, `tools/pierscienie_dzwiek.py` | Pierścienie nad Narwią: slalom odrzutowcem w trzech trasach; bramki, most wantowy (stoi tylko w tym trybie), punktacja i pomoc w celowaniu; lot liczy `web/lot.js` (`naPas`, `wolny`), muzyka `muz-lot.json` powstaje z `tools/muzyka.py lot=plik=130` |
 | `web/drogi.js` | wspólna siatka przejść: pole odległości i gładka linia do celu (Kurier Łatka, Nocny Nos) |
 | `tools/trasy.py` | przebieg tras trybów (`trasy.json`) z kontrolą szerokości i odstępu od budynków, latarni i słupków; najpierw `centrum.py` |
 | `tools/skuter.py`, `rekwizyty.py`, `web/modele.js` | skuter, bramy, pierścienie, boje i skrzynki |
