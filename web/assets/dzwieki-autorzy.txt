@@ -52,3 +52,8 @@ Nagrania użyte w grze (skrócone, wyrównane i zapętlone). Klipy pochodzą ze 
 „Fotsteg på grus.wav", Ryding, http://www.freesound.org/people/Ryding/sounds/94344/, licencja CC0
 „Footsteps in Factory Hall on Wood and Concrete.wav", RutgerMuller, http://www.freesound.org/people/RutgerMuller/sounds/155858/, licencja CC0
 „footsteps - gravel pavement.wav", soundmary, http://www.freesound.org/people/soundmary/sounds/117627/, licencja CC0
+
+Muzyka w Serock Run (OpenGameArt.org, licencja CC0):
+„Disco Bits", iamoneabe, https://opengameart.org/content/disco-bits
+„Cyber Runner Music", ansimuz, https://opengameart.org/content/cyber-runner-music
+„Electro Swing type", G_P, https://opengameart.org/content/electro-swing-type

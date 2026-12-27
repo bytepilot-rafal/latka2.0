@@ -39,7 +39,7 @@ export class Silnik {
 export class Pojazd {
   constructor() { this.x = this.z = this.hd = this.vx = this.vz = 0; this.v = this.vs = this.ax = this.ay = 0; this.r = this.del = this.af = this.ar = 0; this.sat = 0; this.buks = 0; }
   ustaw(x, z, hd) { this.x = x; this.z = z; this.hd = hd; this.vx = this.vz = this.v = this.vs = this.ax = this.ay = this.sat = this.buks = this.r = this.del = 0; }
-  krok(dt, { st, gaz, ham, mu, op, naped, stok, woda = 0, turbo = 0, ob = [1, 1, 1] }) {
+  krok(dt, { st, gaz, ham, mu, op, naped, stok, woda = 0, turbo = 0, ob = [1, 1, 1], rec = 0 }) {
     if (dt <= 0) return; const chw = this.chw || 1; mu *= chw; // w trybach gry opony trzymają mocniej niż w jeździe swobodnej
     let f = [Math.sin(this.hd), -Math.cos(this.hd)], vl = this.vx * f[0] + this.vz * f[1]; const gr = mu * G, v0 = vl;
     if (woda) {      // poduszkowiec: mocny ciąg, prawie bez tarcia w bok, więc rufa ucieka w zakrętach
@@ -53,7 +53,10 @@ export class Pojazd {
     const zn = Math.atan2(vs, Math.max(av, 1.5)) * Math.sign(vl || 1), dmax = Math.min(.50, LL / (3.2 + vl * vl * .062 / chw)) + Math.min(.10, av * .006), kontra = st * zn > 0 ? 1.7 : 1; let cel = st * dmax * kontra * (1 - .40 * turbo) + zn * (Math.abs(st) < .1 ? .75 : .30); cel = Math.min(Math.max(cel, -.62), .62); this.del += (cel - this.del) * (1 - Math.exp(-16 * dt));
     const muF = gr * 1.10 * (B / LL) * oF, hR = ham && av > 5 ? .50 + .22 * (1 - Math.min(1, Math.abs(st))) : 1, muR = gr * 1.13 * (A / LL) * oR * hR * (1 - .30 * this.buks) * (1 - (chw > 1 ? .12 : .30) * turbo) * (1 - .15 * Math.min(1, Math.max(0, Math.abs(st) - .8) * 5) * Math.min(1, av / 10) * (gaz ? 1 : 0)), op_ = (s, m) => { const x = Math.atan(8.5 * s / (av + 1.4)); return -m * Math.sin(1.42 * x); };
     const sF = vs + A * this.r - vl * Math.tan(this.del), sR = vs - B * this.r, FF = op_(sF, muF), FR = op_(sR, muR); this.af = sF / (av + 1.4); this.ar = sR / (av + 1.4); const k = FF + FR;
-    this.r += (A * FF - B * FR) / J * dt; this.r *= Math.exp(-(.9 + (chw > 1 ? 11 : 3.2) * Math.max(0, Math.abs(zn) - (chw > 1 ? .30 : .55))) * dt); // w trybach stabilizacja nie pozwala obrócić się tyłem
+    // hamulec ręczny: tył puszcza, a motor sam trzyma kąt poślizgu, który zadaje kierownica, więc wchodzi w łuk bokiem i nie obraca się tyłem
+    const dr = this.rec = (this.rec || 0) + ((rec && vl > 4.5 ? 1 : 0) - (this.rec || 0)) * (1 - Math.exp(-(rec ? 11 : 5) * dt)); if (this.rec < .01) this.rec = 0;
+    this.r += (A * FF - B * FR) / J * dt * (1 - dr * .85); this.r *= Math.exp(-(.9 + dr * 2 + (chw > 1 ? 11 : 3.2) * (1 - dr) * Math.max(0, Math.abs(zn) - (chw > 1 ? .30 : .55))) * dt); // w trybach stabilizacja nie pozwala obrócić się tyłem
+    if (dr > .02) { const e = Math.exp(-1.35 * dr * Math.min(1, Math.abs(st) * 1.5) * dt), w = vs; vs *= e; vl += Math.abs(w) * (1 - e) * .55; const cel = (k + (vs - w) / dt) * Math.cos(zn) / Math.max(av, 5) + 4.2 * (st * (.30 + .34 * Math.min(1, av / 13)) + zn); this.r += (Math.min(Math.max(cel, -2.5), 2.5) - this.r) * (1 - Math.exp(-10 * dt)) * dr; a += dr * (gaz ? Math.min(6, Math.abs(k * Math.sin(zn)) * .75) : -gr * .30) * (vl > 1 ? 1 : 0); }
     if (av < 2.2) { const q = 1 - Math.exp(-14 * dt) * Math.min(1, av / 2.2); this.r += (vl * Math.tan(this.del) / LL - this.r) * q; vs *= 1 - q * .7; } this.r = Math.min(Math.max(this.r, -2.6), 2.6);
     const h0 = this.hd; this.hd += this.r * dt; vs += k * dt; vl += a * dt - Math.abs(FF * Math.sin(this.del)) * Math.sign(vl) * dt * .5; const sl = Math.max(Math.abs(this.ar) - .20, (Math.abs(this.af) - .24) * .7) * 2.6; this.sat += (Math.min(1, Math.max(0, sl)) - this.sat) * (1 - Math.exp(-10 * dt));
     this.ay += (-k - this.ay) * (1 - Math.exp(-14 * dt)); this.ax += (a - this.ax) * (1 - Math.exp(-16 * dt)); const wx = f[0] * vl - f[1] * vs, wz = f[1] * vl + f[0] * vs; this.vx = wx; this.vz = wz; f = [Math.sin(this.hd), -Math.cos(this.hd)]; this.v = wx * f[0] + wz * f[1]; this.vs = -wx * f[1] + wz * f[0]; }

@@ -30,4 +30,14 @@ export function dzwieki({ maska, naw, grunt, KOSCIOL, WODA }) {
     if ((dzwT -= dt) < 0) { if (dzwN <= 0) { dzwN = o.dzien ? 16 : 3 + Math.floor(los() * 6); dzwC = o.dzien ? 1.35 : 2.6; } dzwN--; graj('dzwon', KOSCIOL, 1.1, o.dzien ? [.84, 1][dzwN % 2] : .84, 1, o.dzien ? 0 : 1); dzwT = dzwN > 0 ? dzwC * (.97 + los() * .06) : 200 + los() * 120; }
     if (!o.dzien && (zabT -= dt) < 0) { zabT = 2 + los() * 7; if (S.woda && gra) { const k = los() * 6.283, r = 9 + los() * 26; if (maska(P.x + Math.cos(k) * r, P.z + Math.sin(k) * r) === 2) graj('zaba', [P.x + Math.cos(k) * r, WODA, P.z + Math.sin(k) * r], .7, .9 + los() * .2); } }
     if (o.dzien && (ptT -= dt) < 0) { ptT = 1.5 + los() * 5; if (gra && o.wys < 12) { const k = los() * 6.283, r = 6 + los() * 18; graj('wrobel', [P.x + Math.cos(k) * r, P.y + 2, P.z + Math.sin(k) * r], .55, .92 + los() * .18); } } }
-  return { start, krok, graj, get jest() { return !!ac && !!PE.mot0 && !!PE.deszcz; }, S, PE, dzwon: () => dzwT = 0, cisza: on => wy && wy.gain.setTargetAtTime(on ? 0 : 1, ac.currentTime, .1) }; }
+  // ---------- muzyka: jeden zapętlony utwór na raz, wczytywany dopiero, gdy tryb go potrzebuje ----------
+  const MUZ = {}; let mu = null, cicho = false; try { cicho = localStorage.getItem('serock-muzyka') === 'nie'; } catch {} const wczytajMuz = n => MUZ[n] ||= fetch(`./assets/muz-${n}.json`).then(r => r.json()).then(async j => ({ ...j, d: null, b: await ac.decodeAudioData(Uint8Array.from(atob(j.d), c => c.charCodeAt(0)).buffer) })).catch(e => { delete MUZ[n]; console.warn('muzyka', e); });
+  const muzyka = { wczytaj: wczytajMuz, get gra() { return !!mu; },
+    /** od zera, z pierwszym uderzeniem dokładnie teraz */
+    async graj(n, m = .5) { if (!ac) return; const j = await wczytajMuz(n); if (!j) return; muzyka.stop(.15); const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(), T = ac.currentTime; f.type = 'lowpass'; f.frequency.value = 19000; s.buffer = j.b; s.loop = true; s.loopStart = j.od; s.loopEnd = j.od + j.L; g.gain.value = cicho ? 0 : m; s.connect(f); f.connect(g); g.connect(wy); s.start(T, j.od + j.faza); mu = { s, g, f, m, t0: T, bpm: j.bpm }; },
+    stop(ile = 1.2) { if (!mu) return; const q = mu; mu = null; q.g.gain.setTargetAtTime(0, ac.currentTime, ile / 4); q.s.stop(ac.currentTime + ile * 1.6); },
+    /** przytłumienie jak spod wody: po zderzeniu i na końcu biegu */
+    filtr(hz, ta = .1) { mu?.f.frequency.setTargetAtTime(hz, ac.currentTime, ta); }, glos(m, ta = .15) { if (mu) { mu.k = m; mu.g.gain.setTargetAtTime(cicho ? 0 : mu.m * m, ac.currentTime, ta); } }, wycisz(on) { cicho = on; muzyka.glos(mu?.k ?? 1); },
+    /** numer uderzenia z ułamkiem; światła mogą pulsować w rytm */
+    get takt() { return mu ? (ac.currentTime - mu.t0) * mu.bpm / 60 : -1; } };
+  return { start, krok, graj, muzyka, get jest() { return !!ac && !!PE.mot0 && !!PE.deszcz; }, S, PE, dzwon: () => dzwT = 0, cisza: on => wy && wy.gain.setTargetAtTime(on ? 0 : 1, ac.currentTime, .1) }; }

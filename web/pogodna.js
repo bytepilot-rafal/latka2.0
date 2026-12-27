@@ -1,5 +1,6 @@
 // Sektor Pogodna: 11 Listopada na zachód od rynku, Pułtuska i osiedle z domem dziadków. Wczytuje się dopiero po uruchomieniu miasta,
 // ma własną lightmapę, sondy odbić i teren, a z daleka znika w całości. Dane: tools/pogodna.py.
+import { przeciecie } from './trasa.js';
 import { barierki } from './barierki.js'; import { panele, NOWE, niskie } from './panele.js';
 import { spalany } from './ogien.js';
 import { wnetrze } from './wnetrze.js';
@@ -152,6 +153,7 @@ export function pogodna({ szybaMiasta, LUD, glebie, drzD, pc, dev, app, set, mat
     for (const p of I.parts) { Z.postep = .3 + .6 * ++nrP / I.parts.length;
       const dziel = p.mat === 'plot' || p.mat === 'mata', wB = dziel && I.brama2 && p.mat === 'plot', n = p.quads * 4, od = await nast; { const j = I.parts[nrP]; nast = j ? daj(j) : null; nast?.catch(() => {}); } let [pos, u0, u1, ar, nr, col] = od.d;
       if (p.o) { wn.dodaj(p.o, p.mat, [pos, u0, u1, ar, nr, col], n); continue; }
+      if (['krzew', 'gmetal', 'ggrass'].includes(p.mat)) for (let i = 0; i < n; i += 4) { const a = i * 3; if (!przeciecie((pos[a] + pos[a + 6]) / 2, (pos[a + 2] + pos[a + 8]) / 2)) continue; for (let k = 1; k < 4; k++) for (let j = 0; j < 3; j++) pos[a + k * 3 + j] = pos[a + j]; ar[a + 2] = -99; }
       if (NOWE.includes(N_)) niskie(p.mat, pos, nr, ar, n);
       if (p.mat === 'glass' && !raz) szybaMiasta?.(pos, nr, u1, n, teren_);
       const nq = p.mat === 'plot' && I.brama2 ? wytnijBrame([pos, u0, u1, ar, nr, col], n, I.brama2) : n;
