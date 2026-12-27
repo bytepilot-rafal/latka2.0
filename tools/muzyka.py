@@ -6,7 +6,9 @@ R=44100; WY=sys.argv[1]; J={}
 def wcz(f): return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f,'-ac','2','-ar',str(R),'-f','f32le','-'],capture_output=True).stdout,np.float32).reshape(-1,2).astype(float)
 def ons(x,H=256):
     m=x.mean(1);n=len(m)//H-5;w=np.hanning(1024);X=np.log1p(30*np.abs(np.array([np.fft.rfft(m[i*H:i*H+1024]*w)[:200] for i in range(n)])));d=np.maximum(0,np.diff(X,axis=0));return d[:,:6].sum(1)*2+d.sum(1)*.3,R/H
-for k,f,b0 in (('disco',sys.argv[2],120),('cyber',sys.argv[3],120),('swing',sys.argv[4],139.5)):
+# inne utwory: nazwa=plik=przybliżone tempo
+LI=[(a.split('=')[0],a.split('=')[1],float(a.split('=')[2])) for a in sys.argv[2:]] if '=' in sys.argv[2] else (('disco',sys.argv[2],120),('cyber',sys.argv[3],120),('swing',sys.argv[4],139.5))
+for k,f,b0 in LI:
     x=wcz(f); o,fr=ons(x); t=np.arange(len(o))/fr
     B=np.arange(b0-1.5,b0+1.5,.01); z=np.array([abs((o*np.exp(-2j*np.pi*t*b/60)).sum()) for b in B]); bpm=B[z.argmax()]; bpm=round(bpm) if abs(bpm-round(bpm))<.2 else bpm
     ph=-np.angle((o*np.exp(-2j*np.pi*t*bpm/60)).sum())/(2*np.pi)*60/bpm%(60/bpm)
