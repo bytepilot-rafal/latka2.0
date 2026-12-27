@@ -76,7 +76,7 @@ const DYN_ = glow => VS.replace('uniform mat4 matrix_model;', 'attribute float a
 export const VSD = DYN_(false), VSDG = DYN_(true);
 // pływająca kładka i oba trapy: to samo wzór co w ruchome.js
 export const VSM = VS.replace('uniform mat4 matrix_model;', 'uniform vec4 uMostA; uniform vec4 uMostB; uniform vec4 uMostC; float plyw(vec2 q){ float d = (q.y-uMostB.x)/2.4; return uMostA.x+uMostA.y*(q.y-209.)+uMostA.z*(q.x-306.5)-uMostA.w*exp(-d*d); }\nuniform mat4 matrix_model;').replace('vP = p.xyz; vN = aNormal;', 'vec2 q = vec2(p.x,-p.z); bool tr = q.x<304.97&&q.y>211.4&&q.y<214.9&&p.y<.46; /* tratwa z pływaków: osobna, z własnym ruchem */ float t = clamp((224.-q.y)/6.,0.,1.), u = clamp((q.y-194.)/6.,0.,1.); if (tr){ vec2 d = q-vec2(303.3,213.15); p.y += uMostC.x+uMostC.y*d.x+uMostC.z*d.y-.13; p.x += -.95-.10*d.y+uMostC.w; p.z -= .10*d.x; } else p.y += q.y>218. ? plyw(vec2(q.x,218.))*t-uMostB.y*sin(3.14159*t) : q.y<200. ? plyw(vec2(q.x,200.))*u-uMostB.z*sin(3.14159*u) : plyw(q); vP = p.xyz; vN = normalize(aNormal+(tr?vec3(-uMostC.y*aNormal.y,0.,uMostC.z*aNormal.y):vec3(-uMostA.z*aNormal.y,0.,uMostA.y*aNormal.y)));');
-const VARY = `varying vec3 vP; varying vec3 vN; varying vec2 vUv; varying vec2 vLm; varying vec4 vC; varying vec3 vR;\n`;
+export const VARY = `varying vec3 vP; varying vec3 vN; varying vec2 vUv; varying vec2 vLm; varying vec4 vC; varying vec3 vR;\n`;
 const SURF = /* glsl */`
 uniform sampler2D uTex; uniform sampler2D uNrm; uniform sampler2D uLm; uniform float uLmR; uniform float uBump;
 uniform vec4 uLat[8]; // zepsute latarnie: x, z, jasność, promień plamy światła

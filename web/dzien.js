@@ -2,7 +2,7 @@
 // Światło: słońce z cieniami liczonymi na żywo (cztery mapy), niebo i odbicia od ścian wypalone (tools/dzien_wypal.py), panorama nieba z tools/niebo.py.
 import * as pc from 'playcanvas';
 import { COMMON } from './shaders.js';
-import { CHM_GL } from './chmury.js';
+import { CHM_GL } from './chmury.js'; import { DZIEN_CENTRUM, DZIEN_WIEZE } from './centrum.js';
 import { DZIEN_DRZ } from './drzewa.js'; import { DZIEN_LUD } from './ludzie.js';
 import { DZIEN_LAKA, DZIEN_ZIEMIA } from './laka.js';
 export const SLO = [.5529, .6233, .5529];      // kierunek do słońca: południowy wschód, 38 stopni nad horyzontem
@@ -79,6 +79,7 @@ void main(void){ vec3 d`],[/vec3 c = mix\(vec3\(\.011[\s\S]*?outC\(c\);/, 'vec3 
 const uObj = s => { const i = s.indexOf('void main(void){ gS = uGS;'); return s.slice(0, i) + s.slice(i).replace(/\buE\b/g, 'dE').replace(/\buK\b/g, 'dK').replace(/\buD\b/g, 'SLO').replace(/\buSw\b/g, 'dSw').replace('dSw = dSw', 'dSw = uSw').replace('NOCE', 'uE').replace('NOCK', 'uK'); };
 const UKRYTE = new Set(['snop', 'rain', 'splash']);
 const WLASNE = {
+  centrum: [DZIEN_CENTRUM], centrumW: DZIEN_WIEZE,
   trawa: [[/vec3 c = alb\*\(max\(vC\.rgb,vec3\(0\.\)\)\*1\.5\+vec3\(\.075,\.08,\.105\)\*\.8\)/, 'vec3 c = (alb*2.6+vec3(.02,.03,.004))*(envDiff(vP,vec3(0.,1.,0.))*.62+SLK*slonce(vP,vec3(0.))*(.42+.55*gx*pow(max(dot(-v,SLO),0.),3.))+max(vC.rgb,vec3(0.))*.55*uNoc.x)']],
   p_xlisc: [['envDiff(vP,normalize(n+vec3(0.,.8,0.)))*.62', 'envDiff(vP,vec3(0.,1.,0.))*.85'], ['(.70+.45*n.y)', '(.92+.20*n.y)']],
   p_rlisc: [['envDiff(vP,normalize(n+vec3(0.,.8,0.)))*.62', 'envDiff(vP,vec3(0.,1.,0.))*.85'], ['(.70+.45*n.y)', '(.92+.20*n.y)']],      // przewrócona choinka ma igły odwrócone od okna

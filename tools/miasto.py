@@ -12,15 +12,19 @@ STYL = dict(blok=.1, biuro=.3, szklo=.5, klatka=.7, balkon=.9, kamien=1.1)      
 NEON = [(.05, .7, 1), (1, .06, .35), (.5, .1, 1), (1, .32, .05), (.1, .95, .5)]
 BETON = [(.20, .19, .21), (.16, .17, .21), (.22, .17, .15), (.14, .17, .18)]
 
-def miasto(q, SIGNS):
-    R = random.Random(77); U = R.uniform
+def miasto(q, SIGNS, pelne=None):
+    """pelne: funkcja ustawiająca budynki dla tools/centrum.py; wtedy powstają wszystkie ściany i dachy, bo między wieżowcami się lata"""
+    R = random.Random(77 if pelne is None else 4); U = R.uniform
     # ---------- klocki ----------
     def sciana(a, b, z0, z1, n, col, k):
         w, h = math.dist(a, b), z1 - z0
         q('tower', [(*a, z0), (*b, z0), (*b, z1), (*a, z1)], n, tuple(col) + (RODZ[k],), [(0, 0), (w, 0), (w, h), (0, h)], (w, h), 0)
     def bryla(x0, x1, y0, y1, z0, z1, col, k='gola', spod=False):
         sciana((x0, y0), (x1, y0), z0, z1, (0, -1, 0), col, k)
-        if x0 > 0: sciana((x0, y0), (x0, y1), z0, z1, (-1, 0, 0), col, k)
+        if pelne:
+            sciana((x0, y0), (x0, y1), z0, z1, (-1, 0, 0), col, k); sciana((x1, y0), (x1, y1), z0, z1, (1, 0, 0), col, k); sciana((x0, y1), (x1, y1), z0, z1, (0, 1, 0), col, k)
+            if (x1 - x0) * (y1 - y0) > .25: q('tower', [(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)], (0, 0, 1), (tuple(col) + (RODZ[k],)) if k in ('neon', 'lampa') else (.13, .13, .14, 0), size=(1, 1), uv=[(0, 0)] * 4, dens=0)
+        elif x0 > 0: sciana((x0, y0), (x0, y1), z0, z1, (-1, 0, 0), col, k)
         elif x1 < 0: sciana((x1, y0), (x1, y1), z0, z1, (1, 0, 0), col, k)
         if spod: q('tower', [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0)], (0, 0, -1), tuple(col[:3] if k == 'gola' else (.1, .1, .11)) + (0,), size=(1, 1), dens=0)
     def fasada(styl, gesto): return (R.random(), STYL[styl], gesto)
@@ -36,7 +40,7 @@ def miasto(q, SIGNS):
         p = [(x + r * math.cos(a), y + r * math.sin(a)) for a in [math.pi * k / 4 for k in range(9)]]
         for a, b in zip(p, p[1:]):
             m = ((a[0] + b[0]) / 2 - x, (a[1] + b[1]) / 2 - y, 0)
-            if m[1] > .3 * r: continue
+            if m[1] > .3 * r and not pelne: continue
             sciana(a, b, z + 1.3, z + 1.3 + h, m, c, 'gola'); q('tower', [(*a, z + 1.3 + h), (*b, z + 1.3 + h), (x, y, z + 2.1 + h), (x, y, z + 2.1 + h)], (m[0], m[1], 1), c + (0,), size=(1, 1), dens=0)
     def szyld(x, y, z, w, i):
         """neon na dachu, na stelażu, przodem do jadących"""
@@ -155,8 +159,10 @@ def miasto(q, SIGNS):
             if max(w, w2) < .05: continue
             if w < .05: nx, ny = c[1] - d[1], d[0] - c[0]
             l = math.hypot(nx, ny); nx, ny = nx / l, ny / l; mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2; u0, ob = ob, ob + max(w, w2)
-            if nx * (0 - mx) + ny * (-60 - my) <= -.02 * math.hypot(mx, my): continue
+            if not pelne and nx * (0 - mx) + ny * (-60 - my) <= -.02 * math.hypot(mx, my): continue
             q('tower', [(*a, Z0[i]), (*b, Z0[j]), (*c, Z[j]), (*d, Z[i])], (nx, ny, 0), tuple(col) + (RODZ[k],), [(u0, Z0[i]), (ob, Z0[j]), (ob, Z[j]), (u0, Z[i])] if k == 'fasada' else [(0, 0)] * 4, (W0 or max(w, w2), max(Z[i], Z[j]) - min(Z0)) if k == 'fasada' else (1, 1), 0)
+        if pelne and k == 'fasada' and not isinstance(z1, (list, tuple)):      # dach
+            for i in range(1, n - 1, 2): q('tower', [(*P1[0], z1), (*P1[i], z1), (*P1[i + 1], z1), (*P1[min(i + 2, n - 1)], z1)], (0, 0, 1), (.12, .13, .15, 0), size=(1, 1), uv=[(0, 0)] * 4, dens=0)
     prost = lambda x, y, w, d: [(x - w / 2, y - d / 2), (x + w / 2, y - d / 2), (x + w / 2, y + d / 2), (x - w / 2, y + d / 2)]
     elipsa = lambda x, y, a, b, n=20: [(x + a * math.cos(2 * math.pi * i / n), y + b * math.sin(2 * math.pi * i / n)) for i in range(n)]
     def zaokr(x, y, w, d, r, n=4):
@@ -239,6 +245,7 @@ def miasto(q, SIGNS):
     def oxford(x, y, w, d, h, neon=None):
         """bliźniacze biurowce ze Wschodniej Ściany i ronda Dmowskiego: ciemna siatka okien na cokole"""
         bryla(*srodek(x, y - 2, w * 1.5, d * 1.2), 0, h * .14, fasada('biuro', .6), 'fasada'); b = srodek(x, y, w, d); bryla(*b, 0, h, (.44, STYL['biuro'], U(.4, .55)), 'fasada'); bryla(b[0] - .4, b[1] + .4, b[2] - .4, b[3], h, h + 3, (.12, .12, .13)); maszt(x, y, h + 3, U(8, 14), .2, 2, True)
+    if pelne: return pelne(dict(locals()))
     # ---------- rozmieszczenie ----------
     HI = [k for k in range(16) if SIGNS[k]['asp'] > 1.5]; hs = 0
     def pas(x0, x1, y0, y1, h0, h1, krok, szyldy=.3, omin=()):

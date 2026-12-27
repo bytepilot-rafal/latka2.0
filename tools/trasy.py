@@ -54,6 +54,32 @@ for n, T in TRASY.items():
     H_ = pr(h, p); hd = np.unwrap(np.arctan2(f[:, 0], f[:, 1])); kr = np.gradient(nd.gaussian_filter1d(hd, 2, mode='nearest')) / 2
     print(n, 'długość', round(dl), 'm, najwęziej', sz.sum(1).min(), 'min odstęp', pr(odl, p).min().round(2), 'spadek max', np.abs(np.diff(H_) / 2).max().round(2), 'krzywizna max', np.abs(kr).max().round(2)); z = sz.sum(1) < 3; print('  wąsko:', [tuple(np.round(q).astype(int)) for q in p[z][::4]][:14])
     wyn[n] = dict(nazwa=T['nazwa'], petla=T['petla'], d=round(dl / len(p) if T['petla'] else dl / (len(p) - 1), 5), x=p[:, 0].round(2).tolist(), y=p[:, 1].round(2).tolist(), l=sz[:, 0].round(2).tolist(), r=sz[:, 1].round(2).tolist())
+# ---- Trzy żywioły: jeden przejazd złożony z ulic, wody i lotu; m: 0 ląd, 1 woda, 2 powietrze, h: wysokość lotu nad wodą ----
+def gladka(P, krok=2.):
+    P = np.array(P, float); Q = np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]]); o = []
+    for i in range(1, len(Q) - 2):
+        a, b, c, d = Q[i - 1:i + 3]; l = [max(np.linalg.norm(v), 1e-6) ** .5 for v in (b - a, c - b, d - c)]; t0, t1, t2, t3 = 0, l[0], l[0] + l[1], sum(l)
+        for t in np.linspace(t1, t2, 40, endpoint=False): A1 = (t1 - t) / (t1 - t0) * a + (t - t0) / (t1 - t0) * b; A2 = (t2 - t) / (t2 - t1) * b + (t - t1) / (t2 - t1) * c; A3 = (t3 - t) / (t3 - t2) * c + (t - t2) / (t3 - t2) * d; B1 = (t2 - t) / (t2 - t0) * A1 + (t - t0) / (t2 - t0) * A2; B2 = (t3 - t) / (t3 - t1) * A2 + (t - t1) / (t3 - t1) * A3; o.append((t2 - t) / (t2 - t1) * B1 + (t - t1) / (t2 - t1) * B2)
+    o.append(P[-1]); o = np.array(o); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(o[:, :2], axis=0), axis=1))]; n = max(1, round(s[-1] / krok)); return np.stack([np.interp(np.linspace(0, s[-1], n + 1), s, o[:, k]) for k in range(o.shape[1])], 1)
+def zywioly():
+    r = wyn['rynek']; R_ = np.stack([r['x'], r['y'], np.zeros(len(r['x'])), np.zeros(len(r['x'])), r['l'], r['r']], 1); n = len(R_); bl = lambda x, y, a=0, b=n: a + int(np.hypot(R_[a:b, 0] - x, R_[a:b, 1] - y).argmin())
+    kr = lambda i: R_[np.arange(i[0], i[1]) % n]; i0 = 13 - 16; a = bl(248, 219); L1 = kr((i0, a)); l2 = gladka([L1[-1, :2], (258, 224), (268, 238), (276, 252), (283, 261)])[1:]; pl = np.c_[l2, np.zeros((len(l2), 2)), np.full((len(l2), 2), 4.)]
+    w1 = [(283, 261), (300, 268), (335, 262), (372, 236), (392, 196), (376, 152), (346, 118), (338, 76), (356, 34), (372, -10), (388, -62), (410, -112)]
+    A = [(410, -112, 0), (424, -140, 5), (446, -178, 16), (486, -222, 30), (545, -262, 42), (610, -282, 48), (660, -262, 45), (681, -205, 38), (683, -130, 32), (681, -50, 34), (668, 40, 46), (660, 105, 50), (676, 180, 38), (686, 270, 40), (674, 345, 54), (658, 405, 66), (674, 475, 76), (696, 560, 86), (724, 622, 92), (757, 622, 88), (780, 570, 74), (785, 490, 58), (783, 400, 44), (780, 310, 34), (784, 220, 30), (786, 130, 36), (782, 40, 48), (782, -50, 60), (784, -140, 72), (776, -230, 78), (744, -305, 70), (690, -345, 58), (620, -352, 44), (550, -338, 30), (480, -315, 17), (420, -292, 7), (370, -272, 0)]
+    G_ = gladka(A)[1:]; w2 = [(370, -272), (330, -258), (285, -243), (240, -232), (206, -226), (188, -222)]; g2 = gladka(w2)[1:]; b = bl(163, -196); l3 = gladka([(188, -222), (178, -218), (169, -210), tuple(R_[b, :2])])[1:]; L3 = kr((b + 1, n + 13 + 24))
+    k = lambda P, m, sz: np.c_[P[:, 0], P[:, 1], np.full(len(P), m), P[:, 2] if P.shape[1] > 2 else np.zeros(len(P)), np.full((len(P), 2), sz)]
+    T = np.vstack([L1, pl, k(gladka(w1)[1:], 1, 8.), k(G_, 2, 16.), k(g2, 1, 8.), np.c_[l3, np.zeros((len(l3), 2)), np.full((len(l3), 2), 3.5)], L3]); p = T[:, :2]; s = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]; N = round(s[-1] / 2); t = np.linspace(0, s[-1], N + 1); q = lambda k: np.interp(t, s, T[:, k])
+    m = T[np.clip(np.searchsorted(s, t - 1e-6), 0, len(T) - 1), 2].astype(int); x, y, h_ = q(0), q(1), q(3); x, y = (nd.gaussian_filter1d(v, 1.2, mode='nearest') for v in (x, y)); g = Path('/tmp/centrum_g.npy')
+    if g.exists():      # odstęp od budynków na wysokości lotu
+        C = np.load(g); w = m == 2; zl = 99.
+        for X, Y, Z in zip(x[w], y[w], h_[w]):
+            j, i = np.mgrid[-10:11, -10:11]; J, I = np.clip(int((Y + 280) / 2) + j, 0, 439), np.clip(int((X - 600) / 2) + i, 0, 169); ok = (C[J, I] > Z - 6) & (X > 600); d = np.hypot(i, j)[ok].min() * 2 if ok.any() else 99
+            if d < 13: print('  blisko', round(X), round(Y), round(Z), d)
+            zl = min(zl, d)
+        print('  lot: najmniejszy odstęp', zl)
+    print('zywioly', round(s[-1]), 'm, granice', [(int(i) * 2 + 2, int(m[i]), int(m[i + 1])) for i in np.nonzero(np.diff(m))[0]])
+    wyn['zywioly'] = dict(nazwa='Trzy żywioły', petla=False, d=round(s[-1] / N, 5), start=32, meta=round(s[-1] - 48 - 0), x=x.round(2).tolist(), y=y.round(2).tolist(), l=q(4).round(2).tolist(), r=q(5).round(2).tolist(), h=h_.round(2).tolist(), m=m.tolist())
+zywioly()
 json.dump(wyn, open(A / 'trasy.json', 'w'), separators=(',', ':'))
 if len(sys.argv) > 2:
     from PIL import Image, ImageDraw

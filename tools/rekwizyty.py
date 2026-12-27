@@ -63,14 +63,44 @@ for a_, b_ in zip(LP, LP[1:]):
     for o in WSZ[n0:]: o.data.transform(m)
 for y, k_, c in ((-.178, .95, CY), (.178, .95, CY), (-.178, 1.02, MA), (.178, 1.02, MA)): [path(N_, 'glow', c, [(p[0] * k_, y, max(.12, p[1] * k_)), (q[0] * k_, y, max(.12, q[1] * k_))], .022, 2) for p, q in zip(LP, LP[1:])]
 [cube(N_, 'rubber', BLK, (s * 3.9, 0, .05), (.62, .95, .10), .02) for s in (-1, 1)]
+# ---- pierścień do przelotu: dwanaście odcinków kratownicy, neon w środku i na zewnątrz, silniczki trzymające go w powietrzu ----
+N_ = 'pier'; RP = 8.0; nP = 16
+for i in range(nP):
+    a = 2 * math.pi * (i + .5) / nP; L_ = 2 * RP * math.tan(math.pi / nP); m = T_((RP * math.cos(a), 0, RP * math.sin(a))) @ Matrix.Rotation(-a, 4, 'Y'); n0 = len(WSZ); cube(N_, 'chrome', CZ_ if i % 2 else (.10, .105, .12), (0, 0, 0), (.46, .74, L_ * .985), .06); cube(N_, 'chrome', GUN, (.25, 0, 0), (.10, .50, L_ * .60), .03)
+    if i % 4 == 2: cube(N_, 'chrome', GUN, (.62, 0, 0), (.70, .30, .22), .05); cyl(N_, 'chrome', CZ_, (.96, -.42, 0), (.96, .42, 0), .20, .03, 20); cyl(N_, 'glow', CY, (.96, -.425, 0), (.96, -.43, 0), .15, 0, 20)
+    for o in WSZ[n0:]: o.data.transform(m)
+def obrecz(node, col, r, gr, p, n=64, stoi=False): bm(node, 'glow', col, lambda: O.primitive_torus_add(major_segments=n, minor_segments=6, major_radius=r, minor_radius=gr, location=p, rotation=(math.pi / 2 if stoi else 0, 0, 0)))
+for y in (-.38, .38): obrecz(N_, CY, RP - .10, .055, (0, y, 0), stoi=True)
+obrecz(N_, MA, RP - .245, .045, (0, 0, 0), stoi=True)
+# ---- boja: pływak w pasy, maszt i świecące pierścienie ----
+N_ = 'boja'
+for k in range(4): cyl(N_, 'paint' if k % 2 else 'rubber', LAK if k % 2 else BLK, (0, 0, -.30 + k * .20), (0, 0, -.10 + k * .20), .62 - .05 * abs(k - 1), .05, 28)
+cyl(N_, 'chrome', CZ_, (0, 0, .5), (0, 0, .62), .34, .03, 24); cyl(N_, 'chrome', ALU, (0, 0, .6), (0, 0, 3.0), .07, .01, 14); [cyl(N_, 'chrome', ALU, (.30 * math.cos(a), .30 * math.sin(a), .6), (0, 0, 1.5), .025, 0, 8) for a in (0, 2.094, 4.189)]
+for z, r_ in ((.95, .30), (1.55, .26), (2.15, .22), (2.75, .18)): obrecz(N_, CY, r_, .035, (0, 0, z), 24); cyl(N_, 'chrome', GUN, (0, 0, z - .03), (0, 0, z + .03), r_ * .9, .01, 16)
+bm(N_, 'glow', (1, .95, .85), lambda: O.primitive_uv_sphere_add(segments=20, ring_count=12, radius=.15, location=(0, 0, 3.12)))
+# ---- bramy przemiany na wodzie: dwa pływaki i wysoki łuk; w pierwszej zaczyna się lot, druga kończy go na wodzie ----
+for N_, na_, k1, k2 in (('wyb', 'LOT', CY, HOT), ('plusk', 'WODA', CY, CY)):
+    SB = 9.0; [(cyl(N_, 'rubber', BLK, (s * SB, -2.4, .05), (s * SB, 2.4, .05), .55, .12, 24), cyl(N_, 'paint', LAK, (s * SB, -.9, .05), (s * SB, .9, .05), .575, .02, 24), krat(N_, (s * SB, 0, .5), (s * SB, 0, 7.2), .60, 11), [path(N_, 'glow', k1 if s < 0 else k2, [(s * (SB - .34), y * .34, .7), (s * (SB - .34), y * .34, 7.0)], .035, 3) for y in (-1, 1)]) for s in (-1, 1)]
+    krat(N_, (-SB, 0, 7.3), (SB, 0, 7.3), .60, 28); cube(N_, 'chrome', CZ_, (0, 0, 7.6), (7.4, .72, 2.1), .05); [cube(N_, 'chrome', (.012, .012, .016), (0, s * .362, 7.6), (7.2, .012, 1.9), .004) for s in (-1, 1)]
+    for s in (-1, 1):
+        m = T_((0, s * .376, 7.62)) @ (Matrix.Rotation(math.pi, 4, 'Z') if s > 0 else Matrix.Identity(4)) @ Rx(math.pi / 2); tekst(N_, 'glow', na_, m, 1.9, k2)
+        for k in (-1, 1):
+            for j in range(3): plyta(N_, 'glow', (k1, k2)[j % 2], [(-.40, -.22), (0, .22), (.40, -.22), (.40, .04), (0, .48), (-.40, .04)] if na_ == 'LOT' else [(-.40, .22), (0, -.22), (.40, .22), (.40, -.04), (0, -.48), (-.40, -.04)], .006, m @ T_((k * 2.75, -.60 + j * .52, 0)), 0)
+# ---- stopień świetlnej rampy: strzałka z energii, po której wznosi się pojazd ----
+N_ = 'stop'; plyta(N_, 'glow', CY, [(-3.0, -.9), (0, .55), (3.0, -.9), (3.0, -.35), (0, 1.10), (-3.0, -.35)], .02, T_((0, 0, 0)), 0); [cube(N_, 'chrome', GUN, (s * 3.05, -.65, 0), (.16, .70, .10), .03) for s in (-1, 1)]
+# ---- skrzydła rywali: wysuwają się nad wodą, gdy zaczyna się lot ----
+N_ = 'sklot'
+for s in (-1, 1):
+    plyta(N_, 'paint', LAK, [(s * .22, .55), (s * 1.75, -.62), (s * 1.75, -.95), (s * .22, -.75)][::s], .05, T_((0, 0, .02)) @ Matrix.Rotation(-s * .10, 4, 'Y'), .008); path(N_, 'glow', CY, [(s * .24, .60, .03), (s * 1.79, -.60, .21), (s * 1.79, -.97, .21)], .028, 5)
+    plyta(N_, 'chrome', GUN, [(-.62, 0), (-.95, 0), (-1.02, .46), (-.86, .46)], .03, T_((s * 1.74, 0, .20)) @ Matrix(((0, 0, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1))), .006); cyl(N_, 'chrome', CZ_, (s * .62, .30, -.10), (s * .62, -.78, -.10), .125, .02, 24); cyl(N_, 'glow', HOT, (s * .62, -.782, -.10), (s * .62, -.79, -.10), .095, 0, 20)
 # ---- piłka tenisowa ----
 bm('pilka', 'cloth', (.52, .72, .06), lambda: O.primitive_uv_sphere_add(segments=36, ring_count=20, radius=.20)); T = np.linspace(0, 2 * math.pi, 49); path('pilka', 'cloth', (.8, .8, .74), [tuple(.2005 * np.array(v) / np.linalg.norm(v)) for v in ((math.cos(t) * 1.0 + .30 * math.cos(3 * t), math.sin(t) - .30 * math.sin(3 * t), 1.05 * math.sin(2 * t)) for t in T)], .008, 3)
-for n in ('brama', 'tabl', 'bar', 'pad', 'skrz', 'kosc', 'pilka', 'luk'): PIV[n] = (0, 0, 0)
+for n in ('brama', 'tabl', 'bar', 'pad', 'skrz', 'kosc', 'pilka', 'luk', 'pier', 'boja', 'wyb', 'plusk', 'stop', 'sklot'): PIV[n] = (0, 0, 0)
 # przedmioty rozstawione osobno na czas wypalania
-K_ = dict(tabl=(9, 0, 0), bar=(12, 0, 0), pad=(16, 0, 0), skrz=(20, 0, 1), kosc=(22, 0, 1), pilka=(24, 0, .2), luk=(32, 0, 0))
+K_ = dict(tabl=(9, 0, 0), bar=(12, 0, 0), pad=(16, 0, 0), skrz=(20, 0, 1), kosc=(22, 0, 1), pilka=(24, 0, .2), luk=(32, 0, 0), pier=(0, 24, 9.6), boja=(17, 22, .1), wyb=(-26, 10, .3), plusk=(-26, 26, .3), stop=(30, 16, .3), sklot=(38, 6, 1.2))
 for o in WSZ:
     if o['node'] in K_: o.data.transform(T_(K_[o['node']]))
 for n, p in K_.items(): PIV[n] = p
 i0 = _z.index("PIV = dict(body", _b); i1 = _z.index('\n', i0); _e = (_z[_b:i0] + _z[i1:]).replace('rider-mesh.json', 'rekwizyty-mesh.json').replace('rider.json', 'rekwizyty.json').replace("f'rider{i}.png'", "f'rekw{i}.png'").replace('primitive_plane_add(size=8, location=(0, 0, -.005))', 'primitive_plane_add(size=90, location=(0, 0, -.005))')
-_s = (Path(__file__).parent / 'skuter.py').read_text(); exec(_s[_s.index('def kadry('):_s.index('\n', _s.index('def kadry('))]); _e = kadry(_e, [((-3, -13, 1.8), 3.2, 30), ((11, -7, 2.5), (12, 0, .6), 35), ((17, -5, 2.6), (17.5, 0, .4), 35), ((30, -13, 2.2), (32, 0, 2.2), 45)]).replace('(.12, .14, .2, 1)', '(.05, .06, .09, 1)').replace('samples = 12', 'samples = 8')
+_s = (Path(__file__).parent / 'skuter.py').read_text(); exec(_s[_s.index('def kadry('):_s.index('\n', _s.index('def kadry('))]); _e = kadry(_e, [((-3, -13, 1.8), 3.2, 30), ((11, -7, 2.5), (12, 0, .6), 35), ((17, -5, 2.6), (17.5, 0, .4), 35), ((30, -13, 2.2), (32, 0, 2.2), 45), ((8, 4, 7), (0, 24, 8), 38), ((14, 14, 2.2), (17, 22, 1.4), 30), ((-22, -14, 5), (-26, 10, 4), 38), ((41, 1.2, 3), (38, 6, 1.1), 34)]).replace('(.12, .14, .2, 1)', '(.05, .06, .09, 1)').replace('samples = 12', 'samples = 8')
 exec(_e)
