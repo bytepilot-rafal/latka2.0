@@ -33,6 +33,7 @@ Potrzebny Python 3.13 z pakietami `bpy==5.3.1 pillow scipy scikit-image pyoidn t
 | Kodowanie światła | `python tools/finish_bake.py ROBOCZY web/assets` |
 | Motor i Łatka | `python tools/rider.py FONTY web/assets ROBOCZY` |
 | Pływający na e-foilu | `python tools/foil.py FONTY web/assets ROBOCZY` |
+| Wujek Artur na skuterze wodnym (korzysta z `tools/foil.py`; w grze `web/artur.js`) | `python tools/artur.py FONTY web/assets ROBOCZY` |
 | Liście | `python tools/liscie.py web/assets` |
 | Łatka na czterech łapach | `python tools/latka4.py FONTY web/assets ROBOCZY` |
 | Kotka Mila | `python tools/mila.py FONTY web/assets ROBOCZY` |
@@ -86,7 +87,7 @@ Potrzebny Python 3.13 z pakietami `bpy==5.3.1 pillow scipy scikit-image pyoidn t
 | `web/nos.js`, `web/zapach.js`, `tools/nos.py`, `tools/nos_dzwiek.py` | Nocny Nos: Łatka na łapach szuka zgub po zapachu; `nos.js` układa sprawy (właściciel, trop, fałszywe tropy, kryjówki, Mila), `zapach.js` rysuje wstęgi, odciski i falę węchu, `nos.py` modeluje zguby, `nos_dzwiek.py` dokłada nagrania |
 | `web/pierscienie.js`, `tools/pierscienie.py`, `tools/pierscienie_dzwiek.py` | Pierścienie nad Narwią: slalom odrzutowcem w trzech trasach; bramki, most wantowy (stoi tylko w tym trybie), punktacja i pomoc w celowaniu; lot liczy `web/lot.js` (`naPas`, `wolny`), muzyka `muz-lot.json` powstaje z `tools/muzyka.py lot=plik=130` |
 | `web/bieg_fx.js` | Efekty Serock Run: holograficzne bramy z korektorem w rytm muzyki, aury bonusów wokół Łatki i konfetti |
-| `web/splyw.js`, `web/fale.js`, `tools/splyw.py`, `tools/splyw_dzwiek.py` | Spływ Narwią: ponton z prądem od mariny do molo w dwóch wariantach. `fale.js` trzyma jeden wzór fal dla shadera i fizyki (poza trybem amplituda wynosi zero); w `splyw.js` są trasa, bramki, skały, tama ze skocznią, dwa duże wiry, ławica ryb, sum olbrzym, kaczuszki, w tle z rzadka Rafał na e-foilu i punktacja. Muzyka `muz-rzeka.json` („Canyon Rapids”, CC0) powstaje z `tools/muzyka.py` |
+| `web/splyw.js`, `web/fale.js`, `tools/splyw.py`, `tools/splyw_dzwiek.py` | Spływ Narwią: ponton z prądem od mariny do molo w dwóch wariantach. `fale.js` trzyma jeden wzór fal dla shadera i fizyki (poza trybem amplituda wynosi zero); w `splyw.js` są trasa, bramki, skały, tama ze skocznią, dwa duże wiry, ławica ryb, sum olbrzym, kaczuszki, w tle z rzadka Rafał na e-foilu i wujek Artur na skuterze wodnym oraz punktacja. Muzyka `muz-rzeka.json` („Canyon Rapids”, CC0) powstaje z `tools/muzyka.py` |
 | `web/duchy.js`, `web/duch.js`, `tools/duchy.py`, `tools/duchy_dzwiek.py` | Duchy z Narwi (tylko w nocy): pięć fal na plaży, Łatka broni siedmiu lampionów szczekaniem, na końcu Retman na widmowej tratwie. `duch.js` rysuje przezroczyste postacie (najpierw sama głębia, potem barwa), fale szczeku i opar. Muzyka `muz-duchy.json` („Haunted Graveyard”) i `muz-retman.json` („Spooky Tune”), CC0, z `tools/muzyka.py` |
 | `web/narew.js` | Życie na Narwi w jeździe swobodnej: łabędzie (spłoszone odlatują), kaczki z małymi, grążele i boje szlaku; modele `narew.json` zapisuje `tools/splyw.py` |
 | `web/szklo.js` | Szklane wieżowce za Narwią: odbicia miasta z dwóch sześcianów, pokoje z głębią za szybami, neony i ekrany LED |
