@@ -77,3 +77,9 @@ Muzyka i dźwięki w Spływie Narwią (OpenGameArt.org, licencja CC0):
 „Canyon Rapids"
 „Sea and river wave sounds" (nagranie Wisły)
 „40 CC0 water splash SFX"
+
+Muzyka i dźwięki w Duchach z Narwi (OpenGameArt.org, licencja CC0):
+„Haunted Graveyard", https://opengameart.org/content/haunted-graveyard
+„Spooky Tune", https://opengameart.org/content/spooky-tune
+„80 CC0 creature SFX" (wycie), https://opengameart.org/content/80-cc0-creature-sfx
+głosy duchów: zbiory CC0 m1chiboi oraz „snd_ghost" z OpenGameArt.org

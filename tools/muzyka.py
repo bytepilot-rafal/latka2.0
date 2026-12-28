@@ -19,7 +19,7 @@ for k,f,b0 in LI:
     P=int(.5*R); y=np.concatenate([x[L-P:L],x[:L],x[:P]]); q=int(.012*R); u=np.linspace(0,1,q)[:,None]; og=x[L:L+q]
     if len(og)==q: y[P:P+q]=x[:q]*u+og*(1-u); y[P+L:P+L+q]=y[P:P+q]
     f8=lambda i: np.log1p(20*np.abs(np.fft.rfft(y[i:i+8192].mean(1)*np.hanning(8192))[:300])); r_=lambda i: np.sqrt((y[i:i+4000]**2).mean()); print('  glosnosc wokol szwu',[round(float(r_(P+j*4000)),3) for j in range(-5,5)])
-    y*=.20/np.sqrt((y**2).mean()); y=np.tanh(y*1.05)/1.05; open('/tmp/t.raw','wb').write(y.astype('<f4').tobytes())
-    mp=subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(R),'-ac','2','-i','/tmp/t.raw','-c:a','libmp3lame','-b:a','96k','-f','mp3','-'],capture_output=True).stdout
+    y*=.20/np.sqrt((y**2).mean()); y=np.tanh(y*1.05)/1.05; open(f'/tmp/t_{k}.raw','wb').write(y.astype('<f4').tobytes())
+    mp=subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(R),'-ac','2','-i',f'/tmp/t_{k}.raw','-c:a','libmp3lame','-b:a','96k','-f','mp3','-'],capture_output=True).stdout
     dec=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i','-','-ac','2','-ar',str(R),'-f','f32le','-'],input=mp,capture_output=True).stdout,np.float32)
     J={'bpm':round(float(bpm),2),'od':.25,'L':round(L/R,5),'faza':round(.5-.25+ph,3),'d':base64.b64encode(mp).decode()}; json.dump(J,open(f'{WY}/muz-{k}.json','w')); print(k,'bpm',bpm,'faza',round(ph,3),'uderzen',n,'dl oryg',len(x)/R,'dl',L/R,'KB',len(mp)//1024,len(dec)/2/R)
