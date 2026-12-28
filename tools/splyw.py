@@ -17,7 +17,7 @@ def rura(col, pts, r, mat='rubber', n=6, zamk=False, seg=14):
         for k in range(seg): F.append((i * seg + k, i * seg + (k + 1) % seg, ((i + 1) % m) * seg + (k + 1) % seg, ((i + 1) % m) * seg + k))
     if not zamk: F += [tuple(range(seg))[::-1], tuple((m - 1) * seg + k for k in range(seg))]
     me = bpy.data.meshes.new('r'); me.from_pydata(V, [], F); return obj(N_, mat, me, col(np.array(V)) if callable(col) else col)
-def lis(col, V, F, mat='cloth'): me = bpy.data.meshes.new('l'); me.from_pydata([tuple(v) for v in V], [], F); return obj(N_, mat, me, col)
+def lis(col, V, F, mat='cloth'): me = bpy.data.meshes.new('l'); me.from_pydata([tuple(v) for v in V], [], F); return obj(N_, mat, me, col(np.array(V, float)) if callable(col) else col)
 # ================= ponton: obła burta w kształcie U z podniesionym dziobem, dmuchana podłoga, ławka, uchwyty, silnik elektryczny =================
 nowy('ponton', 3); BU, RB = 1.02, .275
 zd = lambda y: .235 + .30 * max(0, (y - .55) / 1.2) ** 2      # dziób zadarty jak w prawdziwym pontonie górskim
@@ -59,27 +59,38 @@ def przekroj(z):
 Kam.C = np.array([przekroj(z) for z in Kam.Z])
 for _ in range(3): Kam.C = (Kam.C + np.roll(Kam.C, 1, 1) + np.roll(Kam.C, -1, 1)) / 3; Kam.C[1:-1] = (Kam.C[1:-1] + Kam.C[:-2] + Kam.C[2:]) / 3
 J = (0, .575, -.065)
-def pas_kam(i0, i1, od, col, gr=.026, mat='cloth', pik=0., wyc=None):
-    V, F = [], []; na = len(Kam.A); zz = list(range(i0, i1 + 1)); m = len(zz)
-    for w in (0, 1):
-        for i in zz:
-            e = min(i - i0, i1 - i); g = od + (gr * min(1, .35 + e * .42) if w else 0)
-            for j, a in enumerate(Kam.A): r = Kam.C[i, j] + g + (pik * (abs(math.sin((i - i0) / 4 * math.pi)) ** .5 - .5) if w and e else 0); x, y, z = r * math.sin(a), .575 + r * math.cos(a), Kam.Z[i]; V.append((x - J[0], -(z - J[2]), y - J[1]))
-    for w in (0, 1):
-        for i in range(m - 1):
-            for j in range(na):
-                a = w * m * na + i * na + j; b = w * m * na + i * na + (j + 1) % na; f = (a, b, b + na, a + na)
-                if wyc and wyc(V[a], V[b + na]): continue
-                F.append(f if w == 0 else f[::-1])
-    for i in (0, m - 1):
-        for j in range(na): a, b = i * na + j, i * na + (j + 1) % na; f = (a, b, b + m * na, a + m * na); F.append(f[::-1] if i == 0 else f)
-    return lis(col, V, F, mat)
-pas_kam(1, 25, .010, POMK, .030, pik=.012)
-for i in (6, 19): pas_kam(i, i + 2, .040, GUM2, .006)
-pas_kam(12, 13, .040, (.80, .82, .85), .004, 'chrome')
-_g = lambda i: .575 + Kam.C[i, 0] - J[1]; path(N_, 'cloth', GUM2, [(0, -(Kam.Z[6] - J[2]), _g(6) + .044), (0, -(Kam.Z[9] - J[2]), _g(9) + .10), (0, -(Kam.Z[16] - J[2]), _g(16) + .10), (0, -(Kam.Z[20] - J[2]), _g(20) + .044)], .014, 6)      # uchwyt na grzbiecie
-for i in (7, 20): cube(N_, 'chrome', CZ_, (.055, -(Kam.Z[i] - J[2]), _g(i) + .040), (.05, .032, .014), .004)
-bm(N_, 'glow', (.15, 1, .35), lambda: O.primitive_uv_sphere_add(segments=12, ring_count=8, radius=.016, location=(-.06, -(Kam.Z[13] - J[2]), _g(13) + .055)))
+# kapok dla psa: pomarańczowe panele z pianki, grafitowy grzbiet z uchwytem, wycięcia na łapy, taśmy ze sprzączkami i odblask
+_na, _nz = 156, 104; _ka = np.linspace(-math.pi, math.pi, _na, endpoint=False); _kz = np.linspace(-.235, .155, _nz)
+from scipy.ndimage import map_coordinates
+_R = map_coordinates(Kam.C, np.meshgrid((_kz + .235) / .39 * 26, np.mod(_ka, 2 * math.pi) / (2 * math.pi) * 44, indexing='ij'), order=1, mode='grid-wrap'); _R[_kz > .14] = _R[np.argmax(_kz > .14) - 1]
+_a, _zk = np.abs(_ka)[None].repeat(_nz, 0), _kz[:, None].repeat(_na, 1); _c = np.cos(_a); _g = lambda x, w: np.exp(-(x / w) ** 2)
+_prz, _tyl = -.212 + .030 * np.clip(-_c, 0, 1), np.interp(_a, [0, 1.0, 1.9, 2.5, math.pi], [.142, .125, .070, .015, .0]); _otw = np.hypot((_a - 2.12) * .125, (_zk + .118) * .92) - .058      # otwory na przednie łapy
+_d = np.minimum(np.minimum(_zk - _prz, _tyl - _zk), _otw); _TAS = (-.052, .052); _tas = np.min([np.abs(_zk - q) for q in _TAS], axis=0); _bok = (_a > .36) & (_a < 1.78)
+_gr = np.where(_bok, .036, .014) * np.sqrt(1 - (1 - np.clip(_d / .030, 0, 1)) ** 2); _gr -= np.where(_bok, 1, 0) * .019 * np.maximum.reduce([_g(_a - .98, .055), _g(_a - .36, .06), _g(_a - 1.78, .06), _g(_tas, .013) * .75]) * np.clip(_d / .02, 0, 1)
+_gr = np.where(_d < 0, np.maximum(-.022, _d * 1.2), _gr); _rk = _R + .012 + _gr
+_K = np.where(_bok[..., None], np.array(POMK), np.array((.028, .030, .036))); _K = np.where((np.abs(_a - 1.42) < .050)[..., None] & _bok[..., None], (.86, .88, .90), _K); _K = np.where((_tas < .0125)[..., None], (.020, .021, .025), _K); _K = np.where((_d < .011)[..., None], (.016, .017, .020), _K)
+for q, w, rq in [(.755, .0, .0145), (.630, -.0215, .0070), (.590, .0, .0074), (.630, .0215, .0070)]: _K = np.where((np.hypot((_a - q) * .155, (_zk - w) * (1 if rq < .01 else .80)) < rq)[..., None], (.95, .94, .90), _K)      # biała łapka na boku
+_V = np.stack([_rk * np.sin(_ka)[None] - J[0], -(_zk - J[2]), _rk * np.cos(_ka)[None] + .575 - J[1]], -1).reshape(-1, 3); _F = [(i * _na + j, i * _na + (j + 1) % _na, (i + 1) * _na + (j + 1) % _na, (i + 1) * _na + j) for i in range(_nz - 1) for j in range(_na) if max(_d[i, j], _d[i + 1, j], _d[i, (j + 1) % _na], _d[i + 1, (j + 1) % _na]) > -.018]
+_kol = _K.reshape(-1, 3); print('kamizelka', len(_V), len(_F), flush=True); _me = bpy.data.meshes.new('kam'); _me.from_pydata([tuple(v) for v in _V], [], [f[::-1] for f in _F]); obj(N_, 'cloth', _me, _kol)
+# panel na piersi, dopasowany do przodu tułowia, zapinany na środku
+_nx, _ny = 45, 27; _hx, _hy = np.linspace(-.125, .125, _nx), np.linspace(.455, .640, _ny); _prz_v = _v[(_v[:, 2] < -.05)]; _H = np.array([[_prz_v[np.hypot(_prz_v[:, 0] - x, _prz_v[:, 1] - y) < .022][:, 2].min(initial=.0) for x in _hx] for y in _hy])
+_H[_H > -.06] = -.12; from scipy.ndimage import gaussian_filter
+_H = gaussian_filter(_H, 1.6); _X, _Y = np.meshgrid(_hx, _hy); _e = np.minimum(.123 - np.abs(_X), .060 - .020 * (np.abs(_X) / .12) ** 2 - np.abs(_Y - .552 - .45 * _X ** 2 / .12)); _t = np.where(_e < 0, _e * 1.2, .028 * np.sqrt(1 - (1 - np.clip(_e / .024, 0, 1)) ** 2) - .014 * _g(np.abs(_X) - .052, .006) * np.clip(_e / .02, 0, 1)); _Zp = _H - .012 - _t
+_Kp = np.where((_e < .010)[..., None] | (np.abs(_Y - .552) < .0115)[..., None], (.018, .019, .022), np.array(POMK)); lis(lambda v: _Kp.reshape(-1, 3), np.stack([_X - J[0], -(_Zp - J[2]), _Y - J[1]], -1).reshape(-1, 3), [(i * _nx + j, i * _nx + j + 1, (i + 1) * _nx + j + 1, (i + 1) * _nx + j)[::-1] for i in range(_ny - 1) for j in range(_nx - 1) if max(_e[i, j], _e[i + 1, j + 1], _e[i, j + 1], _e[i + 1, j]) > -.012])
+_i0 = _ny // 2; cube(N_, 'rubber', (.012, .012, .014), (0, -(_Zp[_i0, _nx // 2] - J[2]) + .004, .552 - J[1]), (.052, .016, .034), .005); cube(N_, 'chrome', ALU, (0, -(_Zp[_i0, _nx // 2] - J[2]) + .013, .552 - J[1]), (.030, .003, .010), .001)
+def _pk(a, z, od): i, j = int(np.argmin(np.abs(_kz - z))), int(np.argmin(np.abs(np.angle(np.exp(1j * (_ka - a)))))); r = _rk[i, j] + od; return (r * math.sin(a), -(z - J[2]), r * math.cos(a) + .575 - J[1])
+for q in (-1, 1):      # szerokie taśmy łączą panel z bokami
+    for dy, an in ((.022, 1.12), (-.024, 1.52)):
+        jx = int(np.argmin(np.abs(_hx - q * .108))); jy = int(np.argmin(np.abs(_hy - .552 - dy))); p0 = np.array((_hx[jx], -(_Zp[jy, jx] - J[2]) - .004, _hy[jy] - J[1])); p1 = np.array(_pk(q * an, -.170, .004)); pm = (p0 + p1) / 2 + np.array((q * .022, .016, 0)); rura((.018, .019, .022), [tuple(p0), tuple(p0 * .3 + pm * .7), tuple(pm * .7 + p1 * .3), tuple(p1)], .0095, 'cloth', seg=8)
+rura((.020, .021, .025), [_pk(a, -.206 + .012 * abs(a) / 1.9, .004) for a in np.linspace(-1.95, 1.95, 27)], .0125, 'cloth', seg=10)      # miękki kołnierz
+for z in _TAS:
+    rura((.020, .021, .025), [_pk(a, z, .001) for a in np.linspace(.30, 1.72, 13)], .0052, 'cloth', seg=6); rura((.020, .021, .025), [_pk(-a, z, .001) for a in np.linspace(.30, 1.72, 13)], .0052, 'cloth', seg=6)
+    for q in (-1, 1):
+        p = _pk(q * 1.60, z, .008); cube(N_, 'rubber', (.012, .012, .014), p, (.016, .034, .044), .005, (0, q * .05, 0)); cube(N_, 'chrome', ALU, (p[0] + q * .008, p[1], p[2]), (.004, .010, .026), .001)
+for x in (-.017, .017): path(N_, 'cloth', (.020, .021, .025), [(x, *_pk(0, -.085, 0)[1:]), (x * .8, _pk(0, -.060, 0)[1], _pk(0, -.060, .042)[2]), (x * .8, _pk(0, .040, 0)[1], _pk(0, .040, .042)[2]), (x, *_pk(0, .066, 0)[1:])], .0075, 6)      # uchwyt do wyciągania z wody
+rura(tuple(POMK), [(0, _pk(0, z, 0)[1], _pk(0, -.010, .044)[2]) for z in np.linspace(-.048, .028, 6)], .017, 'cloth', seg=12)
+bm(N_, 'chrome', CZ_, lambda: O.primitive_torus_add(major_segments=18, minor_segments=8, major_radius=.013, minor_radius=.0028, location=_pk(0, .092, .010), rotation=(0, math.pi / 2, 0)))
+bm(N_, 'glow', (.15, 1, .35), lambda: O.primitive_uv_sphere_add(segments=12, ring_count=8, radius=.010, location=_pk(0, .118, .006)))
 # ================= ptaki =================
 def ptak(cialo, glowa, k, kolC, kolG, dziob, szyja, sk=1, skrz=None, dz=1.):
     """tułów, szyja i głowa z jednej gładkiej bryły; k: skala"""
@@ -134,9 +145,19 @@ for i in range(1, 6):
     lis(tuple(SUM * 1.4), [(x + d, y, z) for d in (-.012, .012) for x, y, z in pl], [(0, 1, 2, 3), (7, 6, 5, 4)] + [(k, k + 4, (k + 1) % 4 + 4, (k + 1) % 4) for k in range(4)], 'leather')
     if i == 5: O5 = [(0, -.45, 0), (0, -.72, .30), (0, -1.02, .27), (0, -1.12, 0), (0, -1.02, -.27), (0, -.72, -.30)]; lis(tuple(SUM * 1.5), [(d, y, z) for d in (-.014, .014) for _, y, z in O5], [tuple(range(6)), tuple(range(11, 5, -1))] + [(k, k + 6, (k + 1) % 6 + 6, (k + 1) % 6) for k in range(6)], 'leather')
 # szczupak wyskakujący z wody
-nowy('szczupak', 1); SZC = np.array((.16, .20, .07))
-def szcK(v): m = (np.sin(v[:, 1] * 34 + v[:, 2] * 10) + szum(v, 40, 3)) > .8; c = np.where(m[:, None], (.55, .55, .28), SZC); return np.where((v[:, 2] < -.035)[:, None], (.72, .70, .55), c)
-sdf('chrome', lambda P: np.minimum(smin(cone(P, (0, .34, 0), (0, -.30, 0), .078, .048, (.72, 1, 1)), cone(P, (0, .34, .01), (0, .56, -.008), .062, .022, (1.05, 1, .55)), .05), np.minimum(le(P, (0, -.42, 0), (.010, .13, .12)), np.minimum(le(P, (0, -.24, .085), (.009, .08, .06)), le(P, (0, -.24, -.085), (.009, .07, .05))))), (-.12, -.6, -.18), (.12, .64, .18), .0125, szcK, .6)
+RYB1, RYB2, PLET = np.array((.42, .25, .045)), np.array((.86, .68, .32)), np.array((.62, .13, .035))
+def rybK(v):
+    y, z = v[:, 1], v[:, 2]; g = np.clip((z + .035) / .12, 0, 1)[:, None]; w = np.floor(z / .021); u = (y / .026 + (w % 2) * .5) % 1 - .5; l = (z / .021) % 1 - .5; br = np.clip((np.hypot(u, l * .8) - .28) * 5, 0, 1) * (y < .215); c = RYB2 * (1 - g) + RYB1 * (.42 + .58 * (1 - g)) * g      # złota łuska, ciemny grzbiet, jasny brzuch
+    c = c * (1 - .50 * br)[:, None]; sk = (np.abs(np.hypot((y - .245) * 1.0, z * .75) - .062) < .006) & (y < .245); c = np.where(sk[:, None], c * .35, c); return np.where(((y > .375) & (z < .0) & (z > -.022))[:, None], (.10, .035, .025), c)
+def ryb_(P): f = smin(le(P, (0, .05, -.004), (.066, .30, .125)), le(P, (0, .27, -.010), (.056, .13, .078)), .05); return smin(f, cone(P, (0, -.10, .0), (0, -.36, .004), .070, .024, (.62, 1, 1.05)), .06)
+def pletwa(pts, gr=.0045, col=PLET): n = len(pts); lis(lambda v: np.where((np.sin(v[:, 1] * 190 + v[:, 2] * 60) > .3)[:, None], col, col * .55), [(x + d, y, z) for d in (-gr, gr) for x, y, z in pts], [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(k, k + n, (k + 1) % n + n, (k + 1) % n) for k in range(n)], 'leather')
+nowy('ryba', 1); sdf('leather', lambda P: np.maximum(ryb_(P), -.075 - P[..., 1]), (-.10, -.10, -.17), (.10, .43, .16), .0078, rybK, .7)
+pletwa([(0, .13, .105), (0, .10, .205), (0, .045, .215), (0, -.02, .178), (0, -.09, .150), (0, -.085, .09)], col=PLET * .6); [pletwa([(s * .048, .16, -.075), (s * .085, .10, -.145), (s * .088, .05, -.150), (s * .052, .10, -.085)]) for s in (-1, 1)]; [pletwa([(s * .030, -.01, -.108), (s * .060, -.055, -.180), (s * .055, -.09, -.170), (s * .030, -.05, -.105)]) for s in (-1, 1)]
+for s in (-1, 1): bm(N_, 'chrome', (.85, .62, .12), lambda: O.primitive_uv_sphere_add(segments=14, ring_count=10, radius=.0175, location=(s * .043, .312, .022))); bm(N_, 'rubber', (.004, .004, .004), lambda: O.primitive_uv_sphere_add(segments=12, ring_count=8, radius=.0105, location=(s * .0555, .315, .023)))
+nowy('rybaO', 1); sdf('leather', lambda P: np.maximum(ryb_(P + np.array([0, -.03, 0], np.float32)), P[..., 1] - .045), (-.10, -.42, -.17), (.10, .08, .16), .0078, lambda v: rybK(v + np.array([0, -.03, 0])), .7)      # ogon ze stawem w połowie ciała
+pletwa([(0, -.30, .022), (0, -.40, .105), (0, -.52, .175), (0, -.485, .075), (0, -.445, .004), (0, -.485, -.070), (0, -.52, -.165), (0, -.40, -.095), (0, -.30, -.018)]); pletwa([(0, -.10, -.090), (0, -.17, -.160), (0, -.21, -.150), (0, -.20, -.060)])
+nowy('galaz', 2); _rg = random.Random(5); rura(KOR, [(0, -.75, 0), (.04, -.3, .03), (-.02, .2, .02), (.05, .70, .05)], [.050, .045, .034, .014], 'leather', seg=8)      # gałąź z liśćmi krążąca w wirze
+for y, s in ((-.25, 1), (.10, -1), (.38, 1)): rura(KOR, [(0, y, .02), (s * .22, y + .16, .10), (s * .42, y + .36, .06)], [.022, .016, .006], 'leather', seg=6); [lis(LISC, [(s * (.12 + k * .06), y + .06 + k * .06, .10), (s * (.12 + k * .06) + .085, y + .14 + k * .06, .15 - .02 * k), (s * (.17 + k * .06), y + .30 + k * .06, .10), (s * (.12 + k * .06) - .075, y + .16 + k * .06, .07)], [(0, 1, 2, 3), (3, 2, 1, 0)], 'cloth') for k in range(5)]
 # ================= skały: mokry granit z porostem i ciemnym pasem przy wodzie =================
 def skala(n, r, seed, sc_):
     nowy(n, max(r) + 1.2)
@@ -213,7 +234,7 @@ for q in (-1, 1): cube(N_, 'cloth', GUM2, (0, q * .58, HM + .05), (5.4, .05, 1.1
 rura(CY, [(x * .905, 0, .15 + (z - .15) * .885) for x, _, z in luk], .03, 'glow', seg=6)
 for n in K_: K_[n] = (K_[n][0], 0, 4)      # z dala od podłoża, na którym liczy się cień w zakamarkach
 _f = _q[_q.index('for o in WSZ: o.data.transform'):].replace("'bieg-mesh.json'", "'splyw-mesh.json'").replace("'bieg.json'", "'splyw.json'").replace("f'bieg{i}.png'", "f'splyw{i}.png'")
-_i = _f.index('_e = kadry('); KAD = [('ponton', 6.5, .3), ('kamizelka', 1.6, 0), ('kaczatko', 1.2, .1), ('labedz', 5, .6), ('sumG', 6, 0), ('skala1', 7, .5), ('wierzba', 24, 1.5), ('tama', 20, .4), ('zeremie', 11, .6), ('bojaL', 5, .8), ('wianek', 1.8, .1), ('grazel', 7, 0), ('meta', 24, 3), ('kloda', 9, .3), ('kaczka', 2.2, .2), ('szczupak', 2.6, 0), ('bobr', 2.4, .1), ('lata', 2.2, 0)]
+_i = _f.index('_e = kadry('); KAD = [('ponton', 6.5, .3), ('kamizelka', 1.6, 0), ('kaczatko', 1.2, .1), ('labedz', 5, .6), ('sumG', 6, 0), ('skala1', 7, .5), ('wierzba', 24, 1.5), ('tama', 20, .4), ('zeremie', 11, .6), ('bojaL', 5, .8), ('wianek', 1.8, .1), ('grazel', 7, 0), ('meta', 24, 3), ('kloda', 9, .3), ('kaczka', 2.2, .2), ('ryba', 1.5, 0), ('rybaO', 1.5, 0), ('galaz', 3, 0), ('bobr', 2.4, .1), ('lata', 2.2, 0)]
 _f = _f[:_i] + "_e = kadry(_e, [((K_[q][0] + d * .55, -d * .75, d * .38 + z + 4), (K_[q][0], 0, z + 4), 40) for q, d, z in KAD])\n" + _f[_f.index('\n', _i) + 1:]
 exec(_f.replace('exec(_e)', "exec(_e.replace('samples = 48', 'samples = 24'))"))
 # witki wierzby: wypalone zacienienie robi z gęstych listków czerń, więc dostają światło z góry jak korona drzewa
