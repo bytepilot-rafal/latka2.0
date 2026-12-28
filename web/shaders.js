@@ -288,7 +288,9 @@ void main(void){ float kry = 1.; if (uFut.x>0.) { vec3 q = vO*980., i = floor(q)
       n = normalize(n-vec3(d0,0.)*.36*ost*(.4+.6*row)); alb *= mix(1.,.62+.38*row,ost)*(.90+.14*h21(sr))*vec3(.86,.74,.70); szkl = .42*mok*mix(1.,.35+.65*row,ost); } } // mokry, chropawy nos
   if (uM.z>.5){ // krople na lakierze
     vec3 a = abs(n); vec2 p = (a.y>a.x&&a.y>a.z?vO.xz:a.x>a.z?vO.zy:vO.xy)*46.; vec2 i = floor(p), f = fract(p)-.5; vec2 o = (h22(i)-.5)*.5; float s = .10+.20*h21(i+3.); vec2 e = f-o; float dd = length(e); float m = smoothstep(s,s*.7,dd)*step(.45,h21(i+9.)); n = normalize(n+(a.y>a.x&&a.y>a.z?vec3(e.x,0.,e.y):a.x>a.z?vec3(0.,e.y,e.x):vec3(e,0.))*m*3.2); }
-  if (uM.z<-.5){ // kamień i kora: szczegół z szumu w układzie przedmiotu
+  if (uM.z<-2.5){ // kłębek wełny: nitki nawinięte w kilku kierunkach
+    vec3 q = normalize(vO), a1 = vec3(.36,.8,.48), a2 = vec3(-.8,.36,.48), a3 = vec3(.6,-.48,.64); float o_ = vn(q.xy*2.6+q.z*1.7), w = o_<.42?dot(q,a1):o_<.58?dot(q,a2):dot(q,a3), s = sin(w*72.); alb *= .45+.55*smoothstep(-.9,.6,s); n = normalize(n+(o_<.42?a1:o_<.58?a2:a3)*cos(w*72.)*.55); }
+  else if (uM.z<-.5){ // kamień i kora: szczegół z szumu w układzie przedmiotu
     vec3 q = vO; float zb = smoothstep(26.,8.,distance(view_position,vP)), a = vn(q.xy*3.1+q.z*2.7)*.5+vn(q.zy*3.4+q.x*2.1)*.5, b = vn(q.xz*13.+q.y*9.)*.5+vn(q.yz*17.+q.x*11.)*.5, d_ = vn(q.xy*61.+q.z*43.), ry = smoothstep(.035,.0,abs(a-.5))*.6+smoothstep(.05,.0,abs(b-.47))*.35;
     alb *= (.55+.55*a+.40*b)*(1.-ry*.75)*(1.+(d_-.5)*.7*zb); if (uM.z>-1.5) alb = mix(alb,vec3(.30,.29,.24),smoothstep(.62,.72,b)*smoothstep(.45,.7,a)*.45*smoothstep(.55,.9,q.z+a*.3));
     n = normalize(n+(vec3(vn(q.zy*4.),vn(q.xz*4.3),vn(q.xy*3.7))-.5)*.75+(vec3(vn(q.zy*15.),vn(q.xz*17.),vn(q.xy*14.))-.5)*.62+(vec3(vn(q.zy*58.),vn(q.xz*64.),vn(q.xy*61.))-.5)*.40*zb); }
