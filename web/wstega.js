@@ -4,7 +4,7 @@ import * as pc from 'playcanvas';
 export function wstega(G, { n = 48, co = .35, sz = .10, kolor = [2.4, .25, 1.5], rodzic = null } = {}) {
   const { app, dev, mat, add, fx, COMMON } = G, pos = new Float32Array(n * 6), nor = new Float32Array(n * 6), uv = new Float32Array(n * 4), idx = [], me = new pc.Mesh(dev), L = [];
   for (let i = 1; i < n; i++) { const a = i * 2; idx.push(a - 2, a - 1, a + 1, a - 2, a + 1, a); }
-  const M = mat('wstega', `precision highp float; attribute vec3 aPosition; attribute vec3 aNormal; attribute vec2 aUv0; uniform mat4 matrix_viewProjection; uniform vec3 view_position; uniform vec4 uWs; varying vec3 vP; varying vec2 vUv;
+  const M = mat('smugaS', `precision highp float; attribute vec3 aPosition; attribute vec3 aNormal; attribute vec2 aUv0; uniform mat4 matrix_viewProjection; uniform vec3 view_position; uniform vec4 uWs; varying vec3 vP; varying vec2 vUv;
 void main(void){ vec3 V = view_position-aPosition, S = cross(aNormal,V); S /= length(S)+1e-3; float w = uWs.x*(.25+.75*aUv0.y); vP = aPosition+S*aUv0.x*max(w,length(V)*.0035); vUv = aUv0; gl_Position = matrix_viewProjection*vec4(vP,1.); }`,
     COMMON + `varying vec3 vP; varying vec2 vUv; uniform vec4 uWs; uniform vec4 uKw; void main(void){ float x = vUv.x, m = vUv.y, d = length(view_position-vP); float a = (exp(-x*x*22.)*1.6+exp(-x*x*3.2)*.42)*(1.-smoothstep(.75,1.,abs(x)))*m*m*(3.-2.*m)*uWs.y; a *= smoothstep(4.2,7.,d); vec3 c = mix(uKw.rgb,vec3(2.2),.35*exp(-x*x*60.)*m); gl_FragColor = vec4(gammaCorrectOutput(toneMap(c*a)),1.); }`,
     { aPosition: pc.SEMANTIC_POSITION, aNormal: pc.SEMANTIC_NORMAL, aUv0: pc.SEMANTIC_TEXCOORD0 }, { uWs: [sz, 1, 0, 0], uKw: [...kolor, 1] }, { blendType: pc.BLEND_ADDITIVE, depthWrite: false, cull: pc.CULLFACE_NONE });
