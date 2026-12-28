@@ -15,7 +15,7 @@ export const MOST = { x0: 150, x1: 600, y: 506, pyl: 345, filary: [172, 208, 245
 const prof = x => x < 245 ? 16 - (245 - x) * .08 : x > 445 ? 16 - (x - 445) * .0858 : 16 + .9 * (1 - ((x - 345) / 100) ** 2);
 /** wysokość jezdni; załamania spadku są wygładzone na 24 m */
 export const jezdnia = x => { let s = 0; for (let i = -2; i <= 2; i++) s += prof(x + i * 6); return s / 5; };
-function most(MO, P, E) {
+export function most(MO, P, E) {
   const Z = -MOST.y, e = new pc.Entity('most'), H = Math.PI / 2, L = []; E.addChild(e);
   for (let x = MOST.x0 + 5; x < MOST.x1; x += 10) { const a = jezdnia(x - 5), b = jezdnia(x + 5); L.push([x, (a + b) / 2, Z, H, Math.atan2(b - a, 10)]); } MO.wiele(P, 'przeslo', L, { rodzic: e, cien: false });
   MO.wiele(P, 'filar', MOST.filary.map(x => [x, jezdnia(x), Z, H]), { rodzic: e, cien: false }); MO.postaw(P, 'pylon', { x: MOST.pyl, y: jezdnia(MOST.pyl), z: Z, a: H, rodzic: e, cien: false }); MO.postaw(P, 'przyczolek', { x: MOST.x0, y: jezdnia(MOST.x0), z: Z, a: H, rodzic: e, cien: false });

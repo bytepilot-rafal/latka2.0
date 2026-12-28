@@ -37,7 +37,7 @@ export function spacer(G) {
   /** E: zejdź, wsiądź albo zawołaj motor. Prawda, gdy klawisz został obsłużony */
   function klawisz() { if (Z.on) { if (Z.et !== 'sam' || !park) return true; if (G.kolo(D.x, D.z)) { const e = park, q = [D.x, D.z, D.hd]; Z.on = false; Z.et = ''; park = Z.park = null; D = null; Z.plyw = 0; G.doCessny(q, e.e); return true; } if (D.lot > .05) return true; const d = hyp(D.x - park.x, D.z - park.z); if (d < BLISKO && D.plyw < .2) wsiadz(); else if (d > 14 && D.plyw < .2) przywolaj(); else ZB.powiedz?.(D.plyw >= .2 ? 'Najpierw wyjdź z wody' : 'Podejdź do motoru', 2); return true; } if (!G.cessna() && moze()) { zejdz(); return true; } return false; }
   B.addEventListener('pointerdown', e => { klawisz(); e.stopPropagation(); e.preventDefault(); });
-  function skok() { if (!Z.on || Z.et !== 'sam' || D.lot > .02 || D.plyw > .3) return; D.sk = .10; D.wybicie = 1; }
+  function skok() { if (Z.on && Z.et === 'tryb') { Z.skT = 1; return; } if (!Z.on || Z.et !== 'sam' || D.lot > .02 || D.plyw > .3) return; D.sk = .10; D.wybicie = 1; }
 
   // ---------- co robi pies, gdy nikt go nie prowadzi ----------
   const ROB = [['siad', 5, 9], ['wech', 3, 5], ['wech', 3, 5], ['patrz', 2, 4], ['otrz', 1.1, 1.1], ['uklon', 1.8, 2.8], ['kreci', 2.4, 4.2], ['idzie', 9, 9], ['idzie', 9, 9], ['idzie', 9, 9]], BYLO = new Map(); let cT = 0, blT = 0, OK_ = null;

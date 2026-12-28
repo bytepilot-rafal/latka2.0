@@ -1,5 +1,6 @@
 // Wszystkie shadery próbki. Światło stałe pochodzi z lightmapy wypalonej w Blenderze,
 // odbicia z sond (env) i z kamery lustrzanej (jezdnia), a reflektor motoru liczony jest na żywo.
+import { FALE } from './fale.js';
 export const COMMON = /* glsl */`
 precision highp float; precision highp int;
 #define NSON 22
@@ -287,6 +288,10 @@ void main(void){ float kry = 1.; if (uFut.x>0.) { vec3 q = vO*980., i = floor(q)
       n = normalize(n-vec3(d0,0.)*.36*ost*(.4+.6*row)); alb *= mix(1.,.62+.38*row,ost)*(.90+.14*h21(sr))*vec3(.86,.74,.70); szkl = .42*mok*mix(1.,.35+.65*row,ost); } } // mokry, chropawy nos
   if (uM.z>.5){ // krople na lakierze
     vec3 a = abs(n); vec2 p = (a.y>a.x&&a.y>a.z?vO.xz:a.x>a.z?vO.zy:vO.xy)*46.; vec2 i = floor(p), f = fract(p)-.5; vec2 o = (h22(i)-.5)*.5; float s = .10+.20*h21(i+3.); vec2 e = f-o; float dd = length(e); float m = smoothstep(s,s*.7,dd)*step(.45,h21(i+9.)); n = normalize(n+(a.y>a.x&&a.y>a.z?vec3(e.x,0.,e.y):a.x>a.z?vec3(0.,e.y,e.x):vec3(e,0.))*m*3.2); }
+  if (uM.z<-.5){ // kamień i kora: szczegół z szumu w układzie przedmiotu
+    vec3 q = vO; float zb = smoothstep(26.,8.,distance(view_position,vP)), a = vn(q.xy*3.1+q.z*2.7)*.5+vn(q.zy*3.4+q.x*2.1)*.5, b = vn(q.xz*13.+q.y*9.)*.5+vn(q.yz*17.+q.x*11.)*.5, d_ = vn(q.xy*61.+q.z*43.), ry = smoothstep(.035,.0,abs(a-.5))*.6+smoothstep(.05,.0,abs(b-.47))*.35;
+    alb *= (.55+.55*a+.40*b)*(1.-ry*.75)*(1.+(d_-.5)*.7*zb); if (uM.z>-1.5) alb = mix(alb,vec3(.30,.29,.24),smoothstep(.62,.72,b)*smoothstep(.45,.7,a)*.45*smoothstep(.55,.9,q.z+a*.3));
+    n = normalize(n+(vec3(vn(q.zy*4.),vn(q.xz*4.3),vn(q.xy*3.7))-.5)*.75+(vec3(vn(q.zy*15.),vn(q.xz*17.),vn(q.xy*14.))-.5)*.62+(vec3(vn(q.zy*58.),vn(q.xz*64.),vn(q.xy*61.))-.5)*.40*zb); }
   if (uM.w>.5){ float k = vn(vO.xy*vec2(210.,60.)+vO.z*90.)+vn(vO.zy*vec2(230.,70.)); alb *= .80+.2*k; n = normalize(n+(vec3(vn(vO.zy*170.),vn(vO.xz*150.),vn(vO.xy*160.))-.5)*.34); alb *= mix(1.,.90+.16*uFut.x,step(.001,uFut.y)); }
   float bl = 0.; vec3 blK = vec3(0.); float pies = step(.5,uM.w); if (uBrud.x+uBrud.y+uBrud.z>.004){ // błoto i piach: najwięcej nisko, bryzgi kończą się pojedynczymi kroplami
     float hb = vP.y-uTrike.y, il = mix(uBrud.x,uBrud.y,pies), gd = mix(smoothstep(1.25,.05,hb),smoothstep(1.75,.45,hb),pies); float sa = vn(vO.xy*13.+vO.z*11.), sb = vn(vO.zy*47.+vO.x*31.), sc = vn(vO.xz*150.+vO.y*97.), s = sa*.45+sb*.33+sc*.22; bl = smoothstep(-.03,.13,il*(.30+.85*gd)-s*1.02)*smoothstep(0.,.05,il); blK = mix(vec3(.115,.072,.040),vec3(.40,.30,.185),uBrud.w)*(.62+.45*sb+.35*sc); r = mix(r,.9,bl); if (uM.z>.5) n = normalize(n+(vec3(sb,sc,sa)-.5)*.5*bl); alb *= mix(1.,.50,uBrud.z*pies); r = mix(r,.38,uBrud.z*pies*(1.-bl)); }
@@ -319,7 +324,7 @@ void main(void){ gS = uS; vec3 l = envDiff(vP,normalize(vP-view_position))*1.3+e
   gl_FragColor = vec4(gammaCorrectOutput(toneMap(l))*a*vA,1.); }`;
 
 // Narew: drobna fala, odbicie z kamery lustrzanej na molo, dalej z sond
-export const WATER = COMMON + VARY + /* glsl */`
+export const WATER = COMMON + VARY + FALE + /* glsl */`
 uniform sampler2D uRefl; uniform mat4 uReflVP; uniform vec4 uMir; uniform vec4 uWod; uniform highp sampler2D uTeH; uniform vec4 uTe; uniform vec4 uKre[8]; // moc podmuchu, prędkość, skręt; kręgi: x, z, wiek, siła
 /** dno pod falą: piasek w zmarszczkach, otoczaki, kępy glonów; k: ile widać szczegółu */
 vec3 dnoK(vec2 q, float k){ float z = vn(q*.33+4.), f = sin(dot(q,vec2(2.6,8.4))+vn(q*.9)*6.+vn(q*3.)*1.5); vec3 a = mix(vec3(.36,.30,.20),vec3(.27,.23,.16),vn(q*.7+9.))*(1.+.16*f*k*smoothstep(.62,.35,z)); a *= .88+.24*vn(q*23.)*k+.12*(1.-k);
@@ -327,13 +332,13 @@ vec3 dnoK(vec2 q, float k){ float z = vn(q*.33+4.), f = sin(dot(q,vec2(2.6,8.4))
   return mix(a,vec3(.075,.095,.040)*(.7+.6*vn(q*9.)),smoothstep(.60,.80,vn(q*.55+60.)*.75+vn(q*3.1)*.25)*.65); }
 vec3 zalam(vec3 v, vec3 n, vec2 w, float gd, out float dr){ vec3 r = refract(-v,normalize(n+vec3(0.,1.6,0.)),.752); float gl = clamp(-gd,.02,2.6); dr = gl/max(-r.y,.35); return vec3(w.x+r.x*dr,-gl,w.y+r.z*dr); }
 float dno(vec2 q){ vec2 a = (q-uTe.xy)*.5; if (a.x<0.||a.y<0.||a.x>uTe.z-2.||a.y>uTe.w-2.) return -3.; ivec2 i = ivec2(a); vec2 f = fract(a); return mix(mix(texelFetch(uTeH,i,0).r,texelFetch(uTeH,i+ivec2(1,0),0).r,f.x),mix(texelFetch(uTeH,i+ivec2(0,1),0).r,texelFetch(uTeH,i+ivec2(1,1),0).r,f.x),f.y); }
-void main(void){ gS = vR.x; vec3 toV = view_position-vP; float dist = length(toV); vec3 v = toV/dist; vec2 w = vP.xz; float a = uTime;
+void main(void){ gS = vR.x; vec3 toV = view_position-vP; float dist = length(toV); vec3 v = toV/dist; vec2 w = vP.xz; float a = uTime; if (uFal.w>0.) { if (distance(w,uFal.xy)<uFal.z*.985) discard; }
   vec2 e = vec2(.05,0.); 
 #define FALA(q) (vn((q)*vec2(.9,1.6)+a*vec2(.5,.3))*.5+vn((q)*vec2(2.7,3.7)-a*vec2(.7,.9))*.22+vn((q)*9.+a*1.7)*.07)
   float f0 = FALA(w); vec2 gr = vec2(FALA(w+e.xy)-f0,FALA(w+e.yx)-f0)/e.x*.16; { vec2 wd = normalize(uWiatr.xy+1e-4); vec2 b = vec2(-wd.y,wd.x); float g = .35+uWiatr.z; for (int k=0;k<4;k++){ float f = float(k), kt = (f-1.5)*.42, dl = 1.25+f*1.15; vec2 di = wd*cos(kt)+b*sin(kt); float ph = dot(w,di)*dl-a*sqrt(9.8*dl)*.62+vn(w*.21+f*7.)*5.; float s = .5+.5*sin(ph); gr += di*cos(ph)*(.35+.65*s*s)*(.060-.010*f)*g; } gr *= .55+.9*vn(w*.05-a*wd*.16); } // fale od wiatru i ciemniejsze plamy szkwałów
   float kp = 0.; for (int i=0;i<8;i++){ vec4 q = uKre[i]; if (q.w<=0.) continue; vec2 d = w-q.xy; float r = length(d), T = q.z, fr = 2.5*T+.8*(1.-exp(-T*5.)); if (r>fr+2.) continue; float sz = .7+.60*T, s = (r-fr+sz*.9)/sz, ob = exp(-s*s), k = 5.2/(1.+.13*T), f = (r-fr)*k, zn = q.w*exp(-T*.38)*smoothstep(9.,6.,T)/(1.+r*.07); vec2 n_ = d/(r+.02);
     gr += n_*cos(f)*ob*zn*1.35; kp = max(kp,ob*zn*smoothstep(.45,.95,sin(f))*(.35+.65*vn(w*5.+a*.4))*exp(-T*.30)); float sr = smoothstep(1.5,.1,r-T*.4)*exp(-T*1.3)*q.w; kp = max(kp,sr*smoothstep(.38,.62,vn(w*3.1+a*.5)*.6+vn(w*9.)*.4)); }
-  gr /= 1.+dist*.018; float pi = 0., gd = dno(vec2(w.x,-w.y)); if (gd>-1.5 && dist<160.) { float fr = sin(gd*7.+a*.9+vn(w*.7)*3.), nn = vn(w*4.+vec2(a*.25,-a*.2))*.55+vn(w*11.-a*.3)*.30+vn(w*27.)*.15; pi = smoothstep(.50,.70,nn+.22*fr*smoothstep(-1.2,-.2,gd)-.30*(1.-smoothstep(-.75,-.08,gd)))*smoothstep(-.8,-.15,gd)*.24*(.4+.6*smoothstep(.25,.75,vn(w*.55+a*.1))); } if (uWod.x>.0){ vec2 q0 = w-uTrike.xz; float al = dot(q0,uTrikeDir), bo = dot(q0,vec2(-uTrikeDir.y,uTrikeDir.x)), rr = length(vec2(al*.72,bo)); vec2 kr = q0/(rr+.05); float fr = exp(-rr*.30)*smoothstep(.2,1.4,rr); gr += kr*sin(rr*7.5-a*13.)*.17*fr*uWod.x; gr += kr*(vn(w*11.+a*3.)-.5)*.5*exp(-rr*rr*.35)*uWod.x; // piana płynie na zewnątrz: dwie fazy przesunięcia przenikają się, więc wzór się nie rozciąga
+  if (uFal.w>0.) { gr += fale(w).yz; } gr /= 1.+dist*.018; float pi = 0., gd = dno(vec2(w.x,-w.y)); if (gd>-1.5 && dist<160.) { float fr = sin(gd*7.+a*.9+vn(w*.7)*3.), nn = vn(w*4.+vec2(a*.25,-a*.2))*.55+vn(w*11.-a*.3)*.30+vn(w*27.)*.15; pi = smoothstep(.50,.70,nn+.22*fr*smoothstep(-1.2,-.2,gd)-.30*(1.-smoothstep(-.75,-.08,gd)))*smoothstep(-.8,-.15,gd)*.24*(.4+.6*smoothstep(.25,.75,vn(w*.55+a*.1))); } if (uWod.x>.0){ vec2 q0 = w-uTrike.xz; float al = dot(q0,uTrikeDir), bo = dot(q0,vec2(-uTrikeDir.y,uTrikeDir.x)), rr = length(vec2(al*.72,bo)); vec2 kr = q0/(rr+.05); float fr = exp(-rr*.30)*smoothstep(.2,1.4,rr); gr += kr*sin(rr*7.5-a*13.)*.17*fr*uWod.x; gr += kr*(vn(w*11.+a*3.)-.5)*.5*exp(-rr*rr*.35)*uWod.x; // piana płynie na zewnątrz: dwie fazy przesunięcia przenikają się, więc wzór się nie rozciąga
     vec2 fz = fract(vec2(a*.45,a*.45+.5)); float wz = abs(fz.x*2.-1.); vec2 w1 = w-kr*fz.x*1.7, w2 = w-kr*fz.y*1.7+7.3; float pn = mix(vn(w1*5.)*.5+vn(w1*13.)*.32+vn(w1*31.)*.18,vn(w2*5.)*.5+vn(w2*13.)*.32+vn(w2*31.)*.18,wz);
     pi = pi*(1.-uWod.x*smoothstep(4.,2.,rr))+uWod.x*smoothstep(.46,.74,pn+.24*exp(-abs(rr-1.45)*2.6)-.05*rr)*smoothstep(3.6,1.2,rr)*.9; } pi = max(pi,min(kp,1.)*.8); vec3 n = normalize(vec3(-gr.x,1.,-gr.y));
   vec2 bk = normalize(v.xz+1e-5); vec4 q = uReflVP*vec4(vP,1.); vec2 ruv = q.xy/q.w*.5+.5; ruv += vec2(dot(n.xz,vec2(bk.y,-bk.x))*.30,dot(n.xz,bk)*.55)/(1.+dist*.03);
